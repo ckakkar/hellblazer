@@ -20,9 +20,12 @@ console.log("✓ icon.png 512");
 writeFileSync(join(app, "apple-icon.png"), await png(180));
 console.log("✓ apple-icon.png 180");
 
-// favicon.ico: PNG images in an ICO container (16, 32, 48).
+// favicon.ico: PNG images in an ICO container (16, 32, 48). ICO readers
+// (Next's among them) want RGBA PNGs inside, so these keep an alpha channel.
 const sizes = [16, 32, 48];
-const pngs = await Promise.all(sizes.map(png));
+const pngs = await Promise.all(
+  sizes.map((size) => sharp(Buffer.from(iconSvg(size))).flatten({ background: GROUND }).ensureAlpha().png().toBuffer()),
+);
 const header = Buffer.alloc(6);
 header.writeUInt16LE(0, 0);
 header.writeUInt16LE(1, 2);
