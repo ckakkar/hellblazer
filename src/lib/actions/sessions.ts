@@ -181,7 +181,9 @@ export async function addSessionExercise(input: {
     .select("id")
     .single();
   if (error) throw error;
-  const previous = await getLastPerformances([exerciseId], sessionId);
+  // The exercise is in. Its last numbers are a nicety: a failed read gives
+  // none rather than an error that has the logger add it a second time.
+  const previous = await getLastPerformances([exerciseId], sessionId).catch(() => ({}) as Record<string, LastPerformance>);
   return { id: data.id, lastPerformance: previous[exerciseId] ?? null };
 }
 
@@ -347,21 +349,12 @@ type Supabase = Awaited<ReturnType<typeof getAuthedContext>>["supabase"];
 
 /**
  * Deletes a workout. One with sets in it goes to Recently deleted (whole,
- * restorable for 30 days: trash_session); an empty start just goes.
+ * restorable for 30 days: trash_session); an empty start just goes. The check
+ * and the delete are one transaction (discard_session), so a set landing
+ * from another device meanwhile is kept with it, never deleted unseen.
  */
 async function removeSession(supabase: Supabase, id: string) {
-  const { data: logged, error: readErr } = await supabase
-    .from("session_exercise")
-    .select("id, set!inner(id)")
-    .eq("session_id", id)
-    .limit(1);
-  if (readErr) throw readErr;
-  if (logged.length > 0) {
-    const { error } = await supabase.rpc("trash_session", { p_session: id });
-    if (error) throw error;
-    return;
-  }
-  const { error } = await supabase.from("session").delete().eq("id", id);
+  const { error } = await supabase.rpc("discard_session", { p_session: id });
   if (error) throw error;
 }
 
@@ -378,17 +371,10 @@ export async function deleteSession(input: { id: string }) {
 /** Delete every logged session (cascades to exercises + sets), and Recently deleted with them. Irreversible. */
 export async function clearHistory() {
   const { supabase, user } = await getAuthedContext();
-  const { error } = await supabase
-    .from("session")
-    .delete()
-    .eq("user_id", user.id);
+  // History, Recently deleted and the program's skips, in one transaction:
+  // all of it goes, or (failing) none of it.
+  const { error } = await supabase.rpc("clear_history");
   if (error) throw error;
-  const { error: trashErr } = await supabase.from("deleted_session").delete().eq("user_id", user.id);
-  if (trashErr) throw trashErr;
-  // Wipe skips too so the program rotation starts clean with the history.
-  // A wipe that couldn't clear them isn't done: it fails, to be held again.
-  const { error: skipErr } = await supabase.from("program_skip").delete().eq("user_id", user.id);
-  if (skipErr) throw skipErr;
   await nudgeWidgets(supabase, user.id);
   revalidatePath("/history");
   revalidatePath("/dashboard");

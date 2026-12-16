@@ -39,7 +39,7 @@ export async function GET(
 
   const accent = ACCENTS.find((a) => a.key === accentKey)?.swatch ?? ACCENTS[0].swatch;
   const tier = getTier(profile?.tier);
-  const display = cardFonts.display ? "Archivo Expanded" : undefined;
+  const display = "Archivo Expanded";
 
   // Aggregate working sets → volume, count, and the best set per exercise.
   let volumeKg = 0;
@@ -81,15 +81,17 @@ export async function GET(
     ["Duration", durationStr],
   ];
 
+  // One lifter's workout, never kept by a shared cache (the weekly card's URL
+  // is the same for everyone with the same Monday).
   const options: ConstructorParameters<typeof ImageResponse>[1] = {
+    headers: { "Cache-Control": "private, no-store" },
     width: 1080,
     height: 1350,
   };
-  const loaded = [
-    cardFonts.text && { name: "Archivo", data: cardFonts.text, weight: 500 as const, style: "normal" as const },
-    cardFonts.display && { name: "Archivo Expanded", data: cardFonts.display, weight: 700 as const, style: "normal" as const },
-  ].filter((f): f is NonNullable<typeof f> => Boolean(f));
-  if (loaded.length > 0) options.fonts = loaded;
+  options.fonts = [
+    { name: "Archivo", data: cardFonts.text, weight: 500, style: "normal" },
+    { name: "Archivo Expanded", data: cardFonts.display, weight: 700, style: "normal" },
+  ];
 
   return new ImageResponse(
     (
@@ -102,7 +104,7 @@ export async function GET(
           backgroundColor: BG,
           color: TEXT,
           padding: 76,
-          fontFamily: cardFonts.text ? "Archivo" : undefined,
+          fontFamily: "Archivo",
         }}
       >
         {/* header */}

@@ -25,7 +25,7 @@ export default async function Landing({
   return (
     // The landing is the programme's cover: printed black in either theme.
     <main className="hb-plate min-h-dvh overflow-x-clip bg-bg">
-      <LandingHero error={error} deleted={deleted === "1"} />
+      <LandingHero error={error} deleted={deleted === "apple" ? "apple" : deleted === "1" ? "yes" : undefined} />
       <LandingClimb />
       <LandingStatement />
       <LandingRounds />

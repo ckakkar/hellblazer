@@ -44,15 +44,17 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
   // and the lifter can try again.
   const { data: apple, error: appleErr } = await svc
     .from("apple_token")
-    .select("refresh_token")
+    .select("refresh_token, revoked_at")
     .eq("user_id", user.id)
     .maybeSingle();
   if (appleErr) return { ok: false, error: "Couldn't delete your account. Try again." };
   // Linked to Apple, but nothing kept to revoke with (Apple's exchange failed
   // at sign-in): signing in with Apple again keeps one. Right after such a
   // sign-in that still kept none, it goes ahead, logged, rather than leave
-  // the account undeletable.
+  // the account undeletable, and the page it lands on tells the lifter how
+  // to remove Fatty from their Apple ID themselves.
   const appleIdentity = user.identities?.find((i) => i.provider === "apple");
+  let appleLeft = false;
   if (!apple?.refresh_token && appleIdentity) {
     const lastApple = appleIdentity.last_sign_in_at ? Date.parse(appleIdentity.last_sign_in_at) : 0;
     if (!(Date.now() - lastApple <= FRESH_SIGN_IN_MS)) {
@@ -64,8 +66,12 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
       };
     }
     console.error("Deleting an Apple-linked account with no Apple token to revoke", user.id);
+    appleLeft = true;
   }
-  if (apple?.refresh_token) {
+  // Revoked once only: a retry after the delete below failed finds it done
+  // (revoked_at) and goes straight to the delete, never asking Apple to
+  // revoke a token it already has.
+  if (apple?.refresh_token && !apple.revoked_at) {
     const revoked =
       (await revokeAppleToken(apple.refresh_token)) || (await revokeAppleToken(apple.refresh_token));
     if (!revoked) {
@@ -75,12 +81,32 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
         error: "Couldn't reach Apple to sign Fatty out of your Apple ID. Nothing was deleted. Try again in a moment.",
       };
     }
+    await svc
+      .from("apple_token")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("user_id", user.id)
+      .then(
+        () => {},
+        () => {},
+      );
   }
 
-  const { error } = await svc.auth.admin.deleteUser(user.id);
-  if (error) return { ok: false, error: "Couldn't delete your account. Try again." };
+  // Tried twice: once Apple has let go, a delete that didn't land leaves an
+  // account its owner meant to be gone. A user already gone (a retry after a
+  // reply that was lost) counts as deleted.
+  const remove = () =>
+    svc.auth.admin.deleteUser(user.id).then(({ error }) => (error && error.status !== 404 ? error : null));
+  const error = (await remove()) && (await remove());
+  if (error) {
+    return {
+      ok: false,
+      error: apple?.refresh_token
+        ? "Fatty is off your Apple ID, but your account wasn't deleted. Try again: nothing else changes until it is."
+        : "Couldn't delete your account. Try again.",
+    };
+  }
 
   // The session died with the user; this clears its cookies.
-  await supabase.auth.signOut();
-  redirect("/?deleted=1");
+  await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+  redirect(appleLeft ? "/?deleted=apple" : "/?deleted=1");
 }

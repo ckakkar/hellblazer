@@ -21,21 +21,14 @@ export async function createTemplate(input: {
     .parse(input);
   const { supabase, user } = await getAuthedContext();
 
-  const { data: last } = await supabase
-    .from("workout_template")
-    .select("position")
-    .order("position", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const position = (last?.position ?? -1) + 1;
-
   const { data, error } = await supabase
     .from("workout_template")
     .insert({
       user_id: user.id,
       name: v.name,
       day_label: v.dayLabel ?? null,
-      position,
+      // After the last one, placed by the database under a lock.
+      position: APPEND,
     })
     .select("id")
     .single();

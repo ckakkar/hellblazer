@@ -11,7 +11,14 @@ import { FighterArt } from "@/components/tier/fighter-art";
  * into the climb (landing.css, "Hero"). Every move is a scroll-driven CSS
  * animation; without them the poster simply stays put.
  */
-export function LandingHero({ error, deleted }: { error?: string; deleted?: boolean }) {
+export function LandingHero({
+  error,
+  deleted,
+}: {
+  error?: string;
+  /** "apple": deleted, but Fatty couldn't take itself off the lifter's Apple ID. */
+  deleted?: "yes" | "apple";
+}) {
   return (
     <section aria-labelledby="hero-title" className="lp-hero relative isolate overflow-clip">
       {/* The portrait: full-bleed on a phone, the right of the poster on a desktop. */}
@@ -73,6 +80,8 @@ export function LandingHero({ error, deleted }: { error?: string; deleted?: bool
             {deleted && (
               <p className="mb-3 rounded-xl bg-surface px-4 py-3 text-[14px] text-text">
                 Your account and everything in it has been deleted.
+                {deleted === "apple" &&
+                  " Fatty couldn't remove itself from your Apple ID: on your iPhone, open Settings, tap your name, then Sign-In & Security, Sign in with Apple, and remove Fatty there."}
               </p>
             )}
             {error === "auth" && (

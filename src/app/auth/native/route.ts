@@ -34,7 +34,7 @@ async function storeAppleToken(userId: string, authorizationCode: string | undef
     }
     const { error } = await svc
       .from("apple_token")
-      .upsert({ user_id: userId, refresh_token: refreshToken, updated_at: new Date().toISOString() });
+      .upsert({ user_id: userId, refresh_token: refreshToken, revoked_at: null, updated_at: new Date().toISOString() });
     if (error) console.error("apple: couldn't store the refresh token", error.code);
   } catch (err) {
     console.error("apple: keeping the refresh token failed", err instanceof Error ? err.name : "error");
@@ -93,7 +93,8 @@ export async function POST(request: Request) {
   // Same routing as /auth/callback: first-timers go through the welcome flow.
   // The client navigates with this value, so only same-site paths are allowed
   // ("//host" and "/\host" would leave the site).
-  const { data: profile } = await supabase.from("profile").select("onboarded_at").maybeSingle();
+  // A failed read decides nothing (the layout routes a first-timer anyway).
+  const { data: profile, error: readError } = await supabase.from("profile").select("onboarded_at").maybeSingle();
   const safeNext = next && /^\/(?![/\\])/.test(next) ? next : "/dashboard";
-  return NextResponse.json({ redirect: profile?.onboarded_at ? safeNext : "/welcome" });
+  return NextResponse.json({ redirect: readError || profile?.onboarded_at ? safeNext : "/welcome" });
 }

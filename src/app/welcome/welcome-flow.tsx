@@ -97,7 +97,9 @@ export function WelcomeFlow({
         setError(
           res.error === "taken"
             ? "That ring name is already claimed. Go back a step and try another."
-            : "Something in there didn't look right: check your details.",
+            : res.error === "save"
+              ? "Couldn't save your details. Check your connection and try again."
+              : "Something in there didn't look right: check your details.",
         );
         return;
       }

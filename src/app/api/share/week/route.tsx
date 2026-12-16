@@ -69,6 +69,8 @@ export async function GET(request: Request) {
       .lte("session_date", lastDay),
     supabase.from("program").select("id, is_active, paused_at, pauses, program_day(id)").eq("user_id", user.id),
   ]);
+  // A streak read that failed isn't a streak of nothing: no card beats a wrong one.
+  if (history.error || programs.error) return new Response("Couldn't read your week. Try again.", { status: 503 });
   const workouts = (history.data ?? []).flatMap((r) =>
     r.session_date ? [{ date: r.session_date, programId: r.program_id, planned: r.planned_per_week }] : [],
   );
@@ -77,7 +79,7 @@ export async function GET(request: Request) {
   const streak = weekStreak(workouts, lastDay, plans, programList.find((p) => p.is_active)?.id ?? null);
   const tier = getTier(profile?.tier);
   const ink = tier ? await inkArt(new URL(request.url).origin, tier.key) : null;
-  const display = fonts.display ? "Archivo Expanded" : undefined;
+  const display = "Archivo Expanded";
 
   const shown = (kg: number) => (unit === "lb" ? kgToLb(kg) : kg);
   const trim = (n: number) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10));
@@ -91,12 +93,14 @@ export async function GET(request: Request) {
   const planned = facts.planned;
   const segments = planned && planned <= 7 ? planned : null;
 
-  const options: ConstructorParameters<typeof ImageResponse>[1] = { width: 1080, height: 1350 };
-  const loaded = [
-    fonts.text && { name: "Archivo", data: fonts.text, weight: 500 as const, style: "normal" as const },
-    fonts.display && { name: "Archivo Expanded", data: fonts.display, weight: 700 as const, style: "normal" as const },
-  ].filter((f): f is NonNullable<typeof f> => Boolean(f));
-  if (loaded.length > 0) options.fonts = loaded;
+  // One lifter's workout, never kept by a shared cache (the weekly card's URL
+  // is the same for everyone with the same Monday).
+  const options: ConstructorParameters<typeof ImageResponse>[1] = {
+    headers: { "Cache-Control": "private, no-store" }, width: 1080, height: 1350 };
+  options.fonts = [
+    { name: "Archivo", data: fonts.text, weight: 500, style: "normal" },
+    { name: "Archivo Expanded", data: fonts.display, weight: 700, style: "normal" },
+  ];
 
   return new ImageResponse(
     (
@@ -109,7 +113,7 @@ export async function GET(request: Request) {
           backgroundColor: BG,
           backgroundImage: `linear-gradient(225deg, rgba(223,45,40,0.42) 0%, rgba(223,45,40,0.1) 28%, rgba(0,0,0,0) 52%)`,
           color: TEXT,
-          fontFamily: fonts.text ? "Archivo" : undefined,
+          fontFamily: "Archivo",
         }}
       >
         {ink ? (

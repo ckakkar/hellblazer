@@ -120,12 +120,13 @@ export async function updateProfileDetails(input: {
     .parse(input);
   const { supabase, user } = await getAuthedContext();
 
+  // Only what was given changes: a field left out stays as it's stored
+  // (null clears it). A profile that only has a birth year keeps it.
   const row: TablesInsert<"profile"> = {
     user_id: user.id,
-    display_name: v.displayName ?? null,
-    sex: v.sex ?? null,
-    height_cm: v.heightCm ?? null,
-    // Left out, a profile that only has a birth year keeps it.
+    ...(v.displayName !== undefined ? { display_name: v.displayName } : {}),
+    ...(v.sex !== undefined ? { sex: v.sex } : {}),
+    ...(v.heightCm !== undefined ? { height_cm: v.heightCm } : {}),
     ...(v.birthDate !== undefined ? birthColumns(v.birthDate) : {}),
   };
   const { error } = await supabase.from("profile").upsert(row);
@@ -153,7 +154,7 @@ export async function completeOnboarding(input: {
   bodyweightKg?: number | null;
   /** Client's local calendar date (YYYY-MM-DD). See {@link todayLocalISO}. */
   localDate?: string;
-}): Promise<{ ok: true } | { ok: false; error: "taken" | "invalid" }> {
+}): Promise<{ ok: true } | { ok: false; error: "taken" | "invalid" | "save" }> {
   const parsed = z
     .object({
       displayName: z.string().trim().min(1).max(60).nullable().optional(),
@@ -180,6 +181,29 @@ export async function completeOnboarding(input: {
 
   const { supabase, user } = await getAuthedContext();
 
+  // The first bodyweight goes in before the welcome is marked done, so a
+  // failed save keeps the lifter here to try again, never lets them in
+  // without the weight their levels are worked out from. A retry after the
+  // weight went in (and the profile didn't) finds it and adds no second one.
+  if (v.bodyweightKg != null && v.localDate) {
+    const { data: already, error: readError } = await supabase
+      .from("bodyweight_log")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("date", v.localDate)
+      .eq("weight_kg", v.bodyweightKg)
+      .limit(1);
+    if (readError) return { ok: false, error: "save" };
+    if (!already?.length) {
+      const { error: weightError } = await supabase.from("bodyweight_log").insert({
+        user_id: user.id,
+        date: v.localDate,
+        weight_kg: v.bodyweightKg,
+      });
+      if (weightError) return { ok: false, error: "save" };
+    }
+  }
+
   const { error } = await supabase.from("profile").upsert({
     user_id: user.id,
     display_name: v.displayName ?? null,
@@ -191,20 +215,7 @@ export async function completeOnboarding(input: {
   });
   if (error) {
     if (error.code === "23505") return { ok: false, error: "taken" };
-    throw error;
-  }
-
-  // Seed the bodyweight log so strength standards are bodyweight-relative from
-  // the very first evaluation. Non-fatal: onboarding is already committed.
-  if (v.bodyweightKg != null && v.localDate) {
-    await supabase
-      .from("bodyweight_log")
-      .insert({
-        user_id: user.id,
-        date: v.localDate,
-        weight_kg: v.bodyweightKg,
-      })
-      .then(undefined, () => {});
+    return { ok: false, error: "save" };
   }
 
   revalidatePath("/", "layout");

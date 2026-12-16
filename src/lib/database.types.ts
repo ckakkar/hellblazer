@@ -47,16 +47,19 @@ export type Database = {
       apple_token: {
         Row: {
           refresh_token: string
+          revoked_at: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           refresh_token: string
+          revoked_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           refresh_token?: string
+          revoked_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -834,10 +837,22 @@ export type Database = {
         Args: { p_changes: Json; p_table: string }
         Returns: undefined
       }
+      claim_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+          p_timezone?: string
+          p_user_agent?: string
+        }
+        Returns: undefined
+      }
+      clear_history: { Args: never; Returns: undefined }
       claim_apns_device: {
         Args: { p_alerts?: boolean; p_timezone?: string; p_token: string }
         Returns: undefined
       }
+      discard_session: { Args: { p_session: string }; Returns: string }
       create_program: {
         Args: {
           p_duration_weeks: number

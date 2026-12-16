@@ -7,7 +7,6 @@ import { pushConfigured, sendPush } from "@/lib/push";
 import { isPushEndpoint } from "@/lib/push-endpoint";
 import { apnsConfigured, sendApns } from "@/lib/apns";
 import { isValidTimeZone } from "@/lib/local-date";
-import { createServiceClient } from "@/lib/supabase/service";
 
 /**
  * Store (or refresh) this browser's push subscription for the user. A browser
@@ -32,24 +31,17 @@ export async function savePushSubscription(input: {
       userAgent: z.string().max(500).nullable().optional(),
     })
     .parse(input);
-  const { supabase, user } = await getAuthedContext();
-  const { error } = await supabase.from("push_subscription").upsert(
-    {
-      user_id: user.id,
-      endpoint: v.endpoint,
-      p256dh: v.p256dh,
-      auth: v.auth,
-      timezone: v.timezone ?? null,
-      user_agent: v.userAgent ?? null,
-    },
-    { onConflict: "user_id,endpoint" },
-  );
+  const { supabase } = await getAuthedContext();
+  // Saved for this account and taken off any other in one transaction: it
+  // never succeeds with the browser still on the old account too.
+  const { error } = await supabase.rpc("claim_push_subscription", {
+    p_endpoint: v.endpoint,
+    p_p256dh: v.p256dh,
+    p_auth: v.auth,
+    p_timezone: v.timezone ?? undefined,
+    p_user_agent: v.userAgent ?? undefined,
+  });
   if (error) throw error;
-  await createServiceClient()
-    ?.from("push_subscription")
-    .delete()
-    .eq("endpoint", v.endpoint)
-    .neq("user_id", user.id);
   revalidatePath("/settings");
 }
 
@@ -128,7 +120,7 @@ export async function setWeeklyRecap(input: { on: boolean }) {
 
 export type TestPushResult =
   | { ok: true; sent: number }
-  | { ok: false; error: "not_configured" | "no_subscription" | "send_failed" };
+  | { ok: false; error: "not_configured" | "no_subscription" | "lookup_failed" | "send_failed" };
 
 /**
  * Fire a test notification. Given this device (the iPhone's APNs `token`, or
@@ -147,20 +139,23 @@ export async function sendTestPush(input: { token?: string; endpoint?: string } 
   const ios = apnsConfigured() && (!targeted || Boolean(target.token));
   if (!pushConfigured() && !apnsConfigured()) return { ok: false, error: "not_configured" };
   const { supabase, user } = await getAuthedContext();
-  const [{ data: subs }, { data: devices }] = await Promise.all([
+  const [{ data: subs, error: subsError }, { data: devices, error: devicesError }] = await Promise.all([
     web
       ? (() => {
           const q = supabase.from("push_subscription").select("endpoint, p256dh, auth").eq("user_id", user.id);
           return target.endpoint ? q.eq("endpoint", target.endpoint) : q;
         })()
-      : Promise.resolve({ data: [] as { endpoint: string; p256dh: string; auth: string }[] }),
+      : Promise.resolve({ data: [] as { endpoint: string; p256dh: string; auth: string }[], error: null }),
     ios
       ? (() => {
           const q = supabase.from("apns_device").select("token").eq("user_id", user.id).eq("alerts", true);
           return target.token ? q.eq("token", target.token) : q;
         })()
-      : Promise.resolve({ data: [] as { token: string }[] }),
+      : Promise.resolve({ data: [] as { token: string }[], error: null }),
   ]);
+  // A failed read isn't "not set up": saying so would send someone with
+  // notifications on to turn them on again.
+  if (subsError || devicesError) return { ok: false, error: "lookup_failed" };
   if ((subs?.length ?? 0) + (devices?.length ?? 0) === 0) {
     return { ok: false, error: "no_subscription" };
   }

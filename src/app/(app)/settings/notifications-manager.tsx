@@ -228,6 +228,8 @@ export function NotificationsManager({
           ? `Test sent to this ${deviceName()}: check your notifications.`
           : r.error === "no_subscription"
             ? `Enable notifications on this ${deviceName()} first.`
+            : r.error === "lookup_failed"
+              ? "Couldn't check this device's notifications. Try again in a moment."
             : r.error === "not_configured"
               ? "Push isn't configured on the server yet."
               : `Couldn't reach this ${deviceName()}. Try again, or turn notifications off and on.`,
