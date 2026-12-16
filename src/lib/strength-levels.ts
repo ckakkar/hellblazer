@@ -327,9 +327,13 @@ export function liftLevels(sets: readonly LevelSet[], lifter: Lifter, today: str
 
 export type OverallLevel = {
   level: LevelKey;
+  /** The middle lift's score (see levelScore): where the track fills to. */
+  score: number;
   /** Lifts it's drawn from. */
   lifts: number;
-  /** The lift nearest its next level, as a share of the way still to go. */
+  /** The lift to work on next: of those at the overall level or under it
+   *  (the ones that hold it there), the nearest its next level, as a share of
+   *  the way still to go. Above them only once none of those can go up. */
   closest: LiftLevel | null;
 };
 
@@ -340,19 +344,27 @@ export type OverallLevel = {
  */
 export function overallLevel(lifts: readonly LiftLevel[]): OverallLevel | null {
   if (lifts.length === 0) return null;
-  const indexes = lifts.map((l) => LEVELS.indexOf(l.level)).sort((a, b) => a - b);
-  const middle = indexes[Math.floor((indexes.length - 1) / 2)];
-  let closest: LiftLevel | null = null;
-  let closestGap = Infinity;
-  for (const l of lifts) {
-    if (!l.next) continue;
-    const gap = l.next.max / l.best.max - 1;
-    if (gap < closestGap) {
-      closest = l;
-      closestGap = gap;
+  // Flooring keeps order, so the middle score's level is the middle level.
+  const scores = lifts.map((l) => l.score).sort((a, b) => a - b);
+  const score = scores[Math.floor((scores.length - 1) / 2)];
+  const level = levelAt(score);
+  const at = LEVELS.indexOf(level);
+  const nearest = (pool: readonly LiftLevel[]) => {
+    let best: LiftLevel | null = null;
+    let bestGap = Infinity;
+    for (const l of pool) {
+      if (!l.next) continue;
+      const gap = l.next.max / l.best.max - 1;
+      if (gap < bestGap) {
+        best = l;
+        bestGap = gap;
+      }
     }
-  }
-  return { level: LEVELS[middle], lifts: lifts.length, closest };
+    return best;
+  };
+  // A lift already above the overall level going higher doesn't move it.
+  const closest = nearest(lifts.filter((l) => LEVELS.indexOf(l.level) <= at)) ?? nearest(lifts);
+  return { level, score, lifts: lifts.length, closest };
 }
 
 /**

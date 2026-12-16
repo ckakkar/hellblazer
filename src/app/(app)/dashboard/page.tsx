@@ -6,13 +6,12 @@ import { format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
 import { getCurrentWeekSetsPerMuscle, getLatestWorkoutSets } from "@/lib/data/analytics";
 import { getActiveSession, getSessionSummaries, hasAnySession } from "@/lib/data/sessions";
 import { getActiveProgramProgress, getPrograms } from "@/lib/data/programs";
-import { getProfile } from "@/lib/data/profile";
 import { ProgramProgressCard } from "@/components/program/program-progress-card";
 import { isIPadApp } from "@/lib/surface";
 import { OnboardingHero } from "./onboarding-hero";
 import { PRESETS } from "@/lib/presets";
-import { FightCardHero } from "@/components/tier/fight-card-hero";
-import { getTier } from "@/lib/tiers";
+import { LevelHero } from "@/components/levels/level-hero";
+import { getStrengthLevels } from "@/lib/data/strength";
 import { getToday, getUnit } from "@/lib/settings";
 import { SectionLabel } from "@/components/ui/page-header";
 import { Delta, type DeltaTone } from "@/components/ui/tape";
@@ -50,7 +49,7 @@ export default async function DashboardPage({
     anySession,
     activeProgress,
     programs,
-    profile,
+    levels,
     unit,
     activeSession,
     ipad,
@@ -63,12 +62,11 @@ export default async function DashboardPage({
     hasAnySession(),
     getActiveProgramProgress(),
     getPrograms(),
-    getProfile(),
+    getStrengthLevels(),
     getUnit(),
     getActiveSession(),
     isIPadApp(),
   ]);
-  const tier = getTier(profile?.tier);
 
   // A brand-new lifter (no history, no programs) gets pushed straight at a split.
   const isNewUser = !anySession && programs.length === 0;
@@ -185,12 +183,11 @@ export default async function DashboardPage({
     <div className="space-y-10">
       <WidgetSync />
       <OutboxNote />
-      {/* The hero, and the next workout overlapping its foot: one screen that
-          says who you are and what to do next. On a phone Start lands in
-          thumb reach; on a desktop the card sits over the poster's lower
-          right, where the portrait has faded out. */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        <FightCardHero tier={tier} className="lg:col-[1/-1] lg:row-start-1" />
+      {/* Where you stand, and what to do next: one screen. On a phone the
+          next workout sits under the level, Start in thumb reach; on a
+          desktop beside it, at the foot of the poster-size level. */}
+      <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-10">
+        <LevelHero levels={levels} unit={unit} className="lg:col-span-7 lg:row-start-1 lg:self-end lg:pb-2" />
         {isNewUser ? (
           // A first program in the next workout's place, over the hero's foot
           // on a phone; under the poster on a desktop, where it's too tall to
@@ -198,7 +195,7 @@ export default async function DashboardPage({
           <OnboardingHero
             featured={presetLite(featuredPreset)}
             others={PRESETS.filter((p) => p.id !== featuredPreset.id).map(presetLite)}
-            className="hb-overlap relative z-10 -mt-14 md:mt-3 lg:col-[1/-1] lg:mt-2"
+            className="lg:col-[1/-1]"
           />
         ) : activeProgress ? (
           <ProgramProgressCard
@@ -206,10 +203,10 @@ export default async function DashboardPage({
             activeSession={activeSession}
             href={`/programs/${activeProgress.program.id}`}
             ipad={ipad}
-            className="hb-overlap relative z-10 -mt-14 md:mt-3 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:mb-10 lg:mt-0 lg:self-end"
+            className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end"
           />
         ) : (
-          <section className="hb-overlap relative z-10 -mt-14 flex flex-col justify-between gap-5 rounded-3xl bg-surface p-5 sm:p-6 md:mt-3 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:mb-10 lg:mt-0 lg:self-end">
+          <section className="flex flex-col justify-between gap-5 rounded-3xl bg-surface p-5 sm:p-6 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end">
             <div>
               <h2 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-text">
                 Nothing programmed

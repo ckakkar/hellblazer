@@ -251,6 +251,7 @@ describe("overallLevel", () => {
     );
     expect(three.map((l) => l.level)).toEqual(["advanced", "intermediate", "beginner"]);
     expect(overallLevel(three)!.level).toBe("intermediate");
+    expect(overallLevel(three)!.score).toBe(three[1].score);
     const two = liftLevels([lift("sq", "Barbell Back Squat", 200), lift("bp", "Barbell Bench Press", 90)], man, TODAY);
     expect(overallLevel(two)!.level).toBe("intermediate");
   });
@@ -263,6 +264,24 @@ describe("overallLevel", () => {
     );
     // Squat 155 of 160 (3% to go) is closer than bench 93 of 120 (29%).
     expect(overallLevel(lifts)!.closest!.name).toBe("Barbell Back Squat");
+  });
+
+  it("points at a lift holding the overall level, not one already above it", () => {
+    const lifts = liftLevels(
+      [
+        // RDL 158 of 138/173: Advanced, 9% from Elite, but it can't move the middle.
+        // Squat 134 of 160: 19% to go. Bench 72 of 88: 22% to go.
+        lift("rdl", "Romanian Deadlift", 153),
+        lift("sq", "Barbell Back Squat", 130),
+        lift("bp", "Barbell Bench Press", 70),
+      ],
+      man,
+      TODAY,
+    );
+    expect(lifts.map((l) => l.level)).toEqual(["advanced", "intermediate", "novice"]);
+    const overall = overallLevel(lifts)!;
+    expect(overall.level).toBe("intermediate");
+    expect(overall.closest!.name).toBe("Barbell Back Squat");
   });
 
   it("is null with no lifts, and has no closest when all are Elite", () => {
