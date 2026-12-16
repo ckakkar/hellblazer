@@ -3,7 +3,7 @@
  * takes, as a set the lifter can go and do. Said from the numbers, like
  * the logger's coach line, never as a slogan.
  */
-import { LEVEL_NAMES, LEVELS, isBodyweightLift, targetLoad, type LevelKey, type LiftLevel } from "@/lib/strength-levels";
+import { LEVEL_NAMES, LEVELS, isBodyweightLift, targetLoad, type LevelKey, type LiftLevel, type OverallLevel } from "@/lib/strength-levels";
 import { toDisplayWeight, trimNum, type Unit } from "@/lib/units";
 
 /** "105 kg × 5", "+12.5 kg × 12", or null when bodyweight alone does it. */
@@ -61,4 +61,19 @@ export function nextShort(lift: LiftLevel, unit: Unit): string | null {
   const set = targetSet(lift, unit);
   if (set) return `${set} for ${level}`;
   return `${next.reps === 1 ? "1 rep" : `${next.reps} reps`} for ${level}`;
+}
+
+/** The overall level as the widgets read it (WidgetSnapshot.level), or null. */
+export function snapshotLevel(overall: OverallLevel | null, unit: Unit) {
+  if (!overall) return null;
+  const nextKey = LEVELS[LEVELS.indexOf(overall.level) + 1];
+  const target = overall.closest ? nextShort(overall.closest, unit) : null;
+  return {
+    key: overall.level,
+    name: LEVEL_NAMES[overall.level],
+    score: overall.score,
+    next: nextKey ? LEVEL_NAMES[nextKey] : null,
+    lifts: overall.lifts,
+    focus: overall.closest && target ? { name: overall.closest.name, target } : null,
+  };
 }

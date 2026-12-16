@@ -10,7 +10,8 @@ import {
   type ProgramWithDays,
 } from "@/lib/data/programs";
 import { addDays, format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
-import { getTier, MAX_RANK } from "@/lib/tiers";
+import { levelsFor } from "@/lib/levels-for";
+import { LEVELS, LEVEL_NAMES } from "@/lib/strength-levels";
 import { streakPlan, weekStreak } from "@/lib/widget-moments";
 import { dateInTimeZone, isValidTimeZone } from "@/lib/local-date";
 import { fromDisplayWeight, toDisplayWeight, type Unit } from "@/lib/units";
@@ -167,7 +168,7 @@ export async function watchState(ctx: WatchContext): Promise<WatchState> {
 }
 
 /**
- * The lifter at a glance for the watch's home: rank, streak, eight weeks of
+ * The lifter at a glance for the watch's home: level, streak, eight weeks of
  * sets and this week's days. Only with no workout on (the watch polls far
  * more often mid-workout, and shows the workout then).
  */
@@ -176,7 +177,7 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
   const today = dateInTimeZone(new Date(), ctx.timeZone);
   const weekStart = startOfISOWeek(parseISO(today));
   const yearStart = format(subWeeks(weekStart, 52), "yyyy-MM-dd");
-  const [rows, profile, programs] = await Promise.all([
+  const [rows, levels, programs] = await Promise.all([
     db
       .from("v_session_summary")
       .select("session_date, title, working_sets, program_id, planned_per_week, created_at")
@@ -188,15 +189,7 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
         if (error) throw error;
         return data ?? [];
       }),
-    db
-      .from("profile")
-      .select("tier")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) throw error;
-        return data;
-      }),
+    levelsFor(db, userId, today),
     db
       .from("program")
       .select("id, is_active, paused_at, pauses, program_day(id)")
@@ -206,7 +199,8 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
         return data ?? [];
       }),
   ]);
-  const tier = getTier(profile?.tier);
+  const overall = levels.overall;
+  const nextKey = overall ? LEVELS[LEVELS.indexOf(overall.level) + 1] : undefined;
   const plans = new Map(programs.map((p) => [p.id, streakPlan(p, today)]));
   const current = programs.find((p) => p.is_active)?.id ?? null;
 
@@ -222,7 +216,10 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
   const last = rows[0];
 
   return {
-    rank: tier ? { name: tier.name, rank: tier.rank, of: MAX_RANK } : null,
+    rank: null,
+    level: overall
+      ? { name: LEVEL_NAMES[overall.level], score: overall.score, next: nextKey ? LEVEL_NAMES[nextKey] : null }
+      : null,
     streakWeeks: weekStreak(
       rows.flatMap((r) =>
         r.session_date ? [{ date: r.session_date, programId: r.program_id, planned: r.planned_per_week }] : [],

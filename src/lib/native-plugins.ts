@@ -28,7 +28,23 @@ export type WidgetSnapshot = {
   muscles?: { key: string; label: string; sets: number; weak: boolean }[];
   /** Estimated-max history (display unit) for the Lift Trend widget. */
   trends?: { id: string; name: string; points: { date: string; e1rm: number }[] }[];
-  /** The lifter's rank fighter, for the Fighter widget; null when unranked. */
+  /**
+   * The lifter's overall strength level, for the Strength Level widget (3.0
+   * on); null until a lift has one.
+   */
+  level?: {
+    key: string;
+    name: string;
+    /** Where the five-rung track fills to: the level's index plus the way to the next. */
+    score: number;
+    /** The next level's name, or null at the top. */
+    next: string | null;
+    /** Lifts it's drawn from. */
+    lifts: number;
+    /** The lift to work on next and what it takes ("105 kg × 5 for Advanced"). */
+    focus: { name: string; target: string } | null;
+  } | null;
+  /** 2.9's Fighter widget: always null now (ranks are gone), so it shows its empty state. */
   fighter?: {
     key: string;
     name: string;

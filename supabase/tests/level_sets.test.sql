@@ -9,7 +9,7 @@ create extension if not exists pgtap with schema extensions;
 select plan(1);
 
 create temp table b1_fixture (user_a uuid, user_b uuid, training uuid, cutoff uuid, ties uuid, other uuid);
-grant select on b1_fixture to authenticated;
+grant select on b1_fixture to authenticated, service_role;
 
 do $$
 declare
@@ -81,13 +81,16 @@ end $$;
 
 do $$
 declare
-  rpc regprocedure := 'public.level_sets(text[],text[],date,uuid)'::regprocedure;
+  rpc regprocedure := 'public.level_sets(text[],text[],date,uuid,uuid)'::regprocedure;
 begin
   if has_function_privilege('anon', rpc, 'EXECUTE') then
     raise exception 'anon should have no EXECUTE';
   end if;
   if not has_function_privilege('authenticated', rpc, 'EXECUTE') then
     raise exception 'authenticated needs EXECUTE';
+  end if;
+  if not has_function_privilege('service_role', rpc, 'EXECUTE') then
+    raise exception 'service_role needs EXECUTE (the widget and watch payloads)';
   end if;
   if not exists (select 1 from pg_proc p where p.oid = rpc and not p.prosecdef and 'search_path=""' = any(p.proconfig)) then
     raise exception 'Expected SECURITY INVOKER with empty search_path';
@@ -138,6 +141,13 @@ begin
     select 1 from public.level_sets(names, body_names, '2025-12-16') r
     group by r.exercise_id, r.session_id having count(*) > 1
   ) then raise exception 'Paging order must be unique'; end if;
+  -- A signed-in caller naming another lifter still reads only their own.
+  if exists (
+    select 1 from public.level_sets(names, body_names, '2025-12-16', null, f.user_b) r
+    where r.session_id = f.other
+  ) or (select count(*) from public.level_sets(names, body_names, '2025-12-16', null, f.user_b)) <> 4 then
+    raise exception 'p_user must not widen a signed-in caller''s read';
+  end if;
 end $$;
 
 select set_config('request.jwt.claims', jsonb_build_object('sub', user_b, 'role', 'authenticated')::text, true)
@@ -152,6 +162,27 @@ begin
     raise exception 'Account B should see its session and no weigh-in';
   end if;
   raise notice 'level_sets owner scope, ACL, exclusions, date, picks, weights and paging verified';
+end $$;
+
+-- The service role (no signed-in user) reads the lifter it names, and only them.
+reset role;
+set local role service_role;
+select set_config('request.jwt.claims', jsonb_build_object('role', 'service_role')::text, true);
+do $$
+declare
+  f pg_temp.b1_fixture%rowtype;
+begin
+  select * into strict f from pg_temp.b1_fixture;
+  if (select count(*) from public.level_sets(array['Barbell Bench Press', 'Weighted Pull-Up'], array['Weighted Pull-Up'], '2025-12-16', null, f.user_a)) <> 4 then
+    raise exception 'The service role should read the named lifter''s four rows';
+  end if;
+  if exists (
+    select 1 from public.level_sets(array['Barbell Bench Press'], array[]::text[], '2025-12-16', null, f.user_a) r
+    where r.session_id = f.other
+  ) then raise exception 'The service role read another lifter''s session'; end if;
+  if exists (select 1 from public.level_sets(array['Barbell Bench Press'], array[]::text[], '2025-12-16')) then
+    raise exception 'With no user and no p_user, nothing comes back';
+  end if;
 end $$;
 
 reset role;

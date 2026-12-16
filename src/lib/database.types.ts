@@ -904,6 +904,7 @@ export type Database = {
           p_exclude_session?: string
           p_names: string[]
           p_since: string
+          p_user?: string
         }
         Returns: {
           bodyweight_kg: number

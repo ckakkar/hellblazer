@@ -1,14 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { selectAll } from "@/lib/data/paginate";
+import { readBodyweightOn, readLevelSets } from "@/lib/levels-for";
 import { getProfile } from "@/lib/data/profile";
 import { getToday } from "@/lib/settings";
 import {
-  LEVELED_LIFTS,
   LEVEL_WINDOW_DAYS,
   daysBefore,
-  isBodyweightLift,
   levelBaseline,
   liftLevels,
   overallLevel,
@@ -19,35 +17,12 @@ import {
   type OverallLevel,
 } from "@/lib/strength-levels";
 
-const BODY_LIFTS = LEVELED_LIFTS.filter(isBodyweightLift);
-
 /**
- * The lifter's sets that count toward a level, one per lift per session,
- * since `since` (yyyy-MM-dd), each with the bodyweight on its day. Paged:
- * a long year of training can pass one response.
+ * The signed-in lifter's sets that count toward a level, one per lift per
+ * session, since `since` (yyyy-MM-dd), each with the bodyweight on its day.
  */
 export async function getLevelSets(since: string, excludeSessionId?: string): Promise<LevelSet[]> {
-  const supabase = await createClient();
-  const rows = await selectAll((from, to) =>
-    supabase
-      .rpc("level_sets", {
-        p_names: [...LEVELED_LIFTS],
-        p_body_names: BODY_LIFTS,
-        p_since: since,
-        ...(excludeSessionId ? { p_exclude_session: excludeSessionId } : {}),
-      })
-      .order("exercise_id")
-      .order("session_id")
-      .range(from, to),
-  );
-  return rows.map((r) => ({
-    exerciseId: r.exercise_id,
-    name: r.exercise_name,
-    weightKg: Number(r.weight_kg),
-    reps: r.reps,
-    date: r.session_date,
-    bodyweightKg: r.bodyweight_kg == null ? null : Number(r.bodyweight_kg),
-  }));
+  return readLevelSets(await createClient(), { since, excludeSessionId });
 }
 
 export type StrengthLevels = {
@@ -65,21 +40,9 @@ export type StrengthLevels = {
   unrated: number;
 };
 
-/** The latest weigh-in on or before `day` (kg), or null. */
+/** The signed-in lifter's latest weigh-in on or before `day` (kg), or null. */
 export async function getBodyweightOn(day: string): Promise<number | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("bodyweight_log")
-    .select("weight_kg")
-    .lte("date", day)
-    .order("date", { ascending: false })
-    .order("created_at", { ascending: false })
-    // The same tie-break as level_sets, so a target and the score it's
-    // read against use the same weigh-in when two share a day and a time.
-    .order("id", { ascending: false })
-    .limit(1);
-  if (error) throw error;
-  return data?.[0] ? Number(data[0].weight_kg) : null;
+  return readBodyweightOn(await createClient(), day);
 }
 
 /** Every lift's level and the overall one, for the signed-in lifter. Cached per request. */

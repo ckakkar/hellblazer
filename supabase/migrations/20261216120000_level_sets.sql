@@ -16,12 +16,16 @@
 --   response; callers still page (order by exercise_id, session_id).
 --
 -- Security invoker: RLS on the tables under v_working_set and on
--- bodyweight_log applies, and auth.uid() scopes it to the caller.
+-- bodyweight_log applies, and auth.uid() scopes it to the caller. p_user is
+-- for the service role only (the widgets' and the watch's payloads, built
+-- without a signed-in user), as in lift_trends: a signed-in caller's own id
+-- always wins over it.
 create or replace function public.level_sets(
   p_names text[],
   p_body_names text[],
   p_since date,
-  p_exclude_session uuid default null
+  p_exclude_session uuid default null,
+  p_user uuid default null
 )
 returns table (
   exercise_id uuid,
@@ -52,7 +56,7 @@ as $$
            ) as bodyweight_kg
     from public.v_working_set w
     join public.exercise e on e.id = w.exercise_id
-    where w.user_id = (select auth.uid())
+    where w.user_id = coalesce((select auth.uid()), p_user)
       and e.user_id is null
       and w.exercise_name = any(p_names)
       and w.session_date >= p_since
@@ -73,5 +77,5 @@ as $$
            ws.set_id;
 $$;
 
-revoke execute on function public.level_sets(text[], text[], date, uuid) from public, anon;
-grant execute on function public.level_sets(text[], text[], date, uuid) to authenticated;
+revoke execute on function public.level_sets(text[], text[], date, uuid, uuid) from public, anon;
+grant execute on function public.level_sets(text[], text[], date, uuid, uuid) to authenticated, service_role;
