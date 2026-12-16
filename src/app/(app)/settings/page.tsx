@@ -285,7 +285,7 @@ export default async function ProfilePage({
 
           <section id="reset" className="scroll-mt-6">
             <h2 className="px-4 pb-2 text-[13px] font-medium text-muted">Reset</h2>
-            <div className="rounded-2xl bg-surface p-4">
+            <div className="cy-frame p-4">
               <DangerZone activeProgram={activeProgram} signInAgain={!freshSignIn} />
             </div>
           </section>

@@ -46,14 +46,14 @@ export function ThemeSelector({ current }: { current: AccentKey }) {
             aria-pressed={active}
             aria-label={a.name}
             className={cn(
-              "group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40",
+              "group flex min-w-0 flex-col items-center gap-2 rounded-xl px-1.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/70",
               active
                 ? "bg-text/[0.08] shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--color-text)_55%,transparent)]"
                 : "bg-surface-2/60 hover:bg-surface-2 active:bg-surface-2",
             )}
           >
             <span
-              className="relative flex size-8 items-center justify-center rounded-full"
+              className="relative flex size-8 items-center justify-center rounded-[3px]"
               style={{
                 backgroundColor: a.swatch,
                 boxShadow: active ? `0 0 14px -2px ${a.swatch}` : undefined,

@@ -47,7 +47,7 @@ export function Segmented<T extends string>({
       role={tabs ? "tablist" : "radiogroup"}
       aria-label={label}
       className={cn(
-        "relative isolate inline-grid auto-cols-fr grid-flow-col rounded-full bg-text/[0.06] p-0.5",
+        "relative isolate inline-grid auto-cols-fr grid-flow-col rounded-[4px] bg-text/[0.06] p-0.5 shadow-[inset_0_0_0_1px_var(--color-border)]",
         className,
       )}
       style={{ "--seg-n": options.length } as React.CSSProperties}
@@ -55,7 +55,7 @@ export function Segmented<T extends string>({
       <span
         aria-hidden
         className={cn(
-          "hb-seg-thumb absolute inset-y-0.5 left-0.5 -z-10 rounded-full bg-text/[0.12]",
+          "hb-seg-thumb absolute inset-y-0.5 left-0.5 -z-10 rounded-[3px] bg-text/[0.12] shadow-[inset_0_-2px_0_rgb(var(--signal-rgb)/0.7)]",
           index < 0 && "opacity-0",
         )}
         style={{ transform: `translateX(${Math.max(0, index) * 100}%)` }}
@@ -90,7 +90,7 @@ export function Segmented<T extends string>({
               e.preventDefault();
             }}
             className={cn(
-              "hb-hit min-w-0 truncate rounded-full font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-text/40 disabled:opacity-50",
+              "hb-hit min-w-0 truncate rounded-[3px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal/70 disabled:opacity-50",
               size === "sm" && "h-7 px-2.5 text-[12px]",
               size === "md" && "h-8 px-4 text-[13px]",
               size === "lg" && "h-9 px-3 text-[14px]",

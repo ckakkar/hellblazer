@@ -63,7 +63,7 @@ export function PresetCarousel({
         {presets.map((p) => (
           <div
             key={p.id}
-            className="flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface sm:w-auto"
+            className="flex w-[82%] shrink-0 snap-start flex-col overflow-hidden cy-frame sm:w-auto"
           >
             <button
               type="button"
@@ -72,7 +72,7 @@ export function PresetCarousel({
                 setOpenId(p.id);
               }}
               aria-haspopup="dialog"
-              className="flex flex-1 flex-col text-left transition-colors hover:bg-text/[0.02] active:bg-text/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-text/30"
+              className="flex flex-1 flex-col text-left transition-colors hover:bg-text/[0.02] active:bg-text/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal/70"
             >
               {/* The week first: how many days, and what each one is. */}
               <span className="flex flex-1 flex-col px-5 pt-5">
@@ -177,7 +177,7 @@ function RepMix({ breakdown }: { breakdown: PresetBreakdown }) {
       <p className="sr-only">
         {bands.map((b) => `${b.label}, ${b.reps}: ${pct(breakdown.ranges[b.key])}%`).join(". ")}
       </p>
-      <div aria-hidden className="hb-grow-x mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full">
+      <div aria-hidden className="hb-grow-x mt-3 flex h-3 gap-0.5 overflow-hidden rounded-[3px]">
         {bands.map((b) => (
           <span key={b.key} className={b.tone} style={{ flexGrow: breakdown.ranges[b.key] }} />
         ))}

@@ -2083,10 +2083,10 @@ export function SessionLogger({
       <header className="mb-8">
         <div className="flex items-center justify-between gap-3">
           {isEditing ? (
-            <span className="text-[13px] font-medium text-muted">Editing</span>
+            <span className="cy-label text-muted">Editing</span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-ink">
-              <span className="size-1.5 rounded-full bg-accent" />
+            <span className="cy-label inline-flex items-center gap-1.5 text-accent-ink">
+              <span className="size-1.5 bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb)/0.9)]" />
               Live
               {heartRate !== null && (
                 <span className="tnum ml-2 inline-flex items-center gap-1 text-text">
@@ -2117,7 +2117,7 @@ export function SessionLogger({
               title: value.trim() || null,
             }).catch(() => showNotice("Couldn't save the session title."));
           }}
-          className="mt-1 text-[2rem] font-bold leading-tight tracking-[-0.03em] text-text sm:text-[2.5rem]"
+          className="mt-1 text-[2rem] font-bold uppercase leading-tight tracking-[-0.01em] text-text sm:text-[2.5rem]"
         />
         <p className="tnum mt-0.5 text-[13px] text-muted">
           {exercises.length > 0
@@ -2128,14 +2128,14 @@ export function SessionLogger({
         {/* The workout's figures, ruled off like a scoreboard strip rather
             than boxed: glanced at mid-set, not read. Time first, as it's the
             one that moves (and the one accent). */}
-        <dl className="mt-5 grid grid-cols-[1.05fr_0.75fr_1.2fr] border-y border-text/[0.1] py-3">
+        <dl className="mt-5 grid grid-cols-[1.05fr_0.75fr_1.2fr] border-y border-signal/25 py-3">
           <div
             className="@container min-w-0 pr-3"
             title="Workout time"
             aria-label={`Time ${clockLive && !victory ? `${elapsedMin} min` : timeLabel}`}
             suppressHydrationWarning
           >
-            <dt className="text-[12px] text-muted">Time</dt>
+            <dt className="cy-label text-muted">Time</dt>
             <dd className="mt-1 flex h-[1.5rem] items-end whitespace-nowrap leading-none">
               {clockLive && !victory ? (
                 <LiveClock startedAt={startedAt} />
@@ -2152,7 +2152,7 @@ export function SessionLogger({
             </dd>
           </div>
           <div className="@container min-w-0 border-l border-text/[0.08] px-3">
-            <dt className="text-[12px] text-muted">Sets</dt>
+            <dt className="cy-label text-muted">Sets</dt>
             <dd className="mt-1 flex h-[1.5rem] items-end leading-none">
               <span className="font-display hb-fit text-text" style={fitFigure(String(totalSets), STAT_SIZE)}>
                 <CountUp to={totalSets} animateOnMount={false} duration={0.5} />
@@ -2160,7 +2160,7 @@ export function SessionLogger({
             </dd>
           </div>
           <div className="@container min-w-0 border-l border-text/[0.08] pl-3">
-            <dt className="text-[12px] text-muted">Volume</dt>
+            <dt className="cy-label text-muted">Volume</dt>
             <dd className="mt-1 flex h-[1.5rem] items-end leading-none">
               <span className="whitespace-nowrap">
                 {/* Animates only when it changes, which here means a set just
@@ -2182,7 +2182,7 @@ export function SessionLogger({
         {changedElsewhere && failed.size === 0 && (
           <div
             role="status"
-            className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-surface px-4 py-3"
+            className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 cy-frame px-4 py-3"
           >
             <RefreshCw className="size-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 text-[13px] leading-5 text-text">
@@ -2301,15 +2301,18 @@ export function SessionLogger({
               const target = ex.sets.length === 0 ? targetFor(ex) : null;
               const today = ex.sets.filter(work);
               return (
-                <div className="rounded-3xl bg-surface p-5">
-                  <div className="flex items-baseline justify-between gap-2 text-[13px] text-muted">
+                // The lift on the bar, in a targeting frame: the one panel
+                // with the signal's edge and the corner ticks.
+                <div className="cy-frame p-5 [--cut:14px] [--frame:rgb(var(--signal-rgb)/0.35)]">
+                  <span aria-hidden className="cy-brackets pointer-events-none absolute inset-2" />
+                  <div className="cy-label flex items-baseline justify-between gap-2 text-muted">
                     <span>{MUSCLE_LABEL[ex.primaryMuscle]}</span>
-                    <span className="tnum">
-                      {i + 1} of {exercises.length}
+                    <span>
+                      Lift {i + 1} of {exercises.length}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <h2 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-text">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <h2 className="text-[1.5rem] font-bold uppercase leading-tight tracking-[-0.01em] text-text">
                       {ex.name}
                     </h2>
                     {addedTag(ex.seId)}
@@ -2362,7 +2365,7 @@ export function SessionLogger({
             )}
 
             {exercises.length === 0 && (
-              <div className="rounded-2xl bg-surface px-6 py-10 text-center text-[15px] text-muted">
+              <div className="cy-frame px-6 py-10 text-center text-[15px] text-muted">
                 No exercises yet. Add your first one below.
               </div>
             )}
@@ -2382,7 +2385,7 @@ export function SessionLogger({
               onClick={() => setPicker(true)}
               className="flex w-full items-center gap-3 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.05]"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text/[0.07] text-text">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-[3px] bg-text/[0.07] text-text">
                 <Plus className="size-4" />
               </span>
               <span className="min-w-0">
@@ -2395,7 +2398,7 @@ export function SessionLogger({
       })()}
 
       {/* Finish */}
-      <section className="mt-10 rounded-2xl bg-surface p-4">
+      <section className="mt-10 cy-frame p-4">
         <label className="flex items-center justify-between gap-3 px-1 pb-4 text-[15px] text-text">
           Duration
           <span className="flex items-center gap-2">
@@ -2499,6 +2502,7 @@ export function SessionLogger({
             errorLabel="Not finished"
             successTextColor="#000000"
             height={56}
+            radius={3}
             holdMs={0}
             disabled={finishing}
             onConfirm={() =>
@@ -2516,7 +2520,7 @@ export function SessionLogger({
       {(!isEditing || !exercises.some((e) => e.sets.some((s) => isLogged(s.reps)))) && (
         <div className="mt-3 flex min-h-11 justify-center">
           {confirmDiscard ? (
-            <div className="flex w-full items-center gap-2 rounded-2xl bg-surface py-2 pl-4 pr-2">
+            <div className="flex w-full items-center gap-2 cy-frame py-2 pl-4 pr-2">
               <p className="min-w-0 flex-1 text-[13px] leading-5 text-text">
                 {totalSets > 0
                   ? `Discard this workout and its ${totalSets} ${totalSets === 1 ? "set" : "sets"}?`
@@ -2912,7 +2916,7 @@ function ActiveExerciseModal({
             <Badge variant="muted">{MUSCLE_LABEL[exercise.primaryMuscle]}</Badge>
             <button
               onClick={() => setSwapping(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-text/[0.07] px-3 text-[13px] text-text transition-colors active:bg-text/[0.1]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-text/[0.07] px-3 text-[13px] text-text transition-colors active:bg-text/[0.1]"
             >
               <Repeat2 className="size-3.5" />
               Swap movement
@@ -3316,7 +3320,7 @@ function SetRow({
             // the delete button past the panel on a 320pt phone.
             <span
               className={cn(
-                "relative -mx-1.5 inline-flex items-center rounded-full py-0.5 pl-1.5 pr-6 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-text/30",
+                "relative -mx-1.5 inline-flex items-center rounded-[3px] py-0.5 pl-1.5 pr-6 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal/70",
                 set.kind && "bg-text/[0.07]",
               )}
             >
@@ -3339,7 +3343,7 @@ function SetRow({
             </span>
           )}
           {isPR && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-black">
+            <span className="inline-flex items-center gap-1 rounded-[3px] bg-accent px-2 py-0.5 text-[11px] font-semibold text-black">
               <Zap className="size-2.5" />
               PR
             </span>
@@ -3380,7 +3384,7 @@ function SetRow({
             aria-pressed={set.isWarmup}
             onClick={() => onChange({ isWarmup: !set.isWarmup })}
             className={cn(
-              "hb-hit flex size-10 items-center justify-center rounded-full transition-colors",
+              "hb-hit flex size-10 items-center justify-center rounded-[3px] transition-colors",
               set.isWarmup ? "bg-warn/15 text-warn" : "bg-text/[0.06] text-muted hover:text-text",
             )}
           >
@@ -3392,7 +3396,7 @@ function SetRow({
           <button
             aria-label="Delete set"
             onClick={onRemove}
-            className="hb-hit ml-2 flex size-10 items-center justify-center rounded-full bg-text/[0.06] text-muted transition-colors hover:text-danger"
+            className="hb-hit ml-2 flex size-10 items-center justify-center rounded-[3px] bg-text/[0.06] text-muted transition-colors hover:text-danger"
           >
             <X className="size-4" />
           </button>

@@ -31,7 +31,7 @@ export function SettingsGroup({
   return (
     <section id={id} className={cn("scroll-mt-24", className)}>
       <h2 className="px-4 pb-2 text-[13px] font-medium text-muted">{label}</h2>
-      <div className="divide-y divide-text/[0.06] overflow-hidden rounded-2xl bg-surface">
+      <div className="divide-y divide-text/[0.06] overflow-hidden cy-frame">
         {children}
       </div>
       {caption && (

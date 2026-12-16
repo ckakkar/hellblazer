@@ -28,16 +28,27 @@ export function LevelTrack({
     <div
       role="img"
       aria-label={score == null ? "No level yet" : `${LEVEL_NAMES[levelAt(score)]}. ${wayToNext(score)}.`}
-      className={cn("flex", thin ? "gap-0.5" : "gap-1", className)}
+      className={cn("flex", thin ? "gap-0.5" : "gap-[3px]", className)}
     >
+      {/* Slanted segments, like a gauge's: the cut is the shape's own
+          (clip-path), and a full one gives off the accent's light. */}
       {LEVELS.map((level, i) => (
         <span
           key={level}
-          className={cn("relative flex-1 overflow-hidden rounded-full bg-text/[0.12]", thin ? "h-1" : "h-1.5")}
+          className={cn(
+            "relative flex-1 overflow-hidden bg-text/[0.1]",
+            thin
+              ? "h-1"
+              : "h-[7px] [clip-path:polygon(3px_0,100%_0,calc(100%-3px)_100%,0_100%)]",
+          )}
         >
           {fill(i) > 0 && (
             <span
-              className={cn("absolute inset-y-0 left-0 rounded-full bg-accent", arrive && "hb-hero-step")}
+              className={cn(
+                "absolute inset-y-0 left-0 bg-accent",
+                !thin && fill(i) === 1 && "shadow-[0_0_10px_rgb(var(--accent-rgb)/0.5)]",
+                arrive && "hb-hero-step",
+              )}
               style={{ width: `${fill(i) * 100}%`, ...(arrive ? { animationDelay: `${240 + i * 90}ms` } : {}) }}
             />
           )}

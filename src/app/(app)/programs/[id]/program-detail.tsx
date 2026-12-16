@@ -78,7 +78,7 @@ export function ProgramDetail({
       <Link
         href="/programs"
         transitionTypes={["nav-back"]}
-        className="-ml-1 mb-3 hidden h-9 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] text-muted transition-colors hover:text-text md:inline-flex"
+        className="-ml-1 mb-3 hidden h-9 items-center gap-1 rounded-[3px] pl-1 pr-3 text-[15px] text-muted transition-colors hover:text-text md:inline-flex"
       >
         <ArrowLeft className="size-4" />
         Programs
@@ -159,7 +159,7 @@ export function ProgramDetail({
                     })
                   }
                   className={cn(
-                    "tnum h-9 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                    "tnum h-9 rounded-[3px] px-3.5 text-[13px] font-medium transition-colors",
                     program.duration_weeks === w
                       ? "bg-text text-bg"
                       : "bg-surface-2 text-muted hover:text-text",
@@ -244,7 +244,7 @@ export function ProgramDetail({
                     title="Preview this day"
                     className="-my-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1.5 text-left"
                   >
-                    <span className="tnum flex size-7 shrink-0 items-center justify-center rounded-full bg-text/[0.06] text-[12px] text-muted">
+                    <span className="tnum flex size-7 shrink-0 items-center justify-center rounded-[3px] bg-text/[0.06] text-[12px] text-muted">
                       {i + 1}
                     </span>
                     <span className="min-w-0 flex-1">

@@ -124,7 +124,7 @@ export function ProgressBody({ children }: { children: ReactNode }) {
       {loading && (
         <p
           role="status"
-          className="hb-fade-in sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 mx-auto -mb-9 flex h-9 w-fit items-center gap-2 rounded-full bg-surface-2 px-4 text-[14px] text-text shadow-lg shadow-black/30 md:top-6"
+          className="hb-fade-in sticky top-[calc(env(safe-area-inset-top)+3.5rem)] z-10 mx-auto -mb-9 flex h-9 w-fit items-center gap-2 rounded-[3px] bg-surface-2 px-4 text-[14px] text-text shadow-lg shadow-black/30 md:top-6"
         >
           <Loader2 className="size-4 shrink-0 animate-spin text-muted" />
           <span>

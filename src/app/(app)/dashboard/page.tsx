@@ -231,7 +231,7 @@ export default async function DashboardPage({
             className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end"
           />
         ) : (
-          <section className="flex flex-col justify-between gap-5 rounded-3xl bg-surface p-5 sm:p-6 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end">
+          <section className="flex flex-col justify-between gap-5 cy-frame p-5 [--cut:14px] sm:p-6 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end">
             <div>
               <h2 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-text">
                 Nothing programmed
@@ -280,13 +280,13 @@ export default async function DashboardPage({
               "12.5k kg" still fits a 320pt phone. */}
           {/* On a desktop the figures come out of the box and onto the page at
               scoreboard size, ruled off like a tale of the tape. */}
-          <div className="grid grid-cols-[1.3fr_1fr_1fr] divide-x divide-text/[0.08] border-y border-text/[0.12] py-4 lg:py-7">
+          <div className="grid grid-cols-[1.3fr_1fr_1fr] divide-x divide-text/[0.08] border-y border-signal/25 py-4 lg:py-7">
             {stats.map((st) => (
               <div
                 key={st.label}
                 className="@container min-w-0 px-3 [--stat-max:1.625rem] first:pl-1 min-[400px]:px-4 min-[400px]:first:pl-1 sm:[--stat-max:2rem] lg:px-8 lg:[--stat-max:4.5rem] lg:first:pl-1"
               >
-                <p className="truncate text-[13px] text-muted lg:text-[15px]">{st.label}</p>
+                <p className="cy-label truncate text-muted">{st.label}</p>
                 <p className="mt-1.5 flex h-[1.625rem] items-end leading-none sm:h-8 lg:mt-3 lg:h-[4.5rem]">
                   <span className="whitespace-nowrap">
                     <span

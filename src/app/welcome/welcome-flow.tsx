@@ -115,7 +115,7 @@ export function WelcomeFlow({
               <li key={level} className="flex items-center gap-4 px-1 py-3">
                 <span className="flex w-24 shrink-0 gap-0.5" aria-hidden>
                   {LEVELS.map((l, j) => (
-                    <span key={l} className={cn("h-1 flex-1 rounded-full", j <= i ? "bg-accent" : "bg-text/[0.12]")} />
+                    <span key={l} className={cn("h-1 flex-1 rounded-[3px]", j <= i ? "bg-accent" : "bg-text/[0.12]")} />
                   ))}
                 </span>
                 <span className="text-[15px] text-text">{LEVEL_NAMES[level]}</span>
@@ -141,7 +141,7 @@ export function WelcomeFlow({
           </p>
         </div>
 
-        <div className="rounded-3xl bg-surface p-5 sm:p-6 lg:bg-transparent lg:p-0">
+        <div className="cy-frame p-5 [--cut:14px] sm:p-6 lg:[clip-path:none] lg:bg-transparent lg:p-0 lg:before:hidden">
           <Stepper
             disableStepIndicators={saving}
             renderFooter={({ isFirstStep, isLastStep, back, next }) => (

@@ -175,7 +175,7 @@ export function HeartCard({
   if (view.at === "ask" || view.at === "waiting") {
     return (
       <Arrive settled={settled}>
-        <section className="mb-8 rounded-2xl bg-surface p-4">
+        <section className="mb-8 cy-frame p-4">
           <Title />
           {view.at === "ask" ? (
             <>
@@ -212,7 +212,7 @@ export function HeartCard({
   const hardest = h.exercises.slice(0, 4);
   return (
     <Arrive settled={settled}>
-      <section className="mb-8 rounded-2xl bg-surface p-4">
+      <section className="mb-8 cy-frame p-4">
         <Title />
         {shown ? (
           <>
@@ -221,8 +221,8 @@ export function HeartCard({
           </>
         ) : (
           <div aria-hidden className="mt-3 space-y-2">
-            <div className="h-3.5 w-full animate-pulse rounded-full bg-text/[0.06]" />
-            <div className="h-3.5 w-3/5 animate-pulse rounded-full bg-text/[0.06]" />
+            <div className="h-3.5 w-full animate-pulse rounded-[3px] bg-text/[0.06]" />
+            <div className="h-3.5 w-3/5 animate-pulse rounded-[3px] bg-text/[0.06]" />
           </div>
         )}
 
@@ -321,7 +321,7 @@ function Zones({ zones }: { zones: number[] }) {
       <div
         role="img"
         aria-label={zones.map((m, i) => `Zone ${i + 1}: ${Math.round(m)} minutes`).join(", ")}
-        className="mt-2 flex h-2 gap-[2px] overflow-hidden rounded-full"
+        className="mt-2 flex h-2 gap-[2px] overflow-hidden rounded-[3px]"
       >
         {zones.map((m, i) =>
           m > 0 ? (

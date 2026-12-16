@@ -86,7 +86,7 @@ export function MenuOverlay({
             href="/dashboard"
             onClick={onClose}
             aria-label="Home"
-            className="flex size-11 items-center justify-center rounded-full"
+            className="flex size-11 items-center justify-center rounded-[3px]"
           >
             <FattyMark className="size-[18px] text-accent" />
           </Link>
@@ -94,7 +94,7 @@ export function MenuOverlay({
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="hb-menu-close flex size-11 items-center justify-center rounded-full bg-text/[0.08] text-text"
+            className="hb-menu-close flex size-11 items-center justify-center rounded-[3px] bg-text/[0.08] text-text"
           >
             <X className="size-5" />
           </button>
@@ -140,7 +140,7 @@ export function MenuOverlay({
                     >
                       {item.label}
                     </span>
-                    {active && <span className="size-2 rounded-full bg-accent" aria-hidden />}
+                    {active && <span className="size-2 rounded-[3px] bg-accent" aria-hidden />}
                   </Link>
                 </li>
               );
@@ -168,7 +168,7 @@ export function MenuOverlay({
                   )}
                   style={rise(5 + i)}
                 >
-                  <span className="flex size-10 items-center justify-center rounded-full bg-text/[0.08]">
+                  <span className="flex size-10 items-center justify-center rounded-[3px] bg-text/[0.08]">
                     <item.icon className="size-5 text-text" />
                   </span>
                   <span>
@@ -206,7 +206,7 @@ export function MenuOverlay({
             <form action={signOutOfApp}>
               <button
                 type="submit"
-                className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[14px] font-medium text-muted transition-colors hover:text-danger"
+                className="flex shrink-0 items-center gap-1.5 rounded-[3px] px-3 py-2 text-[14px] font-medium text-muted transition-colors hover:text-danger"
               >
                 <LogOut className="size-4" />
                 Sign out

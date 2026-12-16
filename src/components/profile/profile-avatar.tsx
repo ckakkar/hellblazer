@@ -29,7 +29,7 @@ export function ProfileAvatar({
     return (
       <span
         className={cn(
-          "flex size-16 shrink-0 items-center justify-center rounded-full bg-surface-2 font-display text-2xl text-muted",
+          "flex size-16 shrink-0 items-center justify-center rounded-[3px] bg-surface-2 font-display text-2xl text-muted",
           className,
         )}
       >
@@ -46,7 +46,7 @@ export function ProfileAvatar({
       height={96}
       unoptimized
       onError={() => setFailed(true)}
-      className={cn("size-16 shrink-0 rounded-full object-cover", className)}
+      className={cn("size-16 shrink-0 rounded-[3px] object-cover", className)}
     />
   );
 }

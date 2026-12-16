@@ -79,7 +79,7 @@ export function BodyweightManager({
 
   return (
     <div>
-      <div className="flex flex-col gap-2 rounded-2xl bg-surface p-2 sm:flex-row">
+      <div className="flex flex-col gap-2 cy-frame p-2 sm:flex-row">
         <Input
           type="date"
           value={date}

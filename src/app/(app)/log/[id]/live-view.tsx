@@ -130,7 +130,7 @@ export function LiveView({
               <span className="font-medium text-text">Final</span>
             ) : (
               <span className="flex items-center gap-1.5 font-medium text-accent-ink">
-                <span className="size-2 rounded-full bg-accent" aria-hidden />
+                <span className="size-2 rounded-[3px] bg-accent" aria-hidden />
                 Live
               </span>
             )}
@@ -194,7 +194,7 @@ export function LiveView({
             seen={seen}
           />
         ) : (
-          <p className="rounded-3xl bg-surface p-6 text-[15px] text-muted">No exercises in this workout yet.</p>
+          <p className="cy-frame p-6 text-[15px] [--cut:14px] text-muted">No exercises in this workout yet.</p>
         )}
         <TheCard board={board} unit={unit} live={!finishedAt} />
       </div>
@@ -271,7 +271,7 @@ function OnTheBar({
   ].filter(Boolean);
 
   return (
-    <section aria-labelledby="hb-on-bar" className="rounded-3xl bg-surface p-5 sm:p-6 lg:p-7">
+    <section aria-labelledby="hb-on-bar" className="cy-frame p-5 [--cut:14px] sm:p-6 lg:p-7">
       <p className="flex items-baseline justify-between gap-3 text-[13px] text-muted">
         <span>{hasSet ? "On the bar" : "Up first"}</span>
         {top && (
@@ -363,7 +363,7 @@ function OnTheBar({
 /** The whole workout in order: done, on the bar, still to come. */
 function TheCard({ board, unit, live }: { board: LiveBoard; unit: Unit; live: boolean }) {
   return (
-    <section aria-labelledby="hb-the-card" className="self-start rounded-3xl bg-surface py-2">
+    <section aria-labelledby="hb-the-card" className="cy-frame self-start py-2 [--cut:14px]">
       <h2 id="hb-the-card" className="px-5 pb-1 pt-3 text-[13px] text-muted">
         The card
       </h2>
@@ -376,7 +376,7 @@ function TheCard({ board, unit, live }: { board: LiveBoard; unit: Unit; live: bo
               <span
                 aria-hidden
                 className={cn(
-                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[3px]",
                   e.done ? "bg-text text-bg" : now ? "bg-accent" : "border border-text/[0.18]",
                 )}
               >

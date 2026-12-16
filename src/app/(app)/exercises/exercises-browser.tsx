@@ -359,7 +359,7 @@ function CreateExerciseSheet({
                     })
                   }
                   className={cn(
-                    "h-8 rounded-full px-3 text-[13px] font-medium transition-colors",
+                    "h-8 rounded-[3px] px-3 text-[13px] font-medium transition-colors",
                     active ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text",
                   )}
                 >

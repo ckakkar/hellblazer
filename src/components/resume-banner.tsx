@@ -79,7 +79,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
         !session.stale && "md:hidden",
       )}
     >
-      <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />
+      <span className="size-2 shrink-0 rounded-[3px] bg-accent" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[15px] font-medium text-text">
           {session.title ?? "Workout"}
@@ -112,7 +112,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
           <button
             onClick={() => setConfirming(false)}
             aria-label="Keep workout"
-            className="hb-hit flex size-9 items-center justify-center rounded-full text-muted hover:text-text active:text-text"
+            className="hb-hit flex size-9 items-center justify-center rounded-[3px] text-muted hover:text-text active:text-text"
           >
             <X className="size-4" />
           </button>
@@ -134,7 +134,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
           <button
             onClick={() => setConfirming(true)}
             aria-label="Discard workout"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:text-danger active:text-danger"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[3px] text-muted hover:text-danger active:text-danger"
           >
             <X className="size-4" />
           </button>

@@ -264,7 +264,7 @@ function LiftLead({
       <p className="mt-3 max-w-md text-[15px] leading-6 text-text/80">
         {line}{" "}
         <span className="whitespace-nowrap text-muted">
-          <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent align-middle" />
+          <span aria-hidden className="mr-1.5 inline-block size-2 rounded-[3px] bg-accent align-middle" />
           {recordIsLatest && story.sessions > 1
             ? `A record, ${format(parseISO(story.record.date), "d MMM")}.`
             : `Record ${w(story.record.value)} ${unit}, ${format(parseISO(story.record.date), "d MMM")}.`}

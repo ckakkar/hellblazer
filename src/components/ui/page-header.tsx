@@ -91,9 +91,9 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl bg-surface px-6 py-10 text-center">
+    <div className="flex min-h-56 flex-col items-center justify-center cy-frame px-6 py-10 text-center">
       {icon && (
-        <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-surface-2 text-muted">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-[3px] bg-surface-2 text-muted">
           {icon}
         </div>
       )}
