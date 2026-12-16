@@ -3,11 +3,15 @@ import {
   ageFactor,
   daysBefore,
   hasLevel,
+  LEVELED_LIFTS,
   levelAt,
+  levelBaseline,
   levelMax,
   levelScore,
+  levelUp,
   liftLevels,
   overallLevel,
+  setScore,
   targetLoad,
   thresholds,
   type LevelSet,
@@ -303,5 +307,51 @@ describe("targetLoad", () => {
     expect(targetLoad(100, "lb")).toBe(225);
     expect(targetLoad(102.0582, "lb")).toBe(225);
     expect(targetLoad(102.06, "lb")).toBe(230);
+  });
+});
+
+describe("levelBaseline and levelUp", () => {
+  const set = (over: Partial<LevelSet>): LevelSet => ({
+    exerciseId: "bench",
+    name: "Barbell Bench Press",
+    weightKg: 80,
+    reps: 5,
+    date: "2026-12-01",
+    bodyweightKg: 80,
+    ...over,
+  });
+  const lifter = { sex: "male" as const, birthDate: "1996-05-01", bodyweightKg: 80 };
+
+  it("gives every leveled lift today's thresholds, and the score of the ones trained", () => {
+    const base = levelBaseline([set({})], lifter, "2026-12-16");
+    expect(base).not.toBeNull();
+    const bench = base!.lifts["Barbell Bench Press"];
+    expect(bench.score).toBeCloseTo(liftLevels([set({})], lifter, "2026-12-16")[0].score, 9);
+    expect(base!.lifts["Barbell Back Squat"].score).toBeNull();
+    expect(Object.keys(base!.lifts).sort()).toEqual([...LEVELED_LIFTS].sort());
+  });
+
+  it("is null without a bodyweight", () => {
+    expect(levelBaseline([set({})], { ...lifter, bodyweightKg: null }, "2026-12-16")).toBeNull();
+  });
+
+  it("names the level a set reaches when it crosses one", () => {
+    const base = levelBaseline([set({})], lifter, "2026-12-16")!;
+    const bench = base.lifts["Barbell Bench Press"];
+    const before = bench.score;
+    // 80 × 5 is Intermediate here; the next level's bar at five reps is Advanced.
+    expect(levelAt(before!)).toBe("intermediate");
+    const heavier = setScore(bench, 105, 5, 80);
+    expect(levelUp(before, heavier)).toBe("advanced");
+    expect(levelUp(before, setScore(bench, 85, 5, 80))).toBeNull();
+    // A lift first trained this year starts where it starts: no level up.
+    expect(levelUp(null, heavier)).toBeNull();
+  });
+
+  it("counts a pull-up's whole load, bodyweight in", () => {
+    const base = levelBaseline([set({ exerciseId: "pull", name: "Pull-Up", weightKg: 0, reps: 5 })], lifter, "2026-12-16")!;
+    const pull = base.lifts["Pull-Up"];
+    expect(setScore(pull, 0, 5, 80)).toBeCloseTo(pull.score!, 9);
+    expect(setScore(pull, 30, 5, 80)!).toBeGreaterThan(pull.score!);
   });
 });

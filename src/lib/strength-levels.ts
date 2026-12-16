@@ -410,3 +410,49 @@ export function targetLoad(kg: number, unit: Unit): number {
   if (unit === "lb") return Math.ceil(kg / KG_PER_LB / 5 - 1e-9) * 5;
   return Math.ceil(kg / 2.5 - 1e-9) * 2.5;
 }
+
+/**
+ * Where each lift with a level stood before a workout, so the logger can
+ * tell when a set in it moves the lift up: today's thresholds (at the
+ * latest weigh-in) and the score of the lift's best set this year, null
+ * for a lift not trained in it. Null without a bodyweight to go on.
+ */
+export type LevelBaseline = {
+  bodyweightKg: number;
+  lifts: Record<string, { name: string; steps: [number, number, number, number]; score: number | null }>;
+};
+
+export function levelBaseline(sets: readonly LevelSet[], lifter: Lifter, today: string): LevelBaseline | null {
+  const bw = lifter.bodyweightKg;
+  if (bw == null || !(bw > 0) || !Number.isFinite(bw)) return null;
+  const age = ageAt(lifter, today);
+  const scores = new Map<string, number>();
+  for (const l of liftLevels(sets, lifter, today)) scores.set(l.name, Math.max(scores.get(l.name) ?? 0, l.score));
+  const lifts: LevelBaseline["lifts"] = {};
+  for (const name of LEVELED_LIFTS) {
+    const steps = thresholds(name, bw, lifter.sex, age);
+    if (steps) lifts[name] = { name, steps, score: scores.get(name) ?? null };
+  }
+  return { bodyweightKg: bw, lifts };
+}
+
+/** A set's score against a lift's baseline thresholds; null when it can't count. */
+export function setScore(
+  lift: { name: string; steps: readonly number[] },
+  weightKg: number,
+  reps: number,
+  bodyweightKg: number,
+): number | null {
+  const max = levelMax(lift.name, weightKg, reps, bodyweightKg);
+  return max == null ? null : levelScore(max, lift.steps);
+}
+
+/**
+ * The level a lift reaches when a set takes it up one or more, else null.
+ * A lift with no score before (first trained this year) doesn't level up:
+ * its first set is where it starts, not a step.
+ */
+export function levelUp(before: number | null, after: number | null): LevelKey | null {
+  if (before == null || after == null) return null;
+  return Math.floor(after) > Math.floor(before) ? levelAt(after) : null;
+}

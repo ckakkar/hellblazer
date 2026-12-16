@@ -10,17 +10,14 @@ import { format } from "date-fns";
 import { cn, fitFigure } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useElapsed } from "@/components/resume-banner";
-import { FighterArt } from "@/components/tier/fighter-art";
 import { Portal } from "@/components/ui/portal";
-import { VictoryScreen } from "@/components/workout/victory-screen";
+import { FinishScreen } from "@/components/workout/finish-screen";
 import { formatElapsed } from "@/lib/workout-clock";
-import { randomVictory } from "@/lib/hype";
 import { useKeepAwake } from "@/lib/keep-awake";
 import { MUSCLE_LABEL } from "@/lib/muscles";
 import { kgToLb, toDisplayWeight, trimNum, type Unit } from "@/lib/units";
 import { estimatedMax, type BoardExercise, type BoardSet, type LiveBoard } from "@/lib/live-board";
 import type { LastPerformance } from "@/lib/data/sessions";
-import type { TierKey } from "@/lib/tiers";
 
 /** How long a finished workout's bell holds before the session page. */
 const BELL_MS = 4200;
@@ -45,7 +42,6 @@ export function LiveView({
   board,
   last,
   unit,
-  fighter,
   liftNotes = {},
 }: {
   sessionId: string;
@@ -57,13 +53,12 @@ export function LiveView({
   board: LiveBoard;
   last: Record<string, LastPerformance>;
   unit: Unit;
-  fighter: TierKey;
   /** The lifter's notes on movements: the one on the bar shows its own (read only here). */
   liftNotes?: LiftNotes;
 }) {
   const router = useRouter();
   useLiveRefresh(userId);
-  // An iPad on a stand stays awake for the whole bout.
+  // An iPad on a stand stays awake for the whole workout.
   useKeepAwake(finishedAt == null);
 
   // Sets on the board when the page opened don't animate; ones that arrive do.
@@ -101,10 +96,10 @@ export function LiveView({
 
   // The bell, if the workout finishes while it's on screen.
   const [openedLive] = useState(finishedAt == null);
-  const [bell, setBell] = useState<string | null>(null);
-  if (openedLive && finishedAt && bell === null) setBell(randomVictory());
+  const [bell, setBell] = useState(false);
+  if (openedLive && finishedAt && !bell) setBell(true);
   useEffect(() => {
-    if (bell === null) return;
+    if (!bell) return;
     const t = setTimeout(() => router.replace(`/history/${sessionId}`), BELL_MS);
     return () => clearTimeout(t);
   }, [bell, router, sessionId]);
@@ -127,23 +122,8 @@ export function LiveView({
         {heard}
       </p>
 
-      {/* Masthead and scoreboard: the bout's name on the poster, the lifter's
-          fighter behind it, faded so it has no edge. */}
-      {/* Clipped at the sides: the art runs off the right edge on purpose,
-          and mustn't make the page pan. */}
+      {/* Masthead and scoreboard: the workout's name, then its numbers. */}
       <div className="relative isolate overflow-x-clip">
-        <div
-          aria-hidden
-          className="hb-live-art pointer-events-none absolute -top-12 right-[-3rem] -z-10 hidden h-[26rem] w-[56%] [--hb-fade:var(--color-bg)] md:block"
-        >
-          <FighterArt
-            fighterKey={fighter}
-            variant="hero"
-            fade="bottom"
-            className="absolute inset-0"
-            imageClassName="opacity-60"
-          />
-        </div>
         <header>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
             {finishedAt ? (
@@ -230,7 +210,7 @@ export function LiveView({
                 className="hb-pr-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-text/[0.12] to-transparent"
               />
               <div className="flex items-baseline justify-between gap-3">
-                <span className="hb-pr-word font-display text-[1.375rem] leading-none text-accent">Removal</span>
+                <span className="hb-pr-word font-display shrink-0 text-[1.375rem] leading-none text-accent">New best</span>
                 <span className="truncate text-[13px] text-muted">{removal.name}</span>
               </div>
               <p className="mt-3 text-[13px] text-muted">{removal.label}</p>
@@ -241,9 +221,8 @@ export function LiveView({
       )}
 
       {bell && (
-        <VictoryScreen
-          word={bell}
-          fighter={fighter}
+        <FinishScreen
+          levelUps={[]}
           records={board.records}
           stats={[
             { label: "Volume", value: volume.value, unit: volume.unit },

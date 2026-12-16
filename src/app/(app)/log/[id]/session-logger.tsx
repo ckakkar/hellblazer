@@ -50,11 +50,10 @@ import { ExercisePicker } from "@/components/exercise-picker";
 import { CountUp } from "@/components/reactbits/count-up";
 import { RestTimerBar, RestTimerCard, useRestTimer, type RestTimerControls } from "@/components/workout/rest-timer";
 import { SaySets } from "@/components/workout/say-sets";
-import { VictoryScreen } from "@/components/workout/victory-screen";
+import { FinishScreen } from "@/components/workout/finish-screen";
 import SlideCommit from "@/components/reactbits/slide-commit";
-import type { TierKey } from "@/lib/tiers";
+import { LEVEL_NAMES, isBodyweightLift, levelAt, levelUp, setScore, type LevelBaseline, type LevelKey } from "@/lib/strength-levels";
 import { cn, fitFigure, selectAllOnFocus } from "@/lib/utils";
-import { randomVictory } from "@/lib/hype";
 import { coachLine, notebookSets } from "@/lib/coach";
 import { isLogged, isStraight, isWork } from "@/lib/set-kinds";
 import { matchesExercise } from "@/lib/exercise-search";
@@ -157,7 +156,7 @@ function storedKg(set: LocalSet, unit: Unit): number {
   return fromDisplayWeight(shown, unit);
 }
 
-// Running personal-best tracker per exercise. `hadHistory` gates the Removal
+// Running personal-best tracker per exercise. `hadHistory` gates the New best
 // callout to exercises with prior-session data, so a brand-new lift never fires.
 type PrBest = { weight: number; est1rm: number; hadHistory: boolean };
 
@@ -225,7 +224,7 @@ export function SessionLogger({
   targets: sessionTargets,
   exercisePRs,
   unit,
-  fighter,
+  levels = null,
   showRpe = false,
   lastWorkoutDate = null,
   liftNotes = {},
@@ -237,8 +236,9 @@ export function SessionLogger({
   targets: Record<string, SessionTarget>;
   exercisePRs: Record<string, ExercisePR>;
   unit: Unit;
-  /** The lifter's rank fighter, who stars in the finish screen. */
-  fighter: TierKey;
+  /** Where each lift with a level stood before this workout (by exercise
+   *  id), to say when a set takes one up. Null: no level-ups called. */
+  levels?: LevelBaseline | null;
   /** Ask for each set's RPE (Settings; off by default). A set with one shows it anyway. */
   showRpe?: boolean;
   /** The last workout with sets before this one (yyyy-MM-dd), for "first in N weeks". */
@@ -261,7 +261,8 @@ export function SessionLogger({
   const [flashId, setFlashId] = useState<string | null>(null);
   // A superset just made from the sheet: its line snaps in, once.
   const [linkedId, setLinkedId] = useState<string | null>(null);
-  const [victory, setVictory] = useState<string | null>(null);
+  // The finish screen, once the workout's finished (or a past one's saved).
+  const [victory, setVictory] = useState<"done" | "saved" | null>(null);
   const [activeSeId, setActiveSeId] = useState<string | null>(null);
   const [duration, setDuration] = useState<number | null>(
     session.duration_min ?? null,
@@ -300,14 +301,20 @@ export function SessionLogger({
   const [title, setTitle] = useState(session.title ?? "Workout");
   // Exercises added mid-session via "Advance", bonus work, tagged in the queue.
   const [advanceIds, setAdvanceIds] = useState<Set<string>>(new Set());
-  // Sets that broke a personal best this session, and the active Removal toast.
+  // Sets that broke a personal best this session, sets that took a lift up a
+  // level (by set id), and the banner showing the latest of either.
   const [prSets, setPrSets] = useState<Set<string>>(new Set());
-  const [removal, setRemoval] = useState<{
+  const [levelUps, setLevelUps] = useState<Map<string, { exerciseId: string; name: string; level: LevelKey }>>(
+    () => new Map(),
+  );
+  const [banner, setBanner] = useState<{
+    /** "New best", or the level reached. */
+    word: string;
     name: string;
     label: string;
     value: string;
   } | null>(null);
-  const removalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set once this session is in Apple Health, so a retried finish doesn't add it twice.
   const savedToHealth = useRef(false);
   // A change that needs the server and couldn't reach it (add, swap, remove,
@@ -405,7 +412,7 @@ export function SessionLogger({
     );
   });
 
-  // Prior all-time working-set bests per exercise, for the Removal PR callout.
+  // Prior all-time working-set bests per exercise, for the New best callout.
   // Seeded from previous sessions (DB), then folded with any sets already logged
   // in this one so a resumed session won't re-fire on numbers you already hit.
   const prBest = useRef<Map<string, PrBest> | null>(null);
@@ -436,6 +443,29 @@ export function SessionLogger({
       }
     }
     prBest.current = m;
+  }
+
+  // Each lift with a level's score so far: where it stood before this workout,
+  // folded with the sets already in it (a resumed workout doesn't call a level
+  // it already called). Only lifts trained this year before today: a lift's
+  // first sets are where it starts, not a step up.
+  const levelNow = useRef<Map<string, number> | null>(null);
+  if (levelNow.current === null) {
+    const m = new Map<string, number>();
+    if (levels) {
+      for (const [exId, lift] of Object.entries(levels.lifts)) if (lift.score != null) m.set(exId, lift.score);
+      for (const se of session.session_exercise) {
+        const lift = levels.lifts[se.exercise_id];
+        const before = m.get(se.exercise_id);
+        if (!lift || before == null) continue;
+        for (const s of se.set) {
+          if (!countsForLevel(s.is_warmup, s.kind) || !(Number(s.reps) > 0)) continue;
+          const score = setScore(lift, Number(s.weight_kg ?? 0), Number(s.reps), levels.bodyweightKg);
+          if (score != null && score > (m.get(se.exercise_id) ?? 0)) m.set(se.exercise_id, score);
+        }
+      }
+    }
+    levelNow.current = m;
   }
 
   // Mirror of state for debounced saves to read the latest values.
@@ -1046,7 +1076,7 @@ export function SessionLogger({
 
   useEffect(
     () => () => {
-      if (removalTimer.current) clearTimeout(removalTimer.current);
+      if (bannerTimer.current) clearTimeout(bannerTimer.current);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
     },
     [],
@@ -1093,16 +1123,49 @@ export function SessionLogger({
     return () => clearInterval(id);
   }, [startedAt, isEditing]);
 
-  // Evaluate a just-committed working set against the running PR. Fires the
-  // Removal callout only when it beats the prior all-time best (heaviest load,
-  // else best est. 1RM), and always folds the value into the running best so it
-  // won't re-fire on equal or lighter follow-up sets.
+  // Evaluate a just-committed working set against the running PR and the
+  // lift's level. A set that takes the lift up a level says so; otherwise the
+  // New best callout fires only when it beats the prior all-time best
+  // (heaviest load, else best est. 1RM). Both fold the set into the running
+  // figures, so an equal or lighter follow-up set doesn't fire again.
   const checkPR = useCallback(
     (exerciseId: string, name: string, set: LocalSet) => {
       if (set.isWarmup) return;
       const reps = Number(set.reps ?? 0);
       const wDisp = Number(set.weight ?? 0);
-      if (!(reps > 0) || !(wDisp > 0)) return;
+      if (!(reps > 0)) return;
+      const ring = () => {
+        // A short buzz: the Taptic Engine in the iOS app, vibration on Android.
+        haptic("record");
+        if (bannerTimer.current) clearTimeout(bannerTimer.current);
+        bannerTimer.current = setTimeout(() => setBanner(null), 2600);
+      };
+
+      // A level: pull-ups and dips count at bodyweight too, so before the
+      // weight check below.
+      let reached: { level: LevelKey; from: LevelKey } | null = null;
+      const lift = levels?.lifts[exerciseId];
+      const before = levelNow.current?.get(exerciseId);
+      if (levels && lift && before != null && countsForLevel(false, set.kind) && Number.isFinite(wDisp)) {
+        const after = setScore(lift, fromDisplayWeight(wDisp, unit), reps, levels.bodyweightKg);
+        const level = levelUp(before, after);
+        if (level) reached = { level, from: levelAt(before) };
+        if (after != null && after > before) levelNow.current?.set(exerciseId, after);
+      }
+      if (reached) {
+        const { level, from } = reached;
+        setLevelUps((prev) => new Map(prev).set(set.id, { exerciseId, name, level }));
+        const value = isBodyweightLift(name)
+          ? wDisp === 0
+            ? `Bodyweight × ${reps}`
+            : `${wDisp > 0 ? "+" : "−"}${trimNum(Math.abs(wDisp))} ${unit} × ${reps}`
+          : `${trimNum(wDisp)} ${unit} × ${reps}`;
+        setBanner({ word: LEVEL_NAMES[level], name, label: `Up from ${LEVEL_NAMES[from]}`, value });
+      }
+      if (!(wDisp > 0)) {
+        if (reached) ring();
+        return;
+      }
 
       const wKg = fromDisplayWeight(wDisp, unit);
       const e1rm = wKg * (1 + reps / 30);
@@ -1124,27 +1187,27 @@ export function SessionLogger({
         hadHistory: cur.hadHistory,
       });
 
-      if (!kind) return;
-      setPrSets((prev) => new Set(prev).add(set.id));
-      setRemoval(
-        kind === "weight"
-          ? { name, label: "New heaviest", value: `${trimNum(wDisp)} ${unit} × ${reps}` }
-          : {
-              name,
-              label: "New best estimated 1RM",
-              value: `${Math.round(toDisplayWeight(e1rm, unit))} ${unit}`,
-            },
-      );
-      // A short buzz: the Taptic Engine in the iOS app, vibration on Android.
-      haptic("record");
-      if (removalTimer.current) clearTimeout(removalTimer.current);
-      removalTimer.current = setTimeout(() => setRemoval(null), 2600);
+      if (kind) setPrSets((prev) => new Set(prev).add(set.id));
+      // A level up says more than the record it usually also is.
+      if (kind && !reached) {
+        setBanner(
+          kind === "weight"
+            ? { word: "New best", name, label: "New heaviest", value: `${trimNum(wDisp)} ${unit} × ${reps}` }
+            : {
+                word: "New best",
+                name,
+                label: "New best estimated 1RM",
+                value: `${Math.round(toDisplayWeight(e1rm, unit))} ${unit}`,
+              },
+        );
+      }
+      if (kind || reached) ring();
     },
-    [unit],
+    [unit, levels],
   );
 
   // Sets logged or changed since they were last held against the bests. A
-  // set counts for Removal once it's done (the next set added, another one
+  // set counts for a New best once it's done (the next set added, another one
   // opened, the exercise closed, the workout finished), not while its numbers
   // are still being typed in: 1 on the way to 100 kg isn't a record, and
   // neither is 100 kg on the way to 10.
@@ -1701,7 +1764,7 @@ export function SessionLogger({
   /**
    * Returns whether finishing actually started (the slider resets if not).
    * The order matters: every set saved, then the server marks the workout
-   * finished, and only then the victory, the haptic and Apple Health. A
+   * finished, and only then the finish screen, the haptic and Apple Health. A
    * finish that fails leaves the workout as it was, with nothing celebrated
    * and nothing in Health.
    */
@@ -1802,9 +1865,9 @@ export function SessionLogger({
       rest.skip();
       pendingEnds.current.clear();
       storeEnds();
-      // The time it took, to the second, for the victory screen.
+      // The time it took, to the second, for the finish screen.
       if (!isEditing) setElapsed(Date.now() - startedAt);
-      setVictory(isEditing ? "Saved" : randomVictory());
+      setVictory(isEditing ? "saved" : "done");
       haptic("success");
       saveToHealth(minutes, endedAt ?? null);
       await new Promise((resolve) => setTimeout(resolve, 1700));
@@ -2487,15 +2550,16 @@ export function SessionLogger({
         />
       )}
 
-      {/* Toasts above the exercise sheet: a sync notice, and the REMOVAL
-          callout when a PR breaks. Stacked so both can show at once. */}
-      {(notice || removal) && (
+      {/* Toasts above the exercise sheet: a sync notice, and the New best
+          callout when a PR breaks (or the level, when a set takes a lift up
+          one). Stacked so both can show at once. */}
+      {(notice || banner) && (
         <Portal>
           {/* A PR rings the screen once in the accent: the record is the
               one thing worth interrupting a set for. */}
-          {removal && (
+          {banner && (
             <div
-              key={removal.value + removal.name}
+              key={banner.word + banner.value + banner.name}
               aria-hidden
               className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]"
             />
@@ -2520,7 +2584,7 @@ export function SessionLogger({
                 </button>
               </div>
             )}
-            {removal && (
+            {banner && (
               <div role="status" aria-live="polite" className="w-full max-w-md">
                 <div className="hb-plate hb-pr-banner pointer-events-auto relative overflow-hidden rounded-2xl bg-elevated/95 py-3.5 pl-5 pr-4 shadow-raised backdrop-blur">
                   <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
@@ -2529,11 +2593,13 @@ export function SessionLogger({
                     className="hb-pr-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-text/[0.12] to-transparent"
                   />
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="hb-pr-word font-display text-[1.375rem] leading-none text-accent">Removal</span>
-                    <span className="truncate text-[13px] text-muted">{removal.name}</span>
+                    <span className="hb-pr-word font-display shrink-0 text-[1.375rem] leading-none text-accent">
+                      {banner.word}
+                    </span>
+                    <span className="truncate text-[13px] text-muted">{banner.name}</span>
                   </div>
-                  <p className="mt-3 text-[13px] text-muted">{removal.label}</p>
-                  <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{removal.value}</p>
+                  <p className="mt-3 text-[13px] text-muted">{banner.label}</p>
+                  <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{banner.value}</p>
                 </div>
               </div>
             )}
@@ -2542,9 +2608,9 @@ export function SessionLogger({
       )}
 
       {victory && (
-        <VictoryScreen
-          word={victory}
-          fighter={fighter}
+        <FinishScreen
+          saved={victory === "saved"}
+          levelUps={finishLevels(levelUps)}
           records={prSets.size}
           stats={[
             { label: "Volume", value: Math.round(totalForce).toLocaleString(), unit },
@@ -2556,6 +2622,24 @@ export function SessionLogger({
     </div>
   );
 }
+
+/** Whether a set can count toward a level: work, not a warm-up, drop or rest-pause set. */
+function countsForLevel(warmup: boolean | null, kind: string | null | undefined): boolean {
+  return !warmup && kind !== "drop" && kind !== "rest_pause";
+}
+
+/** Each lift that went up a level this workout, at the highest it reached, top level first. */
+function finishLevels(
+  ups: ReadonlyMap<string, { exerciseId: string; name: string; level: LevelKey }>,
+): { name: string; level: LevelKey }[] {
+  const top = new Map<string, { name: string; level: LevelKey }>();
+  for (const u of ups.values()) {
+    const cur = top.get(u.exerciseId);
+    if (!cur || LEVEL_ORDER[u.level] > LEVEL_ORDER[cur.level]) top.set(u.exerciseId, { name: u.name, level: u.level });
+  }
+  return [...top.values()].sort((a, b) => LEVEL_ORDER[b.level] - LEVEL_ORDER[a.level] || a.name.localeCompare(b.name));
+}
+const LEVEL_ORDER: Record<LevelKey, number> = { beginner: 0, novice: 1, intermediate: 2, advanced: 3, elite: 4 };
 
 /** The workout clock's figure, ticking once a second on its own (useNow). */
 function LiveClock({ startedAt }: { startedAt: number }) {
@@ -2619,7 +2703,7 @@ function ActiveExerciseModal({
   flashId: string | null;
   prSets: Set<string>;
   onClose: () => void;
-  /** The set in the editor is done with: it counts for Removal now. */
+  /** The set in the editor is done with: it counts for a New best now. */
   onSettle: () => void;
   onEnd: () => void;
   onAddSet: () => void;

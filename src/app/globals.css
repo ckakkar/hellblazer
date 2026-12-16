@@ -672,32 +672,6 @@ button,
     mask-composite: intersect;
   }
 }
-/* The iPad live view's portrait behind the bout's name: faded on every side
-   and gone by the scoreboard's figures. */
-.hb-live-art {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 38%, #000 78%, transparent),
-    linear-gradient(to bottom, transparent, #000 18%, #000 42%, transparent 82%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent, #000 38%, #000 78%, transparent),
-    linear-gradient(to bottom, transparent, #000 18%, #000 42%, transparent 82%);
-  mask-composite: intersect;
-}
-/* On paper the live view's portrait prints as ink: the black ground goes
-   to paper and the linework to ink, faint enough to sit under the name. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .hb-live-art {
-    filter: grayscale(1) invert(1) contrast(1.15);
-    mix-blend-mode: multiply;
-    opacity: 0.45;
-  }
-}
-:root[data-theme="light"] .hb-live-art {
-  filter: grayscale(1) invert(1) contrast(1.15);
-  mix-blend-mode: multiply;
-  opacity: 0.45;
-}
 /* The one glowing control: the button that starts a workout. The glow is
    the accent's own light, low and wide, not a neon edge. */
 .hb-glow {
@@ -751,10 +725,10 @@ button,
   }
 }
 
-/* ── Victory ──────────────────────────────────────────────────────────────
-   The finish screen. The portrait pushes in, the result word slams down
-   skewed like a fight poster, one flash of the accent marks the impact, a
-   stroke draws under the word, then the numbers rise in. Plays once. */
+/* ── Finish ───────────────────────────────────────────────────────────────
+   The finish screen. The glow eases in, the result word slams down skewed
+   like a poster, one flash of the accent marks the impact, a stroke draws
+   under the word, then the numbers rise in. Plays once. */
 .hb-victory-art {
   animation: hb-victory-art 1100ms var(--ease-out) both;
 }
@@ -810,7 +784,7 @@ button,
   }
 }
 
-/* ── Removal: a personal record breaks ────────────────────────────────────
+/* ── New best: a personal record breaks, or a lift goes up a level ─────────
    The banner drops in, a sheen crosses it once, and the screen's edge rings
    in the accent for a beat. The one interruption the logger allows. */
 .hb-pr-banner {
