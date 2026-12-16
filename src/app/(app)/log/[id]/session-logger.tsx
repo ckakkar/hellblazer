@@ -676,6 +676,9 @@ export function SessionLogger({
         .catch(() => undefined)
         .then(() => deleteSetNow(setId))
         .then(async () => {
+          // The server no longer has it: nothing of it to show at the finish
+          // (a save of it typed again afterwards puts it back when it lands).
+          confirmed.current?.delete(setId);
           await removeQueuedSet(setId, tombstone.updatedAt).catch(
             () => undefined,
           );
@@ -1899,19 +1902,25 @@ export function SessionLogger({
       storeEnds();
       // The time it took, to the second, for the finish screen.
       if (!isEditing) setElapsed(Date.now() - startedAt);
-      // Finished without a set that didn't save: count what the server kept.
+      // Finished with a change that didn't reach the server: count what the
+      // server kept. A failed save shows the set as last accepted (or not at
+      // all); a failed delete leaves the set the server still has.
       const lost = new Set(failedRef.current);
       if (lost.size > 0) {
         const kept = confirmed.current;
+        const undeleted = [...pendingDeletes.current].filter(([id]) => lost.has(id) && kept?.has(id));
         setFinishedAs({
           lost,
           exercises: ref.current.map((e) => ({
             ...e,
-            sets: e.sets.flatMap((st) => {
-              if (!lost.has(st.id)) return [st];
-              const was = kept?.get(st.id);
-              return was ? [was] : [];
-            }),
+            sets: [
+              ...e.sets.flatMap((st) => {
+                if (!lost.has(st.id)) return [st];
+                const was = kept?.get(st.id);
+                return was ? [was] : [];
+              }),
+              ...undeleted.filter(([, seId]) => seId === e.seId).map(([id]) => kept!.get(id)!),
+            ],
           })),
         });
       }
@@ -2648,7 +2657,7 @@ export function SessionLogger({
           <FinishScreen
             saved={victory === "saved"}
             levelUps={finishLevels(shown, levels, levelOf)}
-            records={[...prSets].filter((id) => !finishedAs?.lost.has(id)).length}
+            records={[...prSets].filter((id) => !finishedAs?.lost.has(id) && shown.some((e) => e.sets.some((st) => st.id === id))).length}
             stats={[
               { label: "Volume", value: Math.round(totals.volume).toLocaleString(), unit },
               { label: "Sets", value: String(totals.sets) },

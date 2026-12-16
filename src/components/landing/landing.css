@@ -92,6 +92,14 @@
   }
 }
 
+/* A keyboard on the sign-in buttons: the copy holding them stays lit,
+   wherever the scroll that brought them into view left its fade. */
+.lp-hero-copy:focus-within {
+  animation-name: none;
+  opacity: 1;
+  transform: none;
+}
+
 @keyframes lp-ladder-out {
   to {
     opacity: 0;

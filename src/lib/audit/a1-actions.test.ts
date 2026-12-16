@@ -178,7 +178,8 @@ describe("partial writes and failed reads", () => {
     mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { from } });
     await expect(completeOnboarding({ bodyweightKg: 78, localDate: "2026-11-30" })).resolves.toEqual({ ok: true });
     expect(found.insert).not.toHaveBeenCalled();
-    expect(profile.upsert).toHaveBeenCalledWith(expect.objectContaining({ onboarded_at: expect.any(String) }));
+    // The welcome is stamped by a conditional write (see F3-R4-03).
+    expect(profile.update).toHaveBeenCalledWith(expect.objectContaining({ onboarded_at: expect.any(String) }));
   });
 
   it("F3-A1-07 does not overwrite omitted demographic fields during a display-name edit", async () => {

@@ -17,6 +17,18 @@ function profileFixture(writeError: unknown = null) {
     if (!error) Object.assign(row, patch);
     return query({ error });
   });
+  // The welcome's write is conditional (only while onboarded_at is null);
+  // the insert for a missing row ignores one that's there.
+  profile.update.mockImplementation((patch: Record<string, unknown>) => {
+    const ok = !writeError && row.onboarded_at == null;
+    if (ok) Object.assign(row, patch);
+    return query({ data: ok ? [{ user_id: actor }] : [], error: writeError });
+  });
+  profile.upsert.mockImplementationOnce((patch: Record<string, unknown>, opts?: { ignoreDuplicates?: boolean }) => {
+    if (opts?.ignoreDuplicates) return query({ error: writeError });
+    Object.assign(row, patch);
+    return query({ error: writeError });
+  });
   // The action reads whether the welcome's already done before it writes.
   profile.maybeSingle.mockImplementation(async () => ({ data: { onboarded_at: row.onboarded_at ?? null }, error: null }));
   const from = vi.fn((table: string) => (table === "profile" ? profile : weight));

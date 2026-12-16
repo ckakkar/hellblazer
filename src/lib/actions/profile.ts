@@ -129,16 +129,31 @@ export async function completeOnboarding(input: {
   }
 
   // What was left out stays as it is: a welcome fills details in, it
-  // never clears one.
-  const { error } = await supabase.from("profile").upsert({
-    user_id: user.id,
+  // never clears one. The write itself only lands on a welcome not yet
+  // done (onboarded_at is null), so of two forms saving at once the first
+  // wins and the second changes nothing: Postgres re-checks the condition
+  // on the row the first one committed.
+  const details = {
     ...(v.displayName != null ? { display_name: v.displayName } : {}),
     ...(v.sex != null ? { sex: v.sex } : {}),
     ...(v.birthDate != null ? birthColumns(v.birthDate) : {}),
     ...(v.heightCm != null ? { height_cm: v.heightCm } : {}),
     onboarded_at: new Date().toISOString(),
-  });
+  };
+  const { data: updated, error } = await supabase
+    .from("profile")
+    .update(details)
+    .eq("user_id", user.id)
+    .is("onboarded_at", null)
+    .select("user_id");
   if (error) return { ok: false, error: "save" };
+  if (!updated?.length) {
+    // No row yet (made here), or one already done (left alone).
+    const { error: insertError } = await supabase
+      .from("profile")
+      .upsert({ user_id: user.id, ...details }, { onConflict: "user_id", ignoreDuplicates: true });
+    if (insertError) return { ok: false, error: "save" };
+  }
 
   revalidatePath("/", "layout");
   return { ok: true };

@@ -6,17 +6,21 @@ const VERSION = "hb-v5";
 const STATIC_CACHE = `static-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [
-  OFFLINE_URL,
-  "/icon.png",
-  "/apple-icon.png",
-];
+// Nice to have offline. Only the offline page is required: addAll fails
+// the whole install on one missing file, which would leave no offline page
+// at all over a renamed icon.
+const PRECACHE_EXTRAS = ["/icon.png", "/apple-icon.png"];
+const PRECACHE = [OFFLINE_URL, ...PRECACHE_EXTRAS];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) =>
+        cache.add(OFFLINE_URL).then(() =>
+          Promise.allSettled(PRECACHE_EXTRAS.map((url) => cache.add(url))),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
