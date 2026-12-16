@@ -892,7 +892,7 @@ button,
   top: calc(var(--y) * var(--u));
   width: calc(var(--w) * var(--u));
   height: calc(var(--h) * var(--u));
-  border-radius: calc(3 * var(--u));
+  border-radius: var(--u);
   /* Longhands on purpose: the build's CSS minifier mangles a nameless
      animation shorthand into "animation: none". */
   animation-duration: 3600ms;
@@ -903,7 +903,7 @@ button,
 /* Ink, as the widgets are drawn: each plate an outline in the accent with
    a breath of it inside (its ::after), and a glow (its ::before) that lights
    as the plate seats against the stack and settles low (hb-bar-glow-*).
-   The collars are steel: bone lines, no glow. */
+   The collars are steel: signal lines, no glow. */
 .hb-bar-part::after {
   content: "";
   position: absolute;
@@ -939,21 +939,21 @@ button,
   animation-name: hb-bar-glow-p4;
 }
 .hb-bar-steel {
-  border-radius: calc(2 * var(--u));
+  border-radius: var(--u);
 }
 .hb-bar-steel::after {
-  border-color: color-mix(in oklab, var(--color-text) 75%, transparent);
-  background: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
+  border-color: rgb(var(--signal-rgb) / 0.75);
+  background: color-mix(in srgb, rgb(var(--signal-rgb)) 7%, var(--color-bg));
 }
 .hb-bar-steel::before {
   display: none;
 }
 .hb-bar-p4 {
-  border-radius: calc(1.5 * var(--u));
+  border-radius: var(--u);
 }
-/* The bar itself, in faint bone lines. */
+/* The bar itself, in faint signal lines. */
 .hb-bar-ink {
-  stroke: color-mix(in oklab, var(--color-text) 45%, transparent);
+  stroke: rgb(var(--signal-rgb) / 0.45);
 }
 .hb-bar-ink * {
   stroke-width: 1.5px;
@@ -1038,7 +1038,7 @@ button,
   width: calc(2.4 * var(--u));
   height: calc(8.5 * var(--u));
   border-radius: calc(1.2 * var(--u));
-  background: color-mix(in oklab, var(--color-text) 75%, transparent);
+  background: rgb(var(--signal-rgb) / 0.75);
   transform-origin: 50% calc(100% - 1.2 * var(--u));
   transform: rotate(-78deg);
   animation: hb-bar-lever 3600ms linear infinite both;

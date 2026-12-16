@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * The route loader: a competition bar being loaded, the way it's done on a
- * platform, drawn in ink, the widgets' language: the bar in faint bone
- * lines, the plates in the accent's ink, each glowing as it seats.
+ * platform, drawn as an instrument: the bar and collars in signal lines,
+ * the plates in the accent, each lighting as it seats.
  *
  * Deliberately a server component with zero client JS. `loading.tsx` is the
  * first thing the App Router streams for a navigation, so this has to paint
@@ -148,7 +148,7 @@ export function PlateLoader({
         </p>
 
         {/* Narrates the step on screen; stacked so nothing reflows */}
-        <p aria-hidden className="relative mt-3 h-5 w-48 text-[15px] text-muted">
+        <p aria-hidden className="cy-label relative mt-4 h-4 w-48 text-signal/80">
           <span className="hb-bar-say hb-bar-say-1 absolute inset-0">Loading the bar</span>
           <span className="hb-bar-say hb-bar-say-2 absolute inset-0">Collars on</span>
         </p>
