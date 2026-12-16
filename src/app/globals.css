@@ -675,8 +675,8 @@ button,
 }
 
 /* ── New best: a personal record breaks, or a lift goes up a level ─────────
-   The banner drops in, a sheen crosses it once, and the screen's edge rings
-   in the accent for a beat. The one interruption the logger allows. */
+   The banner drops in, its word glitches through once (.cy-glitch), and the
+   screen's edge rings in the accent for a beat. The one interruption the logger allows. */
 .hb-pr-banner {
   animation: hb-pr-banner 440ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
@@ -689,15 +689,6 @@ button,
 .hb-pr-word {
   display: inline-block;
   transform: skewX(-8deg);
-}
-.hb-pr-sheen {
-  transform: translateX(-100%);
-  animation: hb-pr-sheen 900ms var(--ease-out) 220ms both;
-}
-@keyframes hb-pr-sheen {
-  to {
-    transform: translateX(400%);
-  }
 }
 .hb-pr-edge {
   opacity: 0;
@@ -712,6 +703,62 @@ button,
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* ── The glitch: a record breaks through ───────────────────────────────────
+   On the word a new best names (`.cy-glitch`, with data-text holding the
+   word): two copies, in the signal and the danger red, tear across it in
+   slices for half a second, once, and the word itself jolts. Transform,
+   opacity and clip-path in steps; nothing loops; reduced motion shows the
+   word alone. */
+.cy-glitch {
+  position: relative;
+  animation: cy-glitch-jolt 480ms steps(1, end) 160ms both;
+}
+.cy-glitch::before,
+.cy-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+.cy-glitch::before {
+  color: rgb(var(--signal-rgb));
+  animation: cy-glitch-a 520ms steps(1, end) 160ms both;
+}
+.cy-glitch::after {
+  color: var(--color-danger);
+  animation: cy-glitch-b 520ms steps(1, end) 160ms both;
+}
+@keyframes cy-glitch-jolt {
+  0% { translate: 2px 0; }
+  25% { translate: -2px 0; }
+  50% { translate: 1px 0; }
+  75% { translate: 0 0; }
+}
+@keyframes cy-glitch-a {
+  0% { opacity: 0.9; transform: translateX(-4px); clip-path: inset(8% 0 62% 0); }
+  20% { transform: translateX(3px); clip-path: inset(54% 0 18% 0); }
+  40% { transform: translateX(-2px); clip-path: inset(28% 0 46% 0); }
+  60% { transform: translateX(4px); clip-path: inset(72% 0 4% 0); }
+  80% { transform: translateX(-1px); clip-path: inset(0 0 84% 0); }
+  100% { opacity: 0; transform: none; clip-path: inset(0); }
+}
+@keyframes cy-glitch-b {
+  0% { opacity: 0.8; transform: translateX(4px); clip-path: inset(60% 0 12% 0); }
+  20% { transform: translateX(-3px); clip-path: inset(12% 0 70% 0); }
+  40% { transform: translateX(2px); clip-path: inset(40% 0 34% 0); }
+  60% { transform: translateX(-4px); clip-path: inset(2% 0 80% 0); }
+  80% { transform: translateX(1px); clip-path: inset(80% 0 0 0); }
+  100% { opacity: 0; transform: none; clip-path: inset(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cy-glitch,
+  .cy-glitch::before,
+  .cy-glitch::after {
+    animation: none;
   }
 }
 

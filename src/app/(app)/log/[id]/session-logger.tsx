@@ -2639,19 +2639,20 @@ export function SessionLogger({
             )}
             {banner && (
               <div role="status" aria-live="polite" className="w-full max-w-md">
-                <div className="hb-plate hb-pr-banner pointer-events-auto relative overflow-hidden rounded-2xl bg-elevated/95 py-3.5 pl-5 pr-4 shadow-raised backdrop-blur">
+                {/* A record breaks through: a cut frame edged in the accent,
+                    the word glitching in once. */}
+                <div className="hb-plate hb-pr-banner cy-frame pointer-events-auto py-3.5 pl-5 pr-4 [--cut:12px] [--frame:rgb(var(--accent-rgb)/0.75)]">
                   <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
-                  <span
-                    aria-hidden
-                    className="hb-pr-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-text/[0.12] to-transparent"
-                  />
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="hb-pr-word font-display shrink-0 text-[1.375rem] leading-none text-accent">
+                    <span
+                      data-text={banner.word}
+                      className="hb-pr-word cy-glitch font-display shrink-0 text-[1.375rem] uppercase leading-none text-accent"
+                    >
                       {banner.word}
                     </span>
                     <span className="truncate text-[13px] text-muted">{banner.name}</span>
                   </div>
-                  <p className="mt-3 text-[13px] text-muted">{banner.label}</p>
+                  <p className="cy-label mt-3 text-muted">{banner.label}</p>
                   <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{banner.value}</p>
                 </div>
               </div>

@@ -203,17 +203,18 @@ export function LiveView({
         <Portal>
           <div key={removal.id} aria-hidden className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]" />
           <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[55] flex justify-center px-4">
-            <div className="hb-plate hb-pr-banner relative w-full max-w-md overflow-hidden rounded-2xl bg-elevated/95 py-3.5 pl-5 pr-4 shadow-raised backdrop-blur">
+            <div className="hb-plate hb-pr-banner cy-frame w-full max-w-md py-3.5 pl-5 pr-4 [--cut:12px] [--frame:rgb(var(--accent-rgb)/0.75)]">
               <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
-              <span
-                aria-hidden
-                className="hb-pr-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-text/[0.12] to-transparent"
-              />
               <div className="flex items-baseline justify-between gap-3">
-                <span className="hb-pr-word font-display shrink-0 text-[1.375rem] leading-none text-accent">New best</span>
+                <span
+                  data-text="New best"
+                  className="hb-pr-word cy-glitch font-display shrink-0 text-[1.375rem] uppercase leading-none text-accent"
+                >
+                  New best
+                </span>
                 <span className="truncate text-[13px] text-muted">{removal.name}</span>
               </div>
-              <p className="mt-3 text-[13px] text-muted">{removal.label}</p>
+              <p className="cy-label mt-3 text-muted">{removal.label}</p>
               <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{removal.value}</p>
             </div>
           </div>
