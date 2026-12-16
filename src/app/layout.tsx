@@ -25,7 +25,7 @@ const archivo = localFont({
 });
 
 const DESCRIPTION =
-  "Train like a Kengan fighter. Programs, savage-fast set logging, and power analytics that climb with every rep.";
+  "A strength log for the gym floor. Fast set logging, programs, and a level for every lift, measured against the standards for your bodyweight, age and sex.";
 
 export const metadata: Metadata = {
   // Absolute URLs for the link preview (WhatsApp, iMessage, X), whichever
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Fatty",
-    title: "Fatty: Earn your rank.",
+    title: "Fatty: Every lift has a level.",
     description: DESCRIPTION,
     url: "/",
   },

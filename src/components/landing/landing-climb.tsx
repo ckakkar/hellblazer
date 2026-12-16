@@ -1,90 +1,81 @@
-"use client";
-
-import { useState, type CSSProperties } from "react";
-import { FighterArt } from "@/components/tier/fighter-art";
-import { Sheet } from "@/components/ui/sheet";
-import { FIGHTER_DOSSIERS } from "@/lib/fighter-dossiers";
-import { TIERS, type TierKey } from "@/lib/tiers";
+import type { CSSProperties } from "react";
+import { EXAMPLE, kgText, landingLadder } from "./landing-standards";
 import "./landing-climb.css";
 
-const RISING = [...TIERS].sort((a, b) => a.rank - b.rank);
-const PORTRAIT_SIZES = "(max-width: 744px) 320px, 640px";
-
-/** One native timeline; the only React state is the fighter file you open. */
+/**
+ * The climb: one lift taken up its five levels on a pinned stage as the page
+ * scrolls, each rung with the weight for five that reaches it, and a
+ * staircase lighting step by step underneath. One native scroll timeline, no
+ * script; without it (or with reduced motion) the same five levels read as
+ * a plain ladder.
+ */
 export function LandingClimb() {
-  const [openKey, setOpenKey] = useState<TierKey | null>(null);
-  const open = RISING.find((fighter) => fighter.key === openKey);
-  const dossier = open ? FIGHTER_DOSSIERS[open.key] : null;
+  const ladder = landingLadder();
+  const top = ladder.length;
+  const figure = (i: number) => `${kgText(ladder[i].kg)} kg × ${EXAMPLE.reps}`;
+  const under = (i: number) => (i === 0 ? `Under ${figure(1)}` : figure(i));
 
   return (
     <section className="climb hb-plate" aria-labelledby="climb-title">
-      <div className="climb-stage">
+      <div className="climb-stage" aria-hidden="true">
         <div className="climb-heading">
-          <h2 id="climb-title">The climb</h2>
-          <span>Ten fighters, bottom rung first.</span>
+          <h2>The climb</h2>
+          <span>One lift, five levels.</span>
         </div>
         <div className="climb-intro">
-          <span className="climb-intro-zero font-display" aria-hidden="true">0</span>
-          <p className="font-display">Everyone<br />starts<br />unranked.</p>
-          <span className="climb-intro-note">Your first workout is the first rung.</span>
+          <span className="climb-intro-zero font-display">0</span>
+          <p className="font-display">Five<br />levels<br />a lift.</p>
+          <span className="climb-intro-note">The bench, at {EXAMPLE.bodyweightKg} kg bodyweight.</span>
         </div>
         <div className="climb-scenes">
-          {RISING.map((fighter) => (
-            <div key={fighter.key} className={`climb-scene${fighter.rank === 10 ? " climb-summit" : ""}`} style={{ "--r": fighter.rank } as CSSProperties}>
-              <span className="climb-number-window" aria-hidden="true">
-                <span className="climb-number font-display"><span>{fighter.rank - 1}</span><span>{fighter.rank}</span></span>
+          {ladder.map((r, i) => (
+            <div key={r.key} className={`climb-scene${r.n === top ? " climb-summit" : ""}`} style={{ "--r": r.n } as CSSProperties}>
+              <span className="climb-number-window">
+                <span className="climb-number font-display"><span>{r.n - 1}</span><span>{r.n}</span></span>
               </span>
-              <FighterArt fighterKey={fighter.key} variant="hero" fade="bottom" sizes={PORTRAIT_SIZES} className="climb-portrait" />
               <div className="climb-copy">
-                <p className="climb-rank" aria-hidden="true">Rank {fighter.rank} of {RISING.length}</p>
-                <h3 className="font-display" aria-hidden="true">{fighter.name}</h3>
-                <p className="climb-epithet" aria-hidden="true">{fighter.epithet}</p>
-                <button type="button" className="climb-file" onClick={() => setOpenKey(fighter.key)} aria-label={`Read ${fighter.name}'s fighter file`}>Read the fighter file <span aria-hidden="true">↗</span></button>
+                <p className="climb-rank">Level {r.n} of {top}</p>
+                <h3 className="font-display">{r.name}</h3>
+                <p className="climb-figure font-display">{under(i)}</p>
+                <p className="climb-epithet">
+                  {i === 0 ? "Where every lift starts." : `On the bench, for ${EXAMPLE.reps}.`}
+                </p>
               </div>
             </div>
           ))}
         </div>
-        <div className="climb-rail" aria-hidden="true"><span /></div>
-        <div className="climb-floor" aria-hidden="true">
+        <div className="climb-rail"><span /></div>
+        <div className="climb-floor">
           <div className="climb-staircase">
-            {RISING.map((fighter) => <div key={fighter.key} className={`climb-step${fighter.rank === 10 ? " climb-step-summit" : ""}`} style={{ "--r": fighter.rank } as CSSProperties}><span className="climb-step-rise"><span className="climb-step-light" /><span className="climb-step-number">{fighter.rank}</span></span></div>)}
+            {ladder.map((r) => (
+              <div key={r.key} className={`climb-step${r.n === top ? " climb-step-summit" : ""}`} style={{ "--r": r.n } as CSSProperties}>
+                <span className="climb-step-rise"><span className="climb-step-light" /><span className="climb-step-number">{r.n}</span></span>
+              </div>
+            ))}
           </div>
-          <p className="climb-floor-note">The judge moves you up.</p>
+          <p className="climb-floor-note">Your best set moves a lift up.</p>
         </div>
       </div>
 
-      {/* Also the no-motion/no-timeline staircase. In the pinned experience,
-          keyboard focus reveals this complete, navigable fighter directory. */}
+      {/* The ladder as a list: what a screen reader reads, and what shows
+          without scroll timelines or with reduced motion. */}
       <div className="climb-directory">
-        <p className="climb-directory-title">The ladder. Choose a fighter.</p>
+        <h2 id="climb-title" className="climb-directory-title">
+          <span className="sr-only">The climb: </span>The bench at {EXAMPLE.bodyweightKg} kg bodyweight, for {EXAMPLE.reps}.
+        </h2>
         <ol className="climb-roster">
-          {RISING.map((fighter) => (
-            <li key={fighter.key} style={{ "--r": fighter.rank } as CSSProperties}>
-              <button type="button" className="climb-roster-button" onClick={() => setOpenKey(fighter.key)} aria-label={`Rank ${fighter.rank}, ${fighter.name}, ${fighter.epithet}. Read their file`}>
-                <span className="climb-roster-art"><FighterArt fighterKey={fighter.key} variant="hero" fade="bottom" sizes={PORTRAIT_SIZES} className="absolute inset-0" /></span>
-                <span className="climb-roster-name font-display">{fighter.name}</span>
-                <span className="climb-roster-epithet">{fighter.epithet}</span>
-                <span className={`climb-roster-step${fighter.rank === 10 ? " climb-roster-summit" : ""}`}><span className="font-display">{fighter.rank}</span></span>
-              </button>
+          {ladder.map((r, i) => (
+            <li key={r.key} style={{ "--r": r.n } as CSSProperties}>
+              <span className="climb-roster-name font-display">{r.name}</span>
+              <span className="climb-roster-epithet">{under(i)}</span>
+              <span className={`climb-roster-step${r.n === top ? " climb-roster-summit" : ""}`} aria-hidden="true">
+                <span className="font-display">{r.n}</span>
+              </span>
             </li>
           ))}
         </ol>
       </div>
-      <p className="climb-fallback-note">The judge moves you up.</p>
-      <Sheet open={open !== undefined} onClose={() => setOpenKey(null)} title={open?.name ?? ""}>
-        {open && dossier && (
-          <div className="px-5 pb-6">
-            <p className="text-[15px] text-muted">{open.epithet}, rank {open.rank} of {RISING.length}</p>
-            <p className="mt-4 text-[16px] leading-[1.5] text-text">{dossier.profile}</p>
-            <dl className="mt-5 divide-y divide-text/[0.06] overflow-hidden rounded-2xl bg-text/[0.05]">
-              <div className="flex items-baseline justify-between gap-4 px-4 py-3"><dt className="text-[15px] text-muted">Style</dt><dd className="text-right text-[15px] text-text">{dossier.discipline}</dd></div>
-              <div className="flex items-baseline justify-between gap-4 px-4 py-3"><dt className="text-[15px] text-muted">Signature</dt><dd className="text-right text-[15px] text-text">{dossier.signature}</dd></div>
-            </dl>
-            <h3 className="mt-6 text-[13px] font-medium text-muted">Training note</h3>
-            <p className="mt-1.5 text-[15px] leading-[1.5] text-text">{dossier.cornerOrder}</p>
-          </div>
-        )}
-      </Sheet>
+      <p className="climb-fallback-note">Your best set moves a lift up.</p>
     </section>
   );
 }

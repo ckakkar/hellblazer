@@ -1,12 +1,14 @@
 import { ScrollFloat } from "@/components/reactbits/scroll-float";
 import { ScrollStack, ScrollStackItem } from "@/components/reactbits/scroll-stack";
-import { FighterArt } from "@/components/tier/fighter-art";
+import { LevelTrack } from "@/components/levels/level-track";
+import { LEVEL_NAMES, levelAt, levelMax, levelScore, targetLoad, thresholds } from "@/lib/strength-levels";
+import { EXAMPLE, kgText } from "./landing-standards";
 
 /**
- * What using Fatty is, as three rounds in the order a lifter meets them,
+ * What using Fatty is, as three cards in the order a lifter meets them,
  * dealt as a deck: each card pins as it arrives and the one before settles
  * back under it (ScrollStack). Each shows the thing itself as the app draws
- * it (a lift on the bar, the judge's verdict, the standings), as an example,
+ * it (a lift on the bar, the lifts' levels, the streak), as an example,
  * beside a plain sentence about what it does.
  */
 
@@ -16,12 +18,28 @@ const SETS = [
   { n: 3, set: "70 kg × 11", last: "67.5 × 10" },
 ];
 
-const STANDINGS = [
-  { place: 1, name: "@devil_lance", moved: "418,260" },
-  { place: 2, name: "@iron_ohma", moved: "392,905" },
-  { place: 3, name: "@you", moved: "377,120", you: true },
-  { place: 4, name: "@raian", moved: "351,480" },
-];
+/**
+ * The example lifter's levels, as Progress lists them: each lift's best set,
+ * scored by the app's own standards (80 kg bodyweight), and the set that
+ * takes it up next.
+ */
+const LIFTS = [
+  { name: "Barbell Bench Press", kg: 85, reps: 5 },
+  { name: "Barbell Back Squat", kg: 100, reps: 5 },
+  { name: "Deadlift", kg: 150, reps: 5 },
+].map((l) => {
+  const steps = thresholds(l.name, EXAMPLE.bodyweightKg, EXAMPLE.sex, EXAMPLE.age)!;
+  const score = levelScore(levelMax(l.name, l.kg, l.reps, EXAMPLE.bodyweightKg)!, steps);
+  const at = Math.floor(score);
+  const next = at < 4 ? targetLoad(steps[at] / (1 + l.reps / 30), "kg") : null;
+  const nextName = at < 4 ? LEVEL_NAMES[levelAt(at + 1)] : null;
+  return { ...l, score, level: LEVEL_NAMES[levelAt(score)], next: next && `${kgText(next)} kg × ${l.reps} for ${nextName}` };
+});
+const OVERALL = [...LIFTS].sort((a, b) => a.score - b.score)[1];
+
+/** Twelve weeks on a four-day plan, this week under way. */
+const WEEKS = [4, 4, 3, 4, 4, 4, 4, 4, 4, 4, 4, 2];
+const STREAK = 8;
 
 function Round({
   n,
@@ -52,11 +70,11 @@ function Round({
 
 export function LandingRounds() {
   return (
-    <section aria-label="Three rounds" className="px-3 pb-[12svh] pt-[6svh] sm:px-6 lg:px-10 xl:px-14">
+    <section aria-label="What it keeps" className="px-3 pb-[12svh] pt-[6svh] sm:px-6 lg:px-10 xl:px-14">
       <div className="px-2 sm:px-2 lg:px-4">
-                <ScrollFloat
+        <ScrollFloat
           as="h2"
-          text="Three rounds."
+          text="On the record."
           className="font-display text-[clamp(3rem,15vw,4.5rem)] leading-[0.9] text-text lg:text-[clamp(5rem,7vw,8rem)]"
         />
       </div>
@@ -91,45 +109,62 @@ export function LandingRounds() {
         <ScrollStackItem>
           <Round
             n={2}
-            title="Face the judge"
-            line="An AI reads what you've logged and places you on the ladder. You choose whether to take the verdict."
+            title="See your level"
+            line="Each lift's best set in the last year, against the standards for your bodyweight, age and sex. The next level is a set to lift."
           >
-            {/* The verdict: a fighter's name as a poster word, on a black plate. */}
-            <figure className="hb-plate relative isolate overflow-hidden rounded-3xl bg-bg [--hb-fade:var(--color-bg)]">
-              <FighterArt fighterKey="gaolang" variant="card" fade="corner" className="absolute inset-y-0 right-0 -z-10 w-[72%]" />
-              <div className="relative p-5 pt-20 lg:p-9 lg:pt-40">
-                <p className="font-display text-[clamp(2.4rem,11vw,3.5rem)] uppercase leading-none text-text [transform:skewX(-8deg)] lg:text-[4.5rem]">
-                  Gaolang
-                </p>
-                <blockquote className="mt-4 max-w-sm border-l-2 border-accent pl-3 text-[15px] leading-[1.5] text-text/85">
-                  Three months of steady pressing and a pull that keeps climbing. You fight at the Thai God of War&apos;s pace now.
-                </blockquote>
-                <figcaption className="tnum mt-4 text-[13px] text-muted">Rank 4 of 10</figcaption>
+            {/* The levels, as Progress lists them. */}
+            <div className="rounded-3xl bg-bg/70 p-4 sm:p-5 lg:p-7">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[20px] font-semibold tracking-[-0.02em] text-text lg:text-[24px]">Levels</p>
+                <p className="text-[13px] text-muted">Overall {OVERALL.level}</p>
               </div>
-            </figure>
+              <ol className="mt-4 divide-y divide-text/[0.08] border-y border-text/[0.14]">
+                {LIFTS.map((l) => (
+                  <li key={l.name} className="px-1 py-3 lg:py-3.5">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-[15px] text-text lg:text-[16px]">{l.name}</span>
+                      <span className="shrink-0 text-[14px] font-semibold text-text">{l.level}</span>
+                    </div>
+                    <LevelTrack score={l.score} thin className="mt-2" />
+                    <div className="tnum mt-2 flex items-baseline justify-between gap-3 text-[13px] text-muted">
+                      <span>
+                        {l.kg} kg × {l.reps}
+                      </span>
+                      <span className="truncate">{l.next ?? "The top level"}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </Round>
         </ScrollStackItem>
 
         <ScrollStackItem>
           <Round
             n={3}
-            title="Take the hill"
-            line="Pick a ring name and King of the Hill ranks you against every lifter by the weight you've moved."
+            title="Keep showing up"
+            line="Weeks in a row on your plan, and how many workouts each one had. Miss a week and the count starts again."
           >
-            <ol className="divide-y divide-text/[0.08] border-y-2 border-text/70">
-              {STANDINGS.map((s) => (
-                <li key={s.place} className="flex items-baseline gap-4 px-1 py-3 text-[16px] lg:py-4 lg:text-[18px]">
-                  <span className="tnum font-display w-6 shrink-0 text-[20px] text-muted lg:text-[24px]">{s.place}</span>
-                  <span className={s.you ? "flex-1 truncate font-semibold text-text" : "flex-1 truncate text-text/85"}>
-                    {s.name}
-                  </span>
-                  <span className="tnum shrink-0 text-muted">
-                    {s.moved} <span className="text-[13px]">kg</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-4 px-1 text-[14px] text-muted">King of the Hill, all time. Your name, not your email.</p>
+            <div className="rounded-3xl bg-bg/70 p-4 sm:p-5 lg:p-7">
+              <p className="flex items-baseline gap-3">
+                <span className="tnum font-display text-[4rem] leading-none text-text lg:text-[5.5rem]">{STREAK}</span>
+                <span className="text-[15px] text-muted lg:text-[17px]">weeks in a row on plan</span>
+              </p>
+              {/* Workouts a week against a four-day plan, the last twelve weeks. */}
+              <div aria-hidden className="mt-6 flex h-24 items-end gap-1.5 border-b border-text/[0.14] lg:h-32 lg:gap-2">
+                {WEEKS.map((w, i) => (
+                  <span
+                    key={i}
+                    className={i === WEEKS.length - 1 ? "flex-1 rounded-t-[3px] bg-text/35" : "flex-1 rounded-t-[3px] bg-text/80"}
+                    style={{ height: `${(w / 4) * 100}%` }}
+                  />
+                ))}
+              </div>
+              <p className="tnum mt-3 flex justify-between text-[13px] text-muted">
+                <span>12 weeks ago</span>
+                <span>This week, 2 of 4</span>
+              </p>
+            </div>
           </Round>
         </ScrollStackItem>
       </ScrollStack>

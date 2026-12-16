@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 /* ── Fatty · design tokens → Tailwind theme ─────────────────────────
-   A fighter's training journal, printed like a fight programme. Two papers:
-   night (the default here: true black, so the app dissolves into an OLED
-   phone and its status bar, with bone type) and paper (bone, with black ink;
-   below, from the system's setting or Profile → Appearance). The fighters
-   are always printed on black plates (.hb-plate), in both. Every colour is a
+   A training log, printed in two papers: night (the default here: true
+   black, so the app dissolves into an OLED phone and its status bar, with
+   bone type) and paper (bone, with black ink; below, from the system's
+   setting or Profile → Appearance). The landing and the finish screen are
+   always printed on black plates (.hb-plate), in both. Every colour is a
    token, so a component written once reads on either. The accent is routed
    through one channel variable (--accent-rgb) so Settings can re-skin it; it
    is spent only on what is live right now, a record being broken, and the
@@ -138,9 +138,8 @@
   --menu-scrim: rgb(242 241 237 / 0.88);
 }
 
-/* A plate: printed black whatever the paper. The fighters, the victory
-   screen, the podium: the programme's photo pages. Everything inside reads
-   the night tokens. */
+/* A plate: printed black whatever the paper. The landing, the finish
+   screen and the New best banner. Everything inside reads the night tokens. */
 .hb-plate {
   color-scheme: dark;
   --color-bg: #000000;
@@ -521,155 +520,11 @@ button,
   transform: translateY(-14px) scale(0.98);
 }
 
-/* ── Home hero ────────────────────────────────────────────────────────────
-   On a phone the rank hero runs edge to edge and up under the clear top bar
-   and status bar, so the fighter owns the top of the screen. A workout in
-   progress puts its banner above the page, and then the hero stays in the
-   flow instead of covering it. */
-.hb-hero-bleed {
-  --hb-gutter: 1rem;
-}
-@media (min-width: 400px) {
-  .hb-hero-bleed {
-    --hb-gutter: 1.25rem;
-  }
-}
+/* A page whose program card already shows the workout under way (its clock
+   and Resume) doesn't stack the phone's resume banner above it too. */
 @media (max-width: 743.98px) {
-  /* A page whose program card already shows the workout under way (its clock
-     and Resume) doesn't stack the resume banner above it too. On the home
-     page that also keeps the hero full-bleed and Resume above the tab bar. */
   main:has([data-live-card]) .hb-resume {
     display: none;
-  }
-  .hb-hero-bleed {
-    margin-inline: calc(-1 * var(--hb-gutter));
-    margin-top: calc(-1 * (env(safe-area-inset-top) + 3.75rem));
-    border-radius: 0;
-  }
-  main:has(.hb-resume):not(:has([data-live-card])) .hb-hero-bleed {
-    margin-inline: 0;
-    margin-top: 0;
-    border-radius: 1.75rem;
-  }
-  /* The art itself starts under the status bar, not behind it: there the
-     clock and the Dynamic Island would sit on the fighter's head. It fades
-     in from black, so the strip above reads as the app's own dark status
-     bar with the arena light behind it. */
-  .hb-hero-bleed .hb-bleed-art {
-    top: env(safe-area-inset-top);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.5rem);
-    mask-image: linear-gradient(to bottom, transparent, #000 2.5rem);
-  }
-  /* A banner that grows by the status bar, so the art keeps its full height
-     below it (the profile's; the home hero keeps its height for the SE). */
-  .hb-hero-bleed.hb-bleed-grow {
-    height: calc(12rem + env(safe-area-inset-top));
-  }
-  main:has(.hb-resume):not(:has([data-live-card])) .hb-hero-bleed .hb-bleed-art {
-    top: 0;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  main:has(.hb-resume):not(:has([data-live-card])) .hb-hero-bleed.hb-bleed-grow {
-    height: 12rem;
-  }
-}
-/* On paper the fighter's plate is a printed panel: on a phone it sits
-   below the status bar (whose ink is dark on paper) instead of running up
-   under it, and on a desktop the poster is a black plate on the page. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    .hb-hero-bleed {
-      background-color: var(--color-bg);
-    }
-    @media (max-width: 743.98px) {
-      .hb-hero-bleed,
-      main:has(.hb-resume):not(:has([data-live-card])) .hb-hero-bleed {
-        margin-inline: 0;
-        margin-top: 0;
-        border-radius: 1.75rem;
-      }
-      .hb-hero-bleed .hb-bleed-art {
-        top: 0;
-        -webkit-mask-image: none;
-        mask-image: none;
-      }
-      .hb-hero-bleed.hb-bleed-grow {
-        height: 12rem;
-      }
-    }
-    @media (min-width: 1024px) {
-      .hb-poster {
-        border-radius: 2rem;
-        padding-inline: 3rem;
-      }
-    }
-  }
-}
-:root[data-theme="light"] {
-  .hb-hero-bleed {
-    background-color: var(--color-bg);
-  }
-  @media (max-width: 743.98px) {
-    .hb-hero-bleed,
-    main:has(.hb-resume):not(:has([data-live-card])) .hb-hero-bleed {
-      margin-inline: 0;
-      margin-top: 0;
-      border-radius: 1.75rem;
-    }
-    .hb-hero-bleed .hb-bleed-art {
-      top: 0;
-      -webkit-mask-image: none;
-      mask-image: none;
-    }
-    .hb-hero-bleed.hb-bleed-grow {
-      height: 12rem;
-    }
-  }
-  @media (min-width: 1024px) {
-    .hb-poster {
-      border-radius: 2rem;
-      padding-inline: 3rem;
-    }
-  }
-}
-/* The card that overlaps the hero's foot: glass, so the portrait's fade
-   reads through it. Opaque on a tablet, where it sits below the hero. */
-@media (max-width: 743.98px), (min-width: 1024px) {
-  .hb-overlap {
-    background-color: var(--overlap-bg);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
-    backdrop-filter: blur(24px) saturate(160%);
-    box-shadow: inset 0 1px 0 0 var(--glass-edge);
-  }
-}
-/* On a desktop the home hero is a poster on the page itself, not a card: the
-   portrait fades into the black at its left, top and foot, so nothing about
-   it reads as a box, and the name runs across it at poster size. */
-@media (min-width: 1024px) {
-  .hb-poster .hb-bleed-art {
-    -webkit-mask-image:
-      linear-gradient(to right, transparent, #000 36%, #000 86%, transparent),
-      linear-gradient(to bottom, transparent, #000 12%, #000 60%, transparent 96%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent, #000 36%, #000 86%, transparent),
-      linear-gradient(to bottom, transparent, #000 12%, #000 60%, transparent 96%);
-    mask-composite: intersect;
-  }
-}
-/* The profile banner's portrait from `md`, where it sits to the right on
-   the arena light: faded at the top and both sides so it has no box edge. */
-@media (min-width: 744px) {
-  .hb-banner-fade {
-    -webkit-mask-image:
-      linear-gradient(to right, transparent, #000 30%, #000 82%, transparent),
-      linear-gradient(to bottom, transparent, #000 35%);
-    -webkit-mask-composite: source-in;
-    mask-image:
-      linear-gradient(to right, transparent, #000 30%, #000 82%, transparent),
-      linear-gradient(to bottom, transparent, #000 35%);
-    mask-composite: intersect;
   }
 }
 /* The one glowing control: the button that starts a workout. The glow is
@@ -678,17 +533,8 @@ button,
   box-shadow: 0 10px 30px -10px rgb(var(--accent-rgb) / 0.75);
 }
 
-/* Arrival: the portrait settles, the copy rises, the ladder fills to your
-   rank one step at a time. Once per visit; nothing loops. */
-.hb-hero-art {
-  animation: hb-hero-art 900ms var(--ease-out) both;
-}
-@keyframes hb-hero-art {
-  from {
-    opacity: 0;
-    transform: scale(1.06);
-  }
-}
+/* Arrival: the copy rises, a level's track fills one rung at a time. Once
+   per visit; nothing loops. */
 .hb-hero-rise {
   animation: hb-hero-rise 560ms var(--ease-out) both;
 }
@@ -707,24 +553,6 @@ button,
     transform: scaleX(0);
   }
 }
-/* Scrolling, the portrait drifts at a fraction of the page's speed and dims,
-   so the hero reads as depth rather than a flat card. */
-@supports (animation-timeline: scroll()) {
-  @media (max-width: 743.98px) {
-    .hb-hero-parallax {
-      animation: hb-hero-parallax linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 70svh;
-    }
-  }
-}
-@keyframes hb-hero-parallax {
-  to {
-    transform: translateY(24%);
-    opacity: 0.2;
-  }
-}
-
 /* ── Finish ───────────────────────────────────────────────────────────────
    The finish screen. The glow eases in, the result word slams down skewed
    like a poster, one flash of the accent marks the impact, a stroke draws
@@ -2112,9 +1940,6 @@ html[data-ua-nav]::view-transition-new(*) {
     animation-delay: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  .hb-hero-parallax {
-    animation: none !important;
   }
   /* Scroll-driven chrome isn't motion; keep the top bar legible. */
   .hb-topbar::before {

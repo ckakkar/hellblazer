@@ -9,7 +9,7 @@
  * Transform and opacity only, so it all runs on the compositor.
  */
 
-/* An outline numeral in bone (the rounds), the accent's being for the ladder. */
+/* An outline numeral in bone (the cards), the accent's being for the ladder. */
 .lp-outline {
   color: transparent;
   -webkit-text-stroke: 1.25px color-mix(in srgb, var(--color-text) 45%, transparent);
@@ -19,38 +19,25 @@
   min-height: 100svh;
 }
 
-/* On a desktop the portrait fades out leftward under the type. */
-.lp-hero-edge,
-.lp-finale-edge {
-  background: linear-gradient(to right, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 60%, transparent) 18%, transparent 46%);
-}
-
-.lp-hero-shade {
-  opacity: 0;
+/* The hero's ladder: the levels above the lit one, still to climb, in outline. */
+.lp-rung-open {
+  color: transparent;
+  -webkit-text-stroke: 1.25px color-mix(in srgb, var(--color-text) 34%, transparent);
 }
 
 .lp-hero-cue-fill {
   transform: scaleX(0.25);
 }
 
-/* Opening: the portrait settles in, the headline sets itself (SplitText),
-   then his number and the way in rise into place. Once, on load. */
+/* Opening: the ladder's rungs rise bottom first (their delays inline), the
+   headline sets itself (SplitText), then the way in rises into place. Once,
+   on load. */
 @media (prefers-reduced-motion: no-preference) {
-  .lp-hero-in {
-    animation: lp-art-in 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .lp-hero-rank-in {
-    animation: lp-rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 420ms both;
+  .lp-rung {
+    animation: lp-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
   .lp-hero-up {
     animation: lp-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) 480ms both;
-  }
-}
-
-@keyframes lp-art-in {
-  from {
-    opacity: 0;
-    transform: scale(1.08);
   }
 }
 
@@ -61,14 +48,12 @@
   }
 }
 
-/* Leaving the poster is the walkout starting: the camera pushes into him,
-   the headline splits apart, his number flies up and the poster goes dark
-   into the climb. Scrubbed by the page's scroll over the first screen. */
+/* Leaving the poster starts the climb: the ladder lifts off, the headline
+   splits apart and the way in fades. Scrubbed by the page's scroll over the
+   first screen. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .lp-hero-push,
-    .lp-hero-shade,
-    .lp-hero-rank,
+    .lp-hero-ladder,
     .lp-hero-split-l,
     .lp-hero-split-r,
     .lp-hero-copy,
@@ -80,15 +65,8 @@
       animation-timeline: scroll(root block);
       animation-range: 0 100svh;
     }
-    .lp-hero-push {
-      animation-name: lp-push;
-    }
-    .lp-hero-shade {
-      animation-name: lp-shade;
-      animation-range: 10svh 100svh;
-    }
-    .lp-hero-rank {
-      animation-name: lp-rank-out;
+    .lp-hero-ladder {
+      animation-name: lp-ladder-out;
       animation-range: 0 70svh;
     }
     .lp-hero-split-l {
@@ -114,22 +92,10 @@
   }
 }
 
-@keyframes lp-push {
-  to {
-    transform: scale(1.24) translateY(-5%);
-  }
-}
-
-@keyframes lp-shade {
-  to {
-    opacity: 0.86;
-  }
-}
-
-@keyframes lp-rank-out {
+@keyframes lp-ladder-out {
   to {
     opacity: 0;
-    transform: translateY(-36%) scale(1.6);
+    transform: translateY(-28%);
   }
 }
 

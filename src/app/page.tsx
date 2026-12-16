@@ -7,9 +7,10 @@ import { LandingRounds } from "@/components/landing/landing-rounds";
 import "@/components/landing/landing.css";
 
 /**
- * The landing, told as a walkout: the summit fighter's poster, the ladder
- * climbed rank by rank as the page scrolls, what the climb is made of, three
- * rounds dealt as a deck, and the bottom rung to start from. The motion is
+ * The landing, told as a climb: the five levels set as a poster, one lift
+ * taken up them level by level as the page scrolls, what a level is made of,
+ * three cards dealt as a deck, and the bottom rung to start from. Every
+ * number on it comes from the app's own standards. The motion is
  * scroll-driven CSS (no script per frame); without it, or with reduced
  * motion, every section sits in its final state.
  */

@@ -2,7 +2,7 @@
    Hand-rolled (no build step) so it stays framework-agnostic. */
 // Bump to drop every cached file at once (e.g. a change to this file's
 // caching rules). Replacing a single image doesn't need it: media revalidates.
-const VERSION = "hb-v4";
+const VERSION = "hb-v5";
 const STATIC_CACHE = `static-${VERSION}`;
 const RUNTIME_CACHE = `runtime-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -10,7 +10,6 @@ const PRECACHE = [
   OFFLINE_URL,
   "/icon.png",
   "/apple-icon.png",
-  "/art/fighters/ohma.webp",
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,25 +1,35 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TIERS } from "@/lib/tiers";
+import { LandingClimb } from "./landing-climb";
+import { landingLadder } from "./landing-standards";
+import { levelMax, levelScore, thresholds, levelAt } from "@/lib/strength-levels";
 
-vi.mock("@/components/tier/fighter-art", () => ({ FighterArt: ({ fighterKey, sizes, priority }: { fighterKey: string; sizes: string; priority?: boolean }) => <figure data-fighter={fighterKey} data-sizes={sizes} data-priority={String(Boolean(priority))} /> }));
-vi.mock("@/components/ui/sheet", () => ({ Sheet: () => null }));
-const { LandingClimb } = await import("./landing-climb");
-
-describe("the server-rendered climb", () => {
-  it("keeps every fighter in a real ordered, actionable ladder from bottom to summit", () => {
+describe("the landing's climb", () => {
+  it("lists the five levels bottom first, as a real ordered list", () => {
     const html = renderToStaticMarkup(<LandingClimb />);
-    const list = html.slice(html.indexOf('<ol class="climb-roster"'), html.indexOf("</ol>"));
-    expect(list.match(/<li /g)).toHaveLength(10);
-    for (const fighter of TIERS) expect(list).toContain(`Rank ${fighter.rank}, ${fighter.name}, ${fighter.epithet}. Read their file`);
-    expect(list.indexOf("Rei Mikazuchi")).toBeLessThan(list.indexOf("Kuroki Gensai"));
-    expect(html).toContain("Everyone<br/>starts<br/>unranked.");
-    expect(html).toContain("The judge moves you up.");
+    const list = html.slice(html.indexOf('<ol class="climb-roster"'), html.indexOf("</ol>", html.indexOf('<ol class="climb-roster"')));
+    expect(list.match(/<li /g)).toHaveLength(5);
+    const order = ["Beginner", "Novice", "Intermediate", "Advanced", "Elite"].map((n) => list.indexOf(n));
+    expect(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1]))).toBe(true);
   });
 
-  it("never gives a portrait priority and caps the phone image slot at 320px", () => {
+  it("says only numbers the app's standards agree with", () => {
+    const ladder = landingLadder();
+    const steps = thresholds("Barbell Bench Press", 80, "male", 30)!;
+    for (const rung of ladder.slice(1)) {
+      // Each rung's weight for five reaches exactly its level, and 2.5 kg less doesn't.
+      expect(levelAt(levelScore(levelMax("Barbell Bench Press", rung.kg, 5, 80)!, steps))).toBe(rung.key);
+      expect(levelAt(levelScore(levelMax("Barbell Bench Press", rung.kg - 2.5, 5, 80)!, steps))).not.toBe(rung.key);
+    }
+    expect(ladder[0].kg).toBe(ladder[1].kg);
     const html = renderToStaticMarkup(<LandingClimb />);
-    expect(html).not.toContain('data-priority="true"');
-    expect(html.match(/data-sizes="\(max-width: 744px\) 320px, 640px"/g)).toHaveLength(20);
+    expect(html).toContain(`Under ${ladder[1].kg} kg × 5`);
+  });
+
+  it("hides the pinned stage from screen readers, which read the list", () => {
+    const html = renderToStaticMarkup(<LandingClimb />);
+    expect(html).toMatch(/<div class="climb-stage" aria-hidden="true">/);
+    expect(html).toContain('aria-labelledby="climb-title"');
+    expect(html).toContain('id="climb-title"');
   });
 });

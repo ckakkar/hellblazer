@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Fatty",
     short_name: "Fatty",
     description:
-      "Train like a Kengan fighter. Programs, savage-fast set logging, and power analytics.",
+      "A strength log for the gym floor: fast set logging, programs, and a level for every lift.",
     id: "/",
     start_url: "/dashboard",
     scope: "/",
@@ -35,7 +35,7 @@ export default function manifest(): MetadataRoute.Manifest {
       {
         name: "View progress",
         short_name: "Progress",
-        description: "Open your strength record and fighter rank",
+        description: "Open your lifts and their levels",
         url: "/progress",
         icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png" }],
       },
