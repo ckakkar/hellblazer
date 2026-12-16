@@ -1,0 +1,15 @@
+Thank you for reviewing Fatty.
+
+Signing in: Fatty has no passwords. Use Sign in with Apple (or Google) on the first screen; a new account asks for a name and, optionally, birthday, sex, height and bodyweight, which the strength levels are measured against.
+
+To see the main features:
+1. Tap the start button in the middle of the tab bar, then "Start empty" (or a starter program's day from Programs).
+2. Add an exercise such as Barbell Bench Press and log a set (for example 60 kg x 5).
+3. Finish with the slider at the bottom ("Slide to finish"). With a bodyweight entered, the finish screen and Home show the strength level.
+Progress, History and Programs fill in from the workouts logged.
+
+Apple Health is optional and off until turned on in Profile, under Apple Health. Health readings are used on the device only and never sent to our servers.
+
+iPad: by design the iPad app is for planning and review (templates, programs, progress, history, and a live view of a workout running on the iPhone or Apple Watch). Starting and logging workouts happens on the iPhone and Apple Watch, so the iPad shows "Start it on your iPhone or Apple Watch" where the iPhone shows Start.
+
+Account deletion: Profile, then Delete account at the foot of the page (requires a sign-in in the last ten minutes; Sign in with Apple access is revoked).

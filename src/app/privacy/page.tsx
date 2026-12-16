@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="16 December 2026">
+    <LegalPage title="Privacy" updated="17 December 2026">
       <p className="text-text">
         Fatty keeps your training data so it can show it back to you. It isn&apos;t sold, used for
         advertising, or used to track you across other apps and sites.
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
         <h2>Cookies and tracking</h2>
         <p>
           Fatty&apos;s cookies keep you signed in and remember your own settings on this device: your
-          units, accent colour, light or dark, and time zone (so &quot;today&quot; is your today). The
+          units, accent colour and time zone (so &quot;today&quot; is your today). The
           logger also keeps unsaved sets on your device until they reach the server. There are no
           ads, no analytics services and no tracking. When something in the app fails, it tells the
           server what kind of failure and on which page, so a bug can be found and fixed; never who
