@@ -201,8 +201,8 @@ select set_config(
   true
 );
 select throws_ok(
-  $$update public.profile set tier = 'king'$$, '42501', null,
-  'rank columns are written by the server only'
+  $$update public.profile set recap_sent_on = current_date$$, '42501', null,
+  'the weekly recap''s stamp is written by the server only'
 );
 select throws_ok(
   $$select * from public.watch_last_performances('00000000-0000-0000-0000-00000000000a', '{}')$$, '42501', null,
