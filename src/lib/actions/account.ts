@@ -92,8 +92,16 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
   };
   let token = apple?.refresh_token && !apple.revoked_at ? apple.refresh_token : null;
   // A newer token kept while this ran is read back after each revoke and
-  // revoked too (twice at most: a sign-in loop can't hold the delete off).
-  for (let round = 0; token && round < 2; round++) {
+  // revoked too. Nothing is deleted while one might still be live: a read
+  // back that fails, or a third token after two rounds (signing in with Apple
+  // again and again meanwhile), stops here, and a retry revokes what's left.
+  for (let round = 0; token; round++) {
+    if (round === 2) {
+      return {
+        ok: false,
+        error: "You signed in with Apple again while your account was being deleted. Nothing was deleted. Try again.",
+      };
+    }
     const current: string = token;
     const revoked = (await revokeAppleToken(current)) || (await revokeAppleToken(current));
     if (!revoked) {
@@ -105,10 +113,13 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
     }
     await markRevoked(current);
     const { data: again, error: againErr } = await readApple();
-    token =
-      !againErr && again?.refresh_token && !again.revoked_at && again.refresh_token !== current
-        ? again.refresh_token
-        : null;
+    if (againErr) {
+      return {
+        ok: false,
+        error: "Couldn't check that Fatty is off your Apple ID. Nothing was deleted. Try again in a moment.",
+      };
+    }
+    token = again?.refresh_token && !again.revoked_at && again.refresh_token !== current ? again.refresh_token : null;
   }
 
   // Tried twice: once Apple has let go, a delete that didn't land leaves an

@@ -70,6 +70,29 @@ export async function readBodyweightOn(
   return data?.[0] ? Number(data[0].weight_kg) : null;
 }
 
+/**
+ * The bodyweight a set on `day` is measured at, as level_sets finds it: the
+ * latest weigh-in on or before the day, else the first one after; null with
+ * none at all.
+ */
+export async function readBodyweightNear(
+  db: SupabaseClient<Database>,
+  day: string,
+  userId?: string,
+): Promise<number | null> {
+  const before = await readBodyweightOn(db, day, userId);
+  if (before != null) return before;
+  let q = db.from("bodyweight_log").select("weight_kg").gt("date", day);
+  if (userId) q = q.eq("user_id", userId);
+  const { data, error } = await q
+    .order("date", { ascending: true })
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(1);
+  if (error) throw error;
+  return data?.[0] ? Number(data[0].weight_kg) : null;
+}
+
 /** Every lift's level and the overall one, for `userId` on `today` (their calendar). */
 export async function levelsFor(
   db: SupabaseClient<Database>,

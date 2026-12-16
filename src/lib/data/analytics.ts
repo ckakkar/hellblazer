@@ -242,9 +242,10 @@ export type LiftTrend = {
 
 /**
  * The lifter's most-trained lifts and where their estimated 1RM has gone
- * over the last `weeks`. Picks the lifts from the `exercise_stats()` RPC
- * (cached per request), then reads just those lifts' per-session bests in
- * one query.
+ * over the last `weeks`: only lifts trained in that window (an old best
+ * isn't this block's training). Picks the candidates from the
+ * `exercise_stats()` RPC (cached per request), then reads their
+ * per-session bests in one query.
  */
 export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend[]> {
   const stats = await getExerciseStats();
@@ -263,14 +264,12 @@ export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend
       candidates.map((c) => c.exercise_id),
     );
   const compound = new Set((kinds ?? []).filter((k) => k.mechanic === "compound").map((k) => k.id));
-  const top = candidates
-    .sort(
-      (a, b) =>
-        Number(compound.has(b.exercise_id)) - Number(compound.has(a.exercise_id)) ||
-        b.sessions_logged - a.sessions_logged ||
-        b.best_est_1rm - a.best_est_1rm,
-    )
-    .slice(0, limit);
+  const ranked = candidates.sort(
+    (a, b) =>
+      Number(compound.has(b.exercise_id)) - Number(compound.has(a.exercise_id)) ||
+      b.sessions_logged - a.sessions_logged ||
+      b.best_est_1rm - a.best_est_1rm,
+  );
 
   const since = format(subWeeks(await lifterNow(), weeks), "yyyy-MM-dd");
   const { data, error } = await supabase
@@ -278,27 +277,28 @@ export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend
     .select("exercise_id, session_date, best_est_1rm")
     .in(
       "exercise_id",
-      top.map((t) => t.exercise_id),
+      ranked.map((t) => t.exercise_id),
     )
     .gte("session_date", since)
     .order("session_date", { ascending: true })
     .order("session_started_at", { ascending: true });
   if (error) throw error;
 
-  return top.map((t) => {
+  return ranked.flatMap((t) => {
     const points = (data ?? [])
       .filter((r) => r.exercise_id === t.exercise_id && r.session_date)
       .map((r) => ({ date: r.session_date as string, e1rm: Number(r.best_est_1rm ?? 0) }));
-    const first = points[0]?.e1rm ?? 0;
-    const current = points[points.length - 1]?.e1rm ?? Number(t.last_est_1rm ?? 0);
-    return {
+    if (points.length === 0) return [];
+    const first = points[0].e1rm;
+    const current = points[points.length - 1].e1rm;
+    return [{
       exerciseId: t.exercise_id,
       name: t.exercise_name,
       points,
       current,
       changePct: points.length > 1 && first > 0 ? Math.round(((current - first) / first) * 100) : null,
-    };
-  });
+    }];
+  }).slice(0, limit);
 }
 
 export type RepRangeWeek = {

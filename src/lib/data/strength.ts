@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { readBodyweightOn, readLevelSets } from "@/lib/levels-for";
+import { readBodyweightNear, readBodyweightOn, readLevelSets } from "@/lib/levels-for";
 import { getProfile } from "@/lib/data/profile";
 import { getToday } from "@/lib/settings";
 import {
@@ -86,19 +86,26 @@ export const getStrengthLevels = cache(async (): Promise<StrengthLevels> => {
  */
 export async function getLevelBaseline(
   sessionId: string,
+  /** The workout's date (session.date): its sets count at the bodyweight and age then. */
+  sessionDate: string,
   library: readonly { id: string; name: string; user_id: string | null }[],
 ): Promise<LevelBaseline | null> {
   try {
     const today = await getToday();
+    const since = daysBefore(today, LEVEL_WINDOW_DAYS);
+    // A workout from before the year Progress reads, or one dated ahead,
+    // doesn't move a level.
+    if (sessionDate < since || sessionDate > today) return null;
     const [profile, sets, bodyweightKg] = await Promise.all([
       getProfile(),
-      getLevelSets(daysBefore(today, LEVEL_WINDOW_DAYS), sessionId),
-      getBodyweightOn(today),
+      getLevelSets(since, sessionId),
+      readBodyweightNear(await createClient(), sessionDate),
     ]);
     const base = levelBaseline(
       sets.filter((s) => s.date <= today),
       { sex: profile?.sex ?? null, birthDate: profile?.birth_date ?? null, birthYear: profile?.birth_year ?? null, bodyweightKg },
       today,
+      sessionDate,
     );
     if (!base) return null;
     // Only the library's own lifts count (a custom exercise that shares a name doesn't).

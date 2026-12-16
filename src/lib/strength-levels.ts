@@ -422,10 +422,17 @@ export type LevelBaseline = {
   lifts: Record<string, { name: string; steps: [number, number, number, number]; score: number | null }>;
 };
 
-export function levelBaseline(sets: readonly LevelSet[], lifter: Lifter, today: string): LevelBaseline | null {
+export function levelBaseline(
+  sets: readonly LevelSet[],
+  lifter: Lifter,
+  today: string,
+  /** The workout's date: its sets are measured at the lifter's age then (and
+   *  `lifter.bodyweightKg` should be their weight then), as Progress does. */
+  on: string = today,
+): LevelBaseline | null {
   const bw = lifter.bodyweightKg;
   if (bw == null || !(bw > 0) || !Number.isFinite(bw)) return null;
-  const age = ageAt(lifter, today);
+  const age = ageAt(lifter, on);
   const scores = new Map<string, number>();
   for (const l of liftLevels(sets, lifter, today)) scores.set(l.name, Math.max(scores.get(l.name) ?? 0, l.score));
   const lifts: LevelBaseline["lifts"] = {};

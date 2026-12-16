@@ -301,12 +301,9 @@ export function SessionLogger({
   const [title, setTitle] = useState(session.title ?? "Workout");
   // Exercises added mid-session via "Advance", bonus work, tagged in the queue.
   const [advanceIds, setAdvanceIds] = useState<Set<string>>(new Set());
-  // Sets that broke a personal best this session, sets that took a lift up a
-  // level (by set id), and the banner showing the latest of either.
+  // Sets that broke a personal best this session, and the banner showing the
+  // latest record or level reached.
   const [prSets, setPrSets] = useState<Set<string>>(new Set());
-  const [levelUps, setLevelUps] = useState<Map<string, { exerciseId: string; name: string; level: LevelKey }>>(
-    () => new Map(),
-  );
   const [banner, setBanner] = useState<{
     /** "New best", or the level reached. */
     word: string;
@@ -445,28 +442,31 @@ export function SessionLogger({
     prBest.current = m;
   }
 
-  // Each lift with a level's score so far: where it stood before this workout,
-  // folded with the sets already in it (a resumed workout doesn't call a level
-  // it already called). Only lifts trained this year before today: a lift's
-  // first sets are where it starts, not a step up.
-  const levelNow = useRef<Map<string, number> | null>(null);
-  if (levelNow.current === null) {
-    const m = new Map<string, number>();
-    if (levels) {
-      for (const [exId, lift] of Object.entries(levels.lifts)) if (lift.score != null) m.set(exId, lift.score);
-      for (const se of session.session_exercise) {
-        const lift = levels.lifts[se.exercise_id];
-        const before = m.get(se.exercise_id);
-        if (!lift || before == null) continue;
-        for (const s of se.set) {
-          if (!countsForLevel(s.is_warmup, s.kind) || !(Number(s.reps) > 0)) continue;
-          const score = setScore(lift, Number(s.weight_kg ?? 0), Number(s.reps), levels.bodyweightKg);
-          if (score != null && score > (m.get(se.exercise_id) ?? 0)) m.set(se.exercise_id, score);
-        }
-      }
-    }
-    levelNow.current = m;
+  // Levels are worked out from the workout's sets as they stand, against
+  // where each lift stood before it (the baseline leaves this workout out),
+  // the way Progress will read them: a deleted set stops counting, a set
+  // logged before the page was reloaded still does, and a weight shown
+  // rounded counts at what's stored. Only lifts trained this year before
+  // this workout: a lift's first sets are where it starts, not a step up.
+  // A set loaded unfinished doesn't count (Progress leaves it out) until
+  // it's saved here.
+  const uncompleted = useRef<Set<string> | null>(null);
+  if (uncompleted.current === null) {
+    uncompleted.current = new Set(
+      session.session_exercise.flatMap((se) => se.set.filter((x) => x.is_completed === false).map((x) => x.id)),
+    );
   }
+  const levelOf = useCallback(
+    (exerciseId: string, x: LocalSet): number | null => {
+      const lift = levels?.lifts[exerciseId];
+      if (!levels || !lift || lift.score == null) return null;
+      if (!countsForLevel(x.isWarmup, x.kind) || !(Number(x.reps) > 0) || uncompleted.current?.has(x.id)) return null;
+      return setScore(lift, storedKg(x, unit), Number(x.reps), levels.bodyweightKg);
+    },
+    [levels, unit],
+  );
+  // The level each set last announced, so an edit that stays there doesn't say it again.
+  const announced = useRef(new Map<string, LevelKey>());
 
   // Mirror of state for debounced saves to read the latest values.
   const ref = useRef(exercises);
@@ -1141,20 +1141,32 @@ export function SessionLogger({
         bannerTimer.current = setTimeout(() => setBanner(null), 2600);
       };
 
+      // Weighed once it's done, so saved here as completed.
+      uncompleted.current?.delete(set.id);
       // A level: pull-ups and dips count at bodyweight too, so before the
-      // weight check below.
+      // weight check below. Up from the best of where the lift stood and
+      // every other set of it in this workout.
       let reached: { level: LevelKey; from: LevelKey } | null = null;
-      const lift = levels?.lifts[exerciseId];
-      const before = levelNow.current?.get(exerciseId);
-      if (levels && lift && before != null && countsForLevel(false, set.kind) && Number.isFinite(wDisp)) {
-        const after = setScore(lift, fromDisplayWeight(wDisp, unit), reps, levels.bodyweightKg);
+      const baseline = levels?.lifts[exerciseId]?.score;
+      const after = levelOf(exerciseId, set);
+      if (baseline != null && after != null) {
+        let before = baseline;
+        for (const e of ref.current) {
+          if (e.exerciseId !== exerciseId) continue;
+          for (const other of e.sets) {
+            if (other.id === set.id) continue;
+            const score = levelOf(exerciseId, other);
+            if (score != null && score > before) before = score;
+          }
+        }
         const level = levelUp(before, after);
-        if (level) reached = { level, from: levelAt(before) };
-        if (after != null && after > before) levelNow.current?.set(exerciseId, after);
+        if (level && announced.current.get(set.id) !== level) {
+          announced.current.set(set.id, level);
+          reached = { level, from: levelAt(before) };
+        }
       }
       if (reached) {
         const { level, from } = reached;
-        setLevelUps((prev) => new Map(prev).set(set.id, { exerciseId, name, level }));
         const value = isBodyweightLift(name)
           ? wDisp === 0
             ? `Bodyweight × ${reps}`
@@ -1167,7 +1179,7 @@ export function SessionLogger({
         return;
       }
 
-      const wKg = fromDisplayWeight(wDisp, unit);
+      const wKg = storedKg(set, unit);
       const e1rm = wKg * (1 + reps / 30);
       const cur = prBest.current?.get(exerciseId) ?? {
         weight: 0,
@@ -1203,7 +1215,7 @@ export function SessionLogger({
       }
       if (kind || reached) ring();
     },
-    [unit, levels],
+    [unit, levels, levelOf],
   );
 
   // Sets logged or changed since they were last held against the bests. A
@@ -1449,6 +1461,13 @@ export function SessionLogger({
     // failure, so the warning only stays up if the delete itself doesn't land.
     clearFailed(setId);
     void persistDelete(seId, setId);
+    // A record it set goes with it: the finish counts what's still there.
+    setPrSets((prev) => {
+      if (!prev.has(setId)) return prev;
+      const kept = new Set(prev);
+      kept.delete(setId);
+      return kept;
+    });
 
     // Renumber the survivors after it. Computed out here, not inside the
     // state updater: updaters must be pure, and React may invoke them more
@@ -2610,7 +2629,7 @@ export function SessionLogger({
       {victory && (
         <FinishScreen
           saved={victory === "saved"}
-          levelUps={finishLevels(levelUps)}
+          levelUps={finishLevels(exercises, levels, levelOf)}
           records={prSets.size}
           stats={[
             { label: "Volume", value: Math.round(totalForce).toLocaleString(), unit },
@@ -2628,16 +2647,29 @@ function countsForLevel(warmup: boolean | null, kind: string | null | undefined)
   return !warmup && kind !== "drop" && kind !== "rest_pause";
 }
 
-/** Each lift that went up a level this workout, at the highest it reached, top level first. */
+/**
+ * Each lift this workout took up a level, at the level its best set reached,
+ * top level first: from the sets as they stand at the finish.
+ */
 function finishLevels(
-  ups: ReadonlyMap<string, { exerciseId: string; name: string; level: LevelKey }>,
+  exercises: readonly LocalExercise[],
+  levels: LevelBaseline | null | undefined,
+  levelOf: (exerciseId: string, set: LocalSet) => number | null,
 ): { name: string; level: LevelKey }[] {
-  const top = new Map<string, { name: string; level: LevelKey }>();
-  for (const u of ups.values()) {
-    const cur = top.get(u.exerciseId);
-    if (!cur || LEVEL_ORDER[u.level] > LEVEL_ORDER[cur.level]) top.set(u.exerciseId, { name: u.name, level: u.level });
+  const best = new Map<string, { name: string; score: number }>();
+  for (const e of exercises) {
+    for (const x of e.sets) {
+      const score = levelOf(e.exerciseId, x);
+      const cur = best.get(e.exerciseId);
+      if (score != null && (!cur || score > cur.score)) best.set(e.exerciseId, { name: e.name, score });
+    }
   }
-  return [...top.values()].sort((a, b) => LEVEL_ORDER[b.level] - LEVEL_ORDER[a.level] || a.name.localeCompare(b.name));
+  const ups: { name: string; level: LevelKey }[] = [];
+  for (const [id, { name, score }] of best) {
+    const level = levelUp(levels?.lifts[id]?.score ?? null, score);
+    if (level) ups.push({ name, level });
+  }
+  return ups.sort((a, b) => LEVEL_ORDER[b.level] - LEVEL_ORDER[a.level] || a.name.localeCompare(b.name));
 }
 const LEVEL_ORDER: Record<LevelKey, number> = { beginner: 0, novice: 1, intermediate: 2, advanced: 3, elite: 4 };
 

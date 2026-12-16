@@ -72,7 +72,7 @@ export default async function LoggerPage({
     getLastPerformances(exerciseIds, id),
     session.finished_at ? null : getLastWorkoutDate(session),
     getLiftNotes(),
-    getLevelBaseline(id, exerciseLibrary),
+    getLevelBaseline(id, session.date, exerciseLibrary),
   ]);
   const targets = sessionTargets(session);
 
