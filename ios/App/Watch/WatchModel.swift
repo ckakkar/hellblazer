@@ -233,13 +233,23 @@ final class WatchModel: ObservableObject {
             lastComplicationData = data
         }
         let visibleLevel = data.activeTitle == nil ? data.level : nil
-        let key = [
-            data.nextLabel ?? "", data.weekStart, String(data.sessions), String(data.planned ?? -1),
-            data.activeTitle ?? "", data.activeTitle == nil ? String(data.sets) : "",
-            String(data.activeSets ?? -1), String(data.activePlanned ?? -1),
-            visibleLevel?.name ?? "", visibleLevel.map { String($0.score) } ?? "",
-            visibleLevel?.next ?? "", data.accent ?? "",
-        ].joined(separator: "|")
+        // One typed part at a time: as a single literal, Xcode 26.3's compiler
+        // gives up type-checking it ("unable to type-check this expression in
+        // reasonable time").
+        var parts: [String] = []
+        parts.append(data.nextLabel ?? "")
+        parts.append(data.weekStart)
+        parts.append(String(data.sessions))
+        parts.append(String(data.planned ?? -1))
+        parts.append(data.activeTitle ?? "")
+        parts.append(data.activeTitle == nil ? String(data.sets) : "")
+        parts.append(String(data.activeSets ?? -1))
+        parts.append(String(data.activePlanned ?? -1))
+        parts.append(visibleLevel?.name ?? "")
+        parts.append(visibleLevel.map { String($0.score) } ?? "")
+        parts.append(visibleLevel?.next ?? "")
+        parts.append(data.accent ?? "")
+        let key = parts.joined(separator: "|")
         guard key != complicationKey else { return }
         complicationKey = key
         WidgetCenter.shared.reloadAllTimelines()
