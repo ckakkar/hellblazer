@@ -69,3 +69,9 @@ jobs:
       - run: supabase db start
 
       - run: supabase test db
+
+      # Two connections racing the welcome on the same database: the second
+      # must wait on the row lock and find it done (or, if the first rolls
+      # back, claim it). pgTAP can't hold two sessions; this can.
+      - name: Concurrency (the welcome)
+        run: QA_LOCAL_DB=1 PGPASSWORD=postgres node supabase/tests/concurrency/onboarding.mjs

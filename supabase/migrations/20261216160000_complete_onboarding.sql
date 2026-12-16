@@ -32,6 +32,10 @@ begin
   if v_user is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
+  -- A weight needs its day: refused, never quietly dropped.
+  if (p_weight_kg is null) <> (p_weigh_date is null) then
+    raise exception 'a weigh-in needs both its weight and its date' using errcode = '22023';
+  end if;
 
   insert into public.profile (user_id) values (v_user)
   on conflict (user_id) do nothing;
@@ -49,15 +53,16 @@ begin
     return false;
   end if;
 
-  if p_weight_kg is not null and p_weigh_date is not null then
+  -- Compared as the column stores it (two places), so 72.501 finds 72.50.
+  if p_weight_kg is not null then
     insert into public.bodyweight_log (user_id, date, weight_kg)
-    select v_user, p_weigh_date, p_weight_kg
+    select v_user, p_weigh_date, round(p_weight_kg, 2)
     where not exists (
       select 1
         from public.bodyweight_log b
        where b.user_id = v_user
          and b.date = p_weigh_date
-         and b.weight_kg = p_weight_kg
+         and b.weight_kg = round(p_weight_kg, 2)
     );
   end if;
 

@@ -85,6 +85,9 @@ export async function completeOnboarding(input: {
         .regex(/^\d{4}-\d{2}-\d{2}$/)
         .optional(),
     })
+    // A weight needs its day (the lifter's local date): refused, never
+    // quietly dropped.
+    .refine((d) => d.bodyweightKg == null || d.localDate != null)
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "invalid" };
   const v = parsed.data;

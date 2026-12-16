@@ -55,7 +55,7 @@ begin
 
   -- A second form (stale, or a retry after a lost reply) changes nothing,
   -- its weigh-in included.
-  if public.complete_onboarding('Stale form', null, null, null, 100, date '2026-12-16') then
+  if public.complete_onboarding('Stale form', null, null, null, 72.501, date '2026-12-16') then
     raise exception 'a second welcome claimed';
   end if;
   select * into p from public.profile where user_id = me;
@@ -94,8 +94,20 @@ begin
     raise exception 'a failed welcome left a weigh-in';
   end if;
 
+  -- A weight without its day is refused, and changes nothing.
+  begin
+    perform public.complete_onboarding(null, null, null, null, 81, null);
+    raise exception 'expected a weight without a date to be refused';
+  exception when invalid_parameter_value then
+    null;
+  end;
+  if (select onboarded_at from public.profile where user_id = me) is not null then
+    raise exception 'a refused welcome was marked done';
+  end if;
+
   -- The retry claims B's existing row; a detail left null stays as it was.
-  if not public.complete_onboarding(null, 'male', null, null, 80, date '2026-12-16') then
+  -- Its weight is stored at the column's two places (80.004 -> 80.00).
+  if not public.complete_onboarding(null, 'male', null, null, 80.004, date '2026-12-16') then
     raise exception 'the retry did not claim';
   end if;
   select * into p from public.profile where user_id = me;
@@ -113,13 +125,13 @@ declare
   a uuid := (select user_a from w_fixture);
   b uuid := (select user_b from w_fixture);
 begin
-  if (select array_agg(weight_kg order by weight_kg) from public.bodyweight_log where user_id = a) <> array[72.5]::numeric[] then
+  if (select array_agg(weight_kg order by weight_kg) from public.bodyweight_log where user_id = a) is distinct from array[72.5]::numeric[] then
     raise exception 'A''s weigh-ins changed';
   end if;
-  if (select array_agg(weight_kg order by weight_kg) from public.bodyweight_log where user_id = b) <> array[80]::numeric[] then
+  if (select array_agg(weight_kg order by weight_kg) from public.bodyweight_log where user_id = b) is distinct from array[80]::numeric[] then
     raise exception 'B''s weigh-ins are wrong';
   end if;
-  if (select display_name from public.profile where user_id = a) <> 'First form' then
+  if (select display_name from public.profile where user_id = a) is distinct from 'First form' then
     raise exception 'B''s calls changed A''s profile';
   end if;
 end;

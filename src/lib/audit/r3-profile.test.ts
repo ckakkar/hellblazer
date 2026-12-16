@@ -56,6 +56,12 @@ it.each([{ displayName: "  " }, { heightCm: 261 }, { bodyweightKg: 19.99 }, { bo
   expect(from).not.toHaveBeenCalled();
 });
 
+it("F3-R7-01 refuses a weight without its day before saving anything", async () => {
+  const { rpc } = db();
+  expect(await completeOnboarding({ displayName: "Entered weight", bodyweightKg: 81 })).toEqual({ ok: false, error: "invalid" });
+  expect(rpc).not.toHaveBeenCalled();
+});
+
 it("F3-R3-04 refuses an impossible birthday before saving anything", async () => {
   const { rpc } = db();
   expect(await completeOnboarding({ birthDate: "1995-02-29", bodyweightKg: 72, localDate: "2026-12-16" })).toEqual({ ok: false, error: "invalid" });
