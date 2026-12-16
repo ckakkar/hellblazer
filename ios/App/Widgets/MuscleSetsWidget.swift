@@ -10,9 +10,9 @@ import WidgetKit
 /// Resets to zero when the week rolls over.
 struct MuscleSetsWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MuscleSets", provider: NextBoutProvider()) { entry in
+        StaticConfiguration(kind: "MuscleSets", provider: NextWorkoutProvider()) { entry in
             MuscleSetsView(entry: entry)
-                .fightCard()
+                .implantWidget()
                 .widgetURL(URL(string: "https://hellblazer.vercel.app/dashboard"))
         }
         .configurationDisplayName("Sets per Muscle")
@@ -28,7 +28,7 @@ private enum Band {
 
 struct MuscleSetsView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: NextBoutEntry
+    let entry: NextWorkoutEntry
 
     var body: some View {
         if let snapshot = entry.snapshot, let muscles = snapshot.muscles, !muscles.isEmpty {
@@ -44,11 +44,11 @@ struct MuscleSetsView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(number(total))
                                 .font(WidgetStyle.figure(28))
-                                .monospacedDigit()
+                                .monospaced()
                                 .contentTransition(.numericText(value: total))
                             Text("working sets")
                                 .font(WidgetStyle.title(14))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Brand.muted)
                         }
                         .padding(.top, 2)
                         .padding(.bottom, 6)
@@ -79,21 +79,21 @@ struct MuscleSetsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(number(total))
                         .font(WidgetStyle.figure(52))
-                        .monospacedDigit()
+                        .monospaced()
                         .contentTransition(.numericText(value: total))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                     Text("working sets")
                         .font(WidgetStyle.title(15))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Brand.muted)
                     Spacer(minLength: 10)
                     Text("\(inBand) of \(rows.count) in range")
                         .font(.subheadline.weight(.semibold))
-                        .monospacedDigit()
+                        .monospaced()
                     if let behind, behind.sets < Band.low {
                         Text("Most behind: \(behind.label), \(number(behind.sets))")
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Brand.muted)
                             .lineLimit(2)
                     }
                 }
@@ -154,11 +154,11 @@ private struct MuscleRow: View {
             HStack(spacing: 5) {
                 Text(row.label)
                     .font(.caption)
-                    .foregroundStyle(inBand ? .primary : .secondary)
+                    .foregroundStyle(inBand ? Brand.text : Brand.muted)
                     .lineLimit(1)
                 if row.weak {
                     Circle()
-                        .fill(Brand.flame)
+                        .fill(Brand.signal)
                         .frame(width: 5, height: 5)
                         .widgetAccentable()
                         .accessibilityLabel("Weak point")
@@ -169,18 +169,17 @@ private struct MuscleRow: View {
             GeometryReader { geo in
                 let width = geo.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(WidgetStyle.track)
+                    Rectangle().fill(WidgetStyle.track)
                     if row.sets > 0 {
-                        Capsule()
-                            .fill(inBand ? AnyShapeStyle(Brand.flame) : AnyShapeStyle(Color.white.opacity(0.5)))
-                            .frame(width: max(6, width * min(row.sets, scale) / scale))
-                            .glow(inBand, radius: 4)
+                        Rectangle()
+                            .fill(Brand.signal.opacity(inBand ? 1 : 0.5))
+                            .frame(width: width * min(row.sets, scale) / scale)
                             .widgetAccentable(inBand)
                     }
                     // The goal: a tick at 10 sets and one at 20.
                     ForEach([Band.low, Band.high], id: \.self) { mark in
-                        Capsule()
-                            .fill(Color.white.opacity(0.4))
+                        Rectangle()
+                            .fill(Brand.text.opacity(0.4))
                             .frame(width: 1.5, height: 10)
                             .offset(x: width * mark / scale - 0.75)
                     }
@@ -189,9 +188,8 @@ private struct MuscleRow: View {
             .frame(height: 10)
 
             Text(number(row.sets))
-                .font(.caption.weight(.medium))
-                .monospacedDigit()
-                .foregroundStyle(inBand ? .primary : .secondary)
+                .font(.caption.monospaced().weight(.medium))
+                .foregroundStyle(inBand ? Brand.signal : Brand.muted)
                 .frame(width: 26, alignment: .trailing)
         }
     }
