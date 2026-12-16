@@ -883,6 +883,23 @@ export type Database = {
           username: string
         }[]
       }
+      level_sets: {
+        Args: {
+          p_body_names: string[]
+          p_exclude_session?: string
+          p_names: string[]
+          p_since: string
+        }
+        Returns: {
+          bodyweight_kg: number
+          exercise_id: string
+          exercise_name: string
+          reps: number
+          session_date: string
+          session_id: string
+          weight_kg: number
+        }[]
+      }
       lift_trends: {
         Args: { p_lifts?: number; p_points?: number; p_user?: string }
         Returns: {
