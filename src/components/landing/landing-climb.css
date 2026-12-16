@@ -54,7 +54,7 @@
     .climb-copy h3 { position: relative; max-width: 11ch; font-size: clamp(2.25rem, 10vw, 4.75rem); font-weight: 700; line-height: .94; letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; }
     /* A level's name glitches in as its scene arrives (signal and danger
        slices, scrubbed by the scroll), then holds still. */
-    .climb-copy h3::before, .climb-copy h3::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: climb-glitch-a linear both; animation-timeline: --climb; animation-range: var(--scene-range); }
+    .climb-copy h3::before, .climb-copy h3::after { content: attr(data-text); content: attr(data-text) / ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: climb-glitch-a linear both; animation-timeline: --climb; animation-range: var(--scene-range); }
     .climb-copy h3::before { color: rgb(var(--signal-rgb)); }
     .climb-copy h3::after { color: var(--color-danger); animation-name: climb-glitch-b; }
     .climb-epithet { margin-top: .75rem; color: var(--color-muted); font-size: clamp(.9375rem, 3.6vw, 1.25rem); }

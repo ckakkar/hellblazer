@@ -292,8 +292,10 @@ function useRestRemaining(t: RestTimerControls): number {
   return t.finished ? 0 : t.duration;
 }
 
+// Cut, so .hb-hit can't widen its touch area (the clip takes it): on a touch
+// screen the button itself is 44pt instead.
 const roundButton =
-  "tnum cy-cut flex size-10 items-center justify-center bg-text/[0.06] text-[13px] text-muted transition-colors [--cut:6px] hover:text-text active:bg-text/[0.1]";
+  "tnum cy-cut flex size-10 pointer-coarse:size-11 items-center justify-center bg-text/[0.06] text-[13px] text-muted transition-colors [--cut:6px] hover:text-text active:bg-text/[0.1]";
 
 /** Ticks on the rest timer's scale; every fifth is long. */
 const TICKS = 40;
@@ -340,7 +342,7 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
             {finished ? "Go" : formatRestClock(remaining)}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1 pb-0.5 min-[360px]:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 pb-0.5 pointer-coarse:gap-0.5 min-[360px]:gap-1.5 min-[360px]:pointer-coarse:gap-1">
           <button
             type="button"
             onClick={() => timer.adjust(-15)}
@@ -368,7 +370,7 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
           <button
             type="button"
             onClick={timer.skip}
-            className="-mr-1.5 flex size-10 items-center justify-center text-muted transition-colors hover:text-text"
+            className="hb-hit -mr-1.5 flex size-10 items-center justify-center text-muted transition-colors hover:text-text"
             aria-label="Reset rest timer"
           >
             <RotateCcw className="size-3.5" />

@@ -24,9 +24,11 @@ const buttonVariants = cva(
         danger: "bg-danger/10 text-danger hover:bg-danger/15",
       },
       size: {
-        // A finger gets 44pt around the smaller sizes (.hb-hit).
+        // A finger gets 44pt around the smaller sizes (.hb-hit). md is cut
+        // when filled, and the cut clips .hb-hit, so on a touch screen it's
+        // 44pt itself.
         sm: "hb-hit h-8 px-3 text-[13px]",
-        md: "h-10 px-4 text-[13px] font-semibold uppercase tracking-[0.06em]",
+        md: "h-10 pointer-coarse:h-11 px-4 text-[13px] font-semibold uppercase tracking-[0.06em]",
         lg: "h-12 px-5 text-[14px] font-semibold uppercase tracking-[0.06em]",
         icon: "hb-hit size-10",
         xl: "h-14 px-6 text-[15px] font-semibold uppercase tracking-[0.06em]",

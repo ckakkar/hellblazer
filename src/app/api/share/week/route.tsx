@@ -100,7 +100,7 @@ export async function GET(request: Request) {
         </div>
 
         {/* title */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 72 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 60 }}>
           <CardLabel color={CARD.signal}>Your week</CardLabel>
           <div style={{ fontSize: 124, lineHeight: 1, marginTop: 10, fontWeight: 700, textTransform: "uppercase" }}>
             {`Week ${getISOWeek(monday)}`}
@@ -108,7 +108,7 @@ export async function GET(request: Request) {
         </div>
 
         {/* workouts against the plan */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 56, width: 600 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 44, width: 600 }}>
           <CardLabel>Workouts</CardLabel>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 18, marginTop: 8 }}>
             <div style={{ fontFamily: "Mono", fontSize: 148, lineHeight: 0.9, letterSpacing: -6 }}>{String(facts.sessions)}</div>
@@ -150,8 +150,11 @@ export async function GET(request: Request) {
           </div>
         </CardPanel>
 
-        {/* new bests: a ruled ledger, the records in the accent */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 44, flexGrow: 1, width: 760 }}>
+        {/* new bests: a ruled ledger, the records in the accent. One line a row,
+            so three bests, the weak point and the level footer always fit;
+            if anything ever doesn't, the ledger gives up rows, never the
+            footer. */}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 40, flexGrow: 1, minHeight: 0, overflow: "hidden" }}>
           <div style={{ display: "flex", paddingBottom: 10, borderBottom: `2px solid ${CARD.rule}` }}>
             <CardLabel>New bests</CardLabel>
           </div>
@@ -163,18 +166,19 @@ export async function GET(request: Request) {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  gap: 28,
                   borderTop: i === 0 ? "none" : `2px solid ${CARD.border}`,
-                  padding: "12px 0",
+                  padding: "10px 0",
                 }}
               >
-                <div style={{ fontSize: 34, flex: 1, minWidth: 0 }}>{b.name}</div>
-                <div style={{ fontFamily: "Mono", fontSize: 32, color: accent }}>{`${trim(Math.round(shown(b.topKg) * 2) / 2)} ${unit}`}</div>
+                <div style={{ fontSize: 34, lineHeight: 1.2, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{b.name}</div>
+                <div style={{ fontFamily: "Mono", fontSize: 32, color: accent, flexShrink: 0 }}>{`${trim(Math.round(shown(b.topKg) * 2) / 2)} ${unit}`}</div>
               </div>
             ))
           ) : (
             <div style={{ fontSize: 32, color: CARD.muted, padding: "12px 0" }}>{"None this week. Next week's for breaking one."}</div>
           )}
-          <div style={{ fontSize: 28, color: CARD.muted, marginTop: 18 }}>
+          <div style={{ fontSize: 28, lineHeight: 1.2, color: CARD.muted, marginTop: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {facts.weakest
               ? `${facts.weakest.label} got ${facts.weakest.sets} ${facts.weakest.sets === 1 ? "set" : "sets"}: bring it up next week.`
               : "Every weak point got its 10 sets."}

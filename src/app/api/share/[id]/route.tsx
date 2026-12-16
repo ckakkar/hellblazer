@@ -104,15 +104,15 @@ export async function GET(
         </div>
 
         {/* title */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 84 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 64 }}>
           <CardLabel color={CARD.signal}>Workout logged</CardLabel>
-          <div style={{ fontSize: 84, lineHeight: 1, marginTop: 14, fontWeight: 700, textTransform: "uppercase" }}>
+          <div style={{ fontSize: 84, lineHeight: 1.1, marginTop: 10, fontWeight: 700, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {session.title ?? "Session"}
           </div>
         </div>
 
         {/* hero volume */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 60 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 44 }}>
           <CardLabel>Volume</CardLabel>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 18, marginTop: 10 }}>
             <div style={{ fontFamily: "Mono", fontSize: 160, lineHeight: 0.9, letterSpacing: -6 }}>
@@ -123,7 +123,7 @@ export async function GET(
         </div>
 
         {/* stats */}
-        <CardPanel style={{ marginTop: 56 }}>
+        <CardPanel style={{ marginTop: 40 }}>
           <div style={{ display: "flex", flex: 1, padding: "30px 0" }}>
             {tiles.map(([label, value], i) => (
               <div
@@ -143,8 +143,10 @@ export async function GET(
           </div>
         </CardPanel>
 
-        {/* top lifts: a ruled ledger */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 44, flexGrow: 1 }}>
+        {/* top lifts: a ruled ledger. Every row is one line, so five lifts and
+            the level footer always fit the card; if anything ever doesn't,
+            the ledger gives up rows, never the footer. */}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 36, flexGrow: 1, minHeight: 0, overflow: "hidden" }}>
           <div style={{ display: "flex", paddingBottom: 10, borderBottom: `2px solid ${CARD.rule}` }}>
             <CardLabel>Top lifts</CardLabel>
           </div>
@@ -155,12 +157,12 @@ export async function GET(
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
+                gap: 28,
                 borderTop: i === 0 ? "none" : `2px solid ${CARD.border}`,
-                // Sized so five lifts still leave room for the level footer.
-                padding: "13px 0",
+                padding: "10px 0",
               }}
             >
-              <div style={{ fontSize: 34, flex: 1, minWidth: 0 }}>{l.name}</div>
+              <div style={{ fontSize: 34, lineHeight: 1.2, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.name}</div>
               <div style={{ fontFamily: "Mono", fontSize: 32, flexShrink: 0 }}>
                 {`${trim(toDisp(l.weight))} ${unit} × ${l.reps}`}
               </div>
