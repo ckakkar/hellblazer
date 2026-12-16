@@ -24,7 +24,7 @@ export function LandingClimb() {
         </div>
         <div className="climb-intro">
           <span className="climb-intro-zero font-display">0</span>
-          <p className="font-display">Five<br />levels<br />a lift.</p>
+          <p>Five<br />levels<br />a lift.</p>
           <span className="climb-intro-note">The bench, at {EXAMPLE.bodyweightKg} kg bodyweight.</span>
         </div>
         <div className="climb-scenes">
@@ -35,7 +35,7 @@ export function LandingClimb() {
               </span>
               <div className="climb-copy">
                 <p className="climb-rank">Level {r.n} of {top}</p>
-                <h3 className="font-display">{r.name}</h3>
+                <h3 data-text={r.name}>{r.name}</h3>
                 <p className="climb-figure font-display">{under(i)}</p>
                 <p className="climb-epithet">
                   {i === 0 ? "Where every lift starts." : `On the bench, for ${EXAMPLE.reps}.`}

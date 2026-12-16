@@ -3,6 +3,7 @@ import { SignInOptions } from "@/components/auth/sign-in-options";
 import { ScrollExpand } from "@/components/reactbits/scroll-expand";
 import { ScrollFloat } from "@/components/reactbits/scroll-float";
 import { ScrollReveal } from "@/components/reactbits/scroll-reveal";
+import { LevelTrack } from "@/components/levels/level-track";
 import { EXAMPLE, kgText, landingLadder } from "./landing-standards";
 
 /** The line between the climb and the cards: what a level is made of, lit word by word. */
@@ -30,6 +31,8 @@ export function LandingFinale() {
       <section aria-label="Start" className="pt-[4svh]">
         <ScrollExpand className="lp-finale-frame">
           <div className="hb-plate relative isolate h-[88svh] min-h-[30rem] overflow-hidden bg-bg lg:h-[96svh]">
+            {/* The instrument grid the first rung stands on. */}
+            <div aria-hidden className="cy-grid absolute inset-0 -z-20 [mask-image:linear-gradient(to_top,#000_25%,transparent_85%)]" />
             {/* The first of five rungs, lit; the rest still to climb. */}
             <span
               aria-hidden
@@ -38,19 +41,17 @@ export function LandingFinale() {
               1
             </span>
             <div className="flex h-full flex-col justify-end px-5 pb-[8svh] sm:px-8 lg:px-14 lg:pb-[12svh] xl:px-20">
-              <div aria-hidden className="mb-8 flex max-w-xl gap-1.5 lg:mb-10 lg:gap-2">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <span key={i} className={i === 0 ? "h-2 flex-1 rounded-full bg-accent" : "h-2 flex-1 rounded-full bg-text/[0.12]"} />
-                ))}
+              <div aria-hidden className="mb-8 max-w-xl lg:mb-10">
+                <LevelTrack score={0} />
               </div>
-              <p className="text-[15px] text-text/70">
+              <p className="text-[15px] text-text/75">
                 Level 1 of 5, {first.name}. Novice is {kgText(second.kg)} kg × {EXAMPLE.reps} on the bench, at{" "}
                 {EXAMPLE.bodyweightKg} kg.
               </p>
               <ScrollFloat
                 as="h2"
                 text={"Start at\nthe bottom."}
-                className="mt-3 font-display text-[clamp(3.4rem,16vw,5rem)] leading-[0.88] text-text lg:text-[clamp(6rem,8.4vw,10rem)] lg:leading-[0.84]"
+                className="mt-3 text-[clamp(3rem,14.5vw,4.75rem)] font-bold uppercase leading-[0.9] text-text lg:text-[clamp(5.5rem,7.8vw,9.5rem)] lg:leading-[0.86]"
               />
             </div>
           </div>
@@ -68,7 +69,7 @@ export function LandingFinale() {
 
       <footer className="flex items-center justify-between gap-4 px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-4 text-[13px] text-muted sm:px-8 lg:px-14 xl:px-20">
         <span className="flex items-center gap-4">
-          <span>Fatty</span>
+          <span className="cy-label text-text">Fatty</span>
           <Link href="/privacy" className="underline-offset-4 hover:text-text hover:underline">
             Privacy
           </Link>

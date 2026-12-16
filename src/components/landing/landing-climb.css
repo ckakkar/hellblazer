@@ -1,27 +1,27 @@
 @layer components {
   .climb { position: relative; background: var(--color-bg); color: var(--color-text); }
   .climb-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 2rem 5vw 1rem; }
-  .climb-heading h2 { font-size: 1.125rem; font-weight: 700; }
+  .climb-heading h2 { font-size: 1.125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
   .climb-heading > span { max-width: 11rem; font-size: .8125rem; color: var(--color-muted); text-align: right; }
   .climb-intro { padding: 0 5vw 2rem; }
-  .climb-intro p { font-size: clamp(2rem, 9vw, 4rem); line-height: .98; }
+  .climb-intro p { font-size: clamp(2rem, 9vw, 4rem); line-height: .98; font-weight: 700; text-transform: uppercase; }
   .climb-intro-note { display: block; margin-top: 1.25rem; color: var(--color-muted); font-size: .9375rem; }
   .climb-intro-zero, .climb-scenes, .climb-rail, .climb-floor { display: none; }
   .climb-directory { padding: 0 5vw 3rem; }
   .climb-fallback-note { padding: 0 5vw 3rem; color: var(--color-muted); font-size: .9375rem; }
   .climb-directory-title { margin-bottom: 1.5rem; font-size: .9375rem; color: var(--color-muted); }
-  .climb-roster { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; list-style: none; border-bottom: 1px solid rgb(from var(--color-text) r g b / .12); }
-  .climb-roster > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .5rem 1rem; padding: .875rem .25rem; border-top: 1px solid rgb(from var(--color-text) r g b / .12); }
-  .climb-roster-name { display: block; font-size: clamp(.875rem, 4vw, 1.25rem); line-height: 1.05; }
+  .climb-roster { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; list-style: none; border-bottom: 1px solid rgb(var(--signal-rgb) / .2); }
+  .climb-roster > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .5rem 1rem; padding: .875rem .25rem; border-top: 1px solid rgb(var(--signal-rgb) / .2); }
+  .climb-roster-name { display: block; font-size: clamp(.875rem, 4vw, 1.25rem); line-height: 1.05; font-weight: 700; text-transform: uppercase; }
   .climb-roster-epithet { display: block; color: var(--color-muted); font-size: .875rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
-  .climb-roster-step { grid-column: 1 / -1; display: block; width: calc(var(--r) * 20%); height: .375rem; border-radius: 999px; background: rgb(from var(--color-text) r g b / .3); font-size: 0; }
+  .climb-roster-step { grid-column: 1 / -1; display: block; width: calc(var(--r) * 20%); height: .375rem; border-radius: 1px; background: rgb(var(--signal-rgb) / .45); font-size: 0; }
   .climb-roster-summit { background: rgb(var(--accent-rgb)); }
   @media (min-width: 744px) {
     .climb-roster { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: .75rem; border-bottom: 0; }
     .climb-roster > li { display: block; padding: 0; border-top: 0; }
     .climb-roster-name { font-size: 1rem; }
     .climb-roster-epithet { margin-top: .375rem; }
-    .climb-roster-step { width: auto; height: calc(2rem + var(--r) * 1.25rem); margin-top: .75rem; padding: .5rem; border-radius: 0; border-top: 2px solid rgb(from var(--color-text) r g b / .6); background: linear-gradient(rgb(from var(--color-text) r g b / .09), transparent); font-size: 2rem; line-height: 1; }
+    .climb-roster-step { width: auto; height: calc(2rem + var(--r) * 1.25rem); margin-top: .75rem; padding: .5rem; border-radius: 0; border-top: 2px solid rgb(var(--signal-rgb) / .6); background: linear-gradient(rgb(var(--signal-rgb) / .1), transparent); color: rgb(var(--signal-rgb)); font-size: 2rem; line-height: 1; }
     .climb-roster-summit { border-color: rgb(var(--accent-rgb)); color: rgb(var(--accent-rgb)); background: linear-gradient(rgb(var(--accent-rgb) / .2), transparent); }
   }
   @media (min-width: 1024px) { .climb-roster-name { font-size: 1.25rem; } .climb-roster-step { height: calc(3rem + var(--r) * 2rem); } }
@@ -35,8 +35,8 @@
     .climb-heading { position: absolute; inset: 0 0 auto; z-index: 12; padding-top: max(2rem, env(safe-area-inset-top)); }
     .climb-heading h2 { font-size: clamp(1.125rem, 2vw, 1.5rem); }
     .climb-intro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 6vw 9rem; animation: climb-intro-out linear both; animation-timeline: --climb; animation-range: contain 5% contain calc(100% / 6); }
-    .climb-intro p { position: relative; z-index: 1; font-size: clamp(3rem, 12vw, 8rem); letter-spacing: -.055em; }
-    .climb-intro-zero { position: absolute; top: 12%; right: -2%; display: block; color: transparent; -webkit-text-stroke: 1px rgb(from var(--color-text) r g b / .18); font-size: clamp(19rem, 85vw, 58rem); line-height: 1; }
+    .climb-intro p { position: relative; z-index: 1; font-size: clamp(2.75rem, 11vw, 7.5rem); letter-spacing: -.01em; }
+    .climb-intro-zero { position: absolute; top: 12%; right: -2%; display: block; color: transparent; -webkit-text-stroke: 1px rgb(var(--signal-rgb) / .22); font-size: clamp(19rem, 85vw, 58rem); line-height: 1; }
     .climb-scenes { position: absolute; inset: 0; display: block; }
     .climb-scene { --hit-end: calc(var(--r) + .86); --scene-range: contain calc((var(--r) - .12) * 100% / 6) contain calc((var(--r) + .98) * 100% / 6); position: absolute; inset: 0; pointer-events: none; animation: climb-scene linear both; animation-timeline: --climb; animation-range: var(--scene-range); }
     /* The summit stays black like every other rung: its accent is its step. */
@@ -46,21 +46,26 @@
     .climb-scene .climb-copy { animation: climb-scene-shown linear both; animation-timeline: --climb; animation-range: var(--scene-range); }
     .climb-summit .climb-copy { animation-name: climb-summit-shown; }
     .climb-figure { margin-top: .75rem; font-size: clamp(1.75rem, 8.4vw, 3rem); line-height: 1; transform-origin: left bottom; animation: climb-figure linear both; animation-timeline: --climb; animation-range: contain calc((var(--r) - .12) * 100% / 6) contain calc((var(--r) + .8) * 100% / 6); }
-    .climb-number-window { position: absolute; z-index: 2; top: 12%; left: 3%; display: block; height: .95em; overflow: clip; color: transparent; -webkit-text-stroke: 1px rgb(from var(--color-text) r g b / .3); font-size: clamp(12rem, 68vw, 28rem); line-height: .95; }
+    .climb-number-window { position: absolute; z-index: 2; top: 12%; left: 3%; display: block; height: .95em; overflow: clip; color: transparent; -webkit-text-stroke: 1px rgb(var(--signal-rgb) / .4); font-size: clamp(12rem, 68vw, 28rem); line-height: .95; }
     .climb-number { display: block; transform: translateY(-50%); animation: climb-number linear both; animation-timeline: --climb; animation-range: contain calc((var(--r) - .12) * 100% / 6) contain calc((var(--r) + .22) * 100% / 6); }
     .climb-number > span { display: block; }
     .climb-copy { position: absolute; z-index: 3; right: 5vw; bottom: 11rem; left: 6vw; }
-    .climb-rank { margin-bottom: .75rem; font-size: .875rem; color: var(--color-muted); }
-    .climb-copy h3 { max-width: 11ch; font-size: clamp(2.25rem, 10vw, 4.75rem); line-height: .94; letter-spacing: -.045em; text-wrap: balance; }
+    .climb-rank { margin-bottom: .75rem; font-family: var(--font-mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--signal-rgb)); }
+    .climb-copy h3 { position: relative; max-width: 11ch; font-size: clamp(2.25rem, 10vw, 4.75rem); font-weight: 700; line-height: .94; letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; }
+    /* A level's name glitches in as its scene arrives (signal and danger
+       slices, scrubbed by the scroll), then holds still. */
+    .climb-copy h3::before, .climb-copy h3::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: climb-glitch-a linear both; animation-timeline: --climb; animation-range: var(--scene-range); }
+    .climb-copy h3::before { color: rgb(var(--signal-rgb)); }
+    .climb-copy h3::after { color: var(--color-danger); animation-name: climb-glitch-b; }
     .climb-epithet { margin-top: .75rem; color: var(--color-muted); font-size: clamp(.9375rem, 3.6vw, 1.25rem); }
-    .climb-rail { position: absolute; top: 18%; bottom: 12rem; left: 2.5vw; z-index: 5; display: block; width: 1px; background: rgb(from var(--color-text) r g b / .15); }
-    .climb-rail > span { display: block; width: 100%; height: 100%; transform-origin: top; background: var(--color-text); animation: climb-progress linear both; animation-timeline: --climb; animation-range: contain 0% contain 100%; }
+    .climb-rail { position: absolute; top: 18%; bottom: 12rem; left: 2.5vw; z-index: 5; display: block; width: 1px; background: rgb(var(--signal-rgb) / .18); }
+    .climb-rail > span { display: block; width: 100%; height: 100%; transform-origin: top; background: rgb(var(--signal-rgb)); animation: climb-progress linear both; animation-timeline: --climb; animation-range: contain 0% contain 100%; }
     .climb-floor { position: absolute; z-index: 6; right: 6vw; bottom: max(1.5rem, env(safe-area-inset-bottom)); left: 6vw; display: block; }
     .climb-staircase { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; gap: .35rem; height: 5.25rem; }
     .climb-step { height: calc(.5rem + var(--r) * .95rem); }
-    .climb-step-rise { position: relative; display: block; width: 100%; height: 100%; transform-origin: bottom; border-top: 1px solid rgb(from var(--color-text) r g b / .5); background: linear-gradient(rgb(from var(--color-text) r g b / .12), transparent); animation: climb-step-rise linear both; animation-timeline: --climb; animation-range: contain calc(var(--r) * 100% / 6) contain calc((var(--r) + .32) * 100% / 6); }
+    .climb-step-rise { position: relative; display: block; width: 100%; height: 100%; transform-origin: bottom; border-top: 1px solid rgb(var(--signal-rgb) / .55); background: linear-gradient(rgb(var(--signal-rgb) / .14), transparent); animation: climb-step-rise linear both; animation-timeline: --climb; animation-range: contain calc(var(--r) * 100% / 6) contain calc((var(--r) + .32) * 100% / 6); }
     .climb-step-light { position: absolute; inset: -1px 0 0; border-top: 2px solid rgb(var(--accent-rgb)); background: linear-gradient(rgb(var(--accent-rgb) / .75), rgb(var(--accent-rgb) / .08)); animation: climb-step-light linear both; animation-timeline: --climb; animation-range: contain calc(var(--r) * 100% / 6) contain calc((var(--r) + 1) * 100% / 6); }
-    .climb-step-number { position: absolute; top: .5rem; left: 0; width: 100%; color: var(--color-text); text-align: center; font-size: .625rem; }
+    .climb-step-number { position: absolute; top: .5rem; left: 0; width: 100%; color: var(--color-text); text-align: center; font-family: var(--font-mono); font-size: .625rem; }
     .climb-step-summit .climb-step-light { animation-name: climb-step-summit; }
     .climb-floor-note { margin-top: 1rem; color: var(--color-muted); font-size: .8125rem; }
     /* The ordered list stays for screen readers; the stage above is what shows. */
@@ -99,3 +104,5 @@
 @keyframes climb-step-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes climb-step-light { 0%, 100% { opacity: 0; } .01%, 85% { opacity: 1; } }
 @keyframes climb-step-summit { from { opacity: 0; } 10%, to { opacity: 1; } }
+@keyframes climb-glitch-a { 0%, 9% { opacity: 0; } 10% { opacity: .9; transform: translateX(-6px); clip-path: inset(8% 0 64% 0); } 12% { transform: translateX(5px); clip-path: inset(52% 0 20% 0); } 14% { transform: translateX(-3px); clip-path: inset(30% 0 42% 0); } 16%, 100% { opacity: 0; transform: none; clip-path: inset(0); } }
+@keyframes climb-glitch-b { 0%, 9.5% { opacity: 0; } 10.5% { opacity: .8; transform: translateX(6px); clip-path: inset(60% 0 12% 0); } 12.5% { transform: translateX(-4px); clip-path: inset(18% 0 58% 0); } 14.5% { transform: translateX(3px); clip-path: inset(44% 0 30% 0); } 16.5%, 100% { opacity: 0; transform: none; clip-path: inset(0); } }

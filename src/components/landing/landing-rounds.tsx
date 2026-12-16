@@ -53,13 +53,13 @@ function Round({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-5 rounded-[1.75rem] bg-surface p-5 sm:gap-8 sm:p-8 lg:min-h-[min(36rem,78svh)] lg:grid-cols-12 lg:items-center lg:gap-12 lg:rounded-[2rem] lg:p-14">
+    <div className="cy-frame grid grid-cols-1 gap-5 p-5 [--cut:18px] sm:gap-8 sm:p-8 lg:min-h-[min(36rem,78svh)] lg:grid-cols-12 lg:items-center lg:gap-12 lg:p-14 lg:[--cut:28px]">
       <div className="lg:col-span-5">
         <div className="flex items-end gap-4 lg:block">
           <p aria-hidden className="lp-outline tnum font-display text-[3.25rem] leading-[0.8] lg:text-[7rem]">
             {n}
           </p>
-          <h3 className="text-[26px] font-semibold leading-[1.05] tracking-[-0.03em] text-text lg:mt-5 lg:text-[44px]">{title}</h3>
+          <h3 className="text-[26px] font-bold uppercase leading-[1.05] tracking-[-0.005em] text-text lg:mt-5 lg:text-[44px]">{title}</h3>
         </div>
         <p className="mt-3 max-w-sm text-[15px] leading-[1.5] text-text/70 sm:text-[16px] lg:text-[18px]">{line}</p>
       </div>
@@ -75,7 +75,7 @@ export function LandingRounds() {
         <ScrollFloat
           as="h2"
           text="On the record."
-          className="font-display text-[clamp(3rem,15vw,4.5rem)] leading-[0.9] text-text lg:text-[clamp(5rem,7vw,8rem)]"
+          className="text-[clamp(2.75rem,14vw,4.25rem)] font-bold uppercase leading-[0.92] text-text lg:text-[clamp(4.5rem,6.6vw,7.5rem)]"
         />
       </div>
 
@@ -86,13 +86,14 @@ export function LandingRounds() {
             title="Log the work"
             line="Big targets for a sweaty thumb, last time's numbers beside today's, and a line only when the numbers earn one."
           >
-            {/* The exercise on the bar, as the logger draws it. */}
-            <div className="rounded-3xl bg-bg/70 p-4 sm:p-5 lg:p-7">
+            {/* The exercise on the bar, as the logger draws it: in a targeting frame. */}
+            <div className="cy-frame relative p-4 [--cut:12px] [--frame-fill:var(--color-bg)] [--frame:rgb(var(--signal-rgb)/0.22)] sm:p-5 lg:p-7">
+              <span aria-hidden className="cy-brackets pointer-events-none absolute inset-2 [--frame:rgb(var(--signal-rgb)/0.6)]" />
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[20px] font-semibold tracking-[-0.02em] text-text lg:text-[24px]">Lat Pulldown</p>
+                <p className="text-[20px] font-bold uppercase text-text lg:text-[24px]">Lat Pulldown</p>
                 <p className="tnum text-[13px] text-muted">3 of 4 sets</p>
               </div>
-              <ol className="mt-4 divide-y divide-text/[0.08] border-y border-text/[0.14]">
+              <ol className="mt-4 divide-y divide-signal/[0.12] border-y border-signal/25">
                 {SETS.map((s) => (
                   <li key={s.n} className="flex items-baseline gap-3 px-1 py-2.5 text-[15px] lg:py-3 lg:text-[16px]">
                     <span className="tnum w-5 shrink-0 text-muted">{s.n}</span>
@@ -113,12 +114,12 @@ export function LandingRounds() {
             line="Each lift's best set in the last year, against the standards for your bodyweight, age and sex. The next level is a set to lift."
           >
             {/* The levels, as Progress lists them. */}
-            <div className="rounded-3xl bg-bg/70 p-4 sm:p-5 lg:p-7">
+            <div className="cy-frame p-4 [--cut:12px] [--frame-fill:var(--color-bg)] [--frame:rgb(var(--signal-rgb)/0.22)] sm:p-5 lg:p-7">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[20px] font-semibold tracking-[-0.02em] text-text lg:text-[24px]">Levels</p>
+                <p className="text-[20px] font-bold uppercase text-text lg:text-[24px]">Levels</p>
                 <p className="text-[13px] text-muted">Overall {OVERALL.level}</p>
               </div>
-              <ol className="mt-4 divide-y divide-text/[0.08] border-y border-text/[0.14]">
+              <ol className="mt-4 divide-y divide-signal/[0.12] border-y border-signal/25">
                 {LIFTS.map((l) => (
                   <li key={l.name} className="px-1 py-3 lg:py-3.5">
                     <div className="flex items-baseline justify-between gap-3">
@@ -145,17 +146,17 @@ export function LandingRounds() {
             title="Keep showing up"
             line="Weeks in a row on your plan, and how many workouts each one had. Miss a week and the count starts again."
           >
-            <div className="rounded-3xl bg-bg/70 p-4 sm:p-5 lg:p-7">
+            <div className="cy-frame p-4 [--cut:12px] [--frame-fill:var(--color-bg)] [--frame:rgb(var(--signal-rgb)/0.22)] sm:p-5 lg:p-7">
               <p className="flex items-baseline gap-3">
                 <span className="tnum font-display text-[4rem] leading-none text-text lg:text-[5.5rem]">{STREAK}</span>
                 <span className="text-[15px] text-muted lg:text-[17px]">weeks in a row on plan</span>
               </p>
               {/* Workouts a week against a four-day plan, the last twelve weeks. */}
-              <div aria-hidden className="mt-6 flex h-24 items-end gap-1.5 border-b border-text/[0.14] lg:h-32 lg:gap-2">
+              <div aria-hidden className="mt-6 flex h-24 items-end gap-1.5 border-b border-signal/25 lg:h-32 lg:gap-2">
                 {WEEKS.map((w, i) => (
                   <span
                     key={i}
-                    className={i === WEEKS.length - 1 ? "flex-1 rounded-t-[3px] bg-text/35" : "flex-1 rounded-t-[3px] bg-text/80"}
+                    className={i === WEEKS.length - 1 ? "flex-1 rounded-t-[1px] bg-signal/35" : "flex-1 rounded-t-[1px] bg-signal/85"}
                     style={{ height: `${(w / 4) * 100}%` }}
                   />
                 ))}

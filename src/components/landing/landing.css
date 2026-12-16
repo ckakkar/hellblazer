@@ -1,6 +1,6 @@
 /*
- * The landing (src/app/page.tsx): the hero, the rounds' numerals and the
- * finale's edges. The scroll-motion kit (src/components/reactbits/
+ * The landing (src/app/page.tsx): the hero and its glyph field, the rounds'
+ * numerals and the finale's edges. The scroll-motion kit (src/components/reactbits/
  * scroll-motion.css) and the climb (landing-climb.css) carry their own.
  *
  * Every rule here leaves the page readable as written: the base styles are
@@ -9,10 +9,23 @@
  * Transform and opacity only, so it all runs on the compositor.
  */
 
-/* An outline numeral in bone (the cards), the accent's being for the ladder. */
+/* An outline numeral in signal (the cards, the finale's rung). */
 .lp-outline {
   color: transparent;
-  -webkit-text-stroke: 1.25px color-mix(in srgb, var(--color-text) 45%, transparent);
+  -webkit-text-stroke: 1.25px rgb(var(--signal-rgb) / 0.45);
+}
+
+/* The hero's glyph field: strongest at the top right, gone under the
+   headline and the way in. */
+.lp-glyphs {
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.75) 0%, rgb(0 0 0 / 0.55) 40%, transparent 64%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.75) 0%, rgb(0 0 0 / 0.55) 40%, transparent 64%);
+}
+@media (min-width: 1024px) {
+  .lp-glyphs {
+    -webkit-mask-image: radial-gradient(75% 95% at 88% 45%, #000 25%, transparent 78%);
+    mask-image: radial-gradient(75% 95% at 88% 45%, #000 25%, transparent 78%);
+  }
 }
 
 .lp-hero {
@@ -22,7 +35,7 @@
 /* The hero's ladder: the levels above the lit one, still to climb, in outline. */
 .lp-rung-open {
   color: transparent;
-  -webkit-text-stroke: 1.25px color-mix(in srgb, var(--color-text) 34%, transparent);
+  -webkit-text-stroke: 1.25px rgb(var(--signal-rgb) / 0.7);
 }
 
 .lp-hero-cue-fill {

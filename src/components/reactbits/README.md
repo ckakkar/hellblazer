@@ -84,3 +84,17 @@ scopes a next-card timeline to each deck, and Expand clips one frame across
 cover 12–52%. SplitText is a once-only 420ms entrance, default 28ms stagger.
 Stacks become plain columns on screens at most 699px high. Use a contrasting
 card background on each ScrollStackItem; its height stays content-driven.
+
+## Implant (December 2026)
+
+- `decrypt-text.tsx`, after DecryptedText: the finish screen's word arrives
+  scrambled and settles left to right once (a short run of timer ticks that
+  then stops). Reduced motion shows the word at once.
+- `glyph-field.tsx`, after LetterGlitch: the landing hero's backdrop, and the
+  one canvas in the app. A 2D canvas that changes a few percent of its cells
+  about twelve times a second and redraws only those; it stops off screen
+  (IntersectionObserver), in a hidden tab and under reduced motion (one still
+  frame). Keep it off the app's own screens.
+- GlitchText's effect is CSS, not a component: `.cy-glitch` in globals.css
+  (the New best banner) and the climb's level names (landing-climb.css,
+  scrubbed by the scroll).
