@@ -44,18 +44,29 @@ export function PageTransition({ children }: { children: ReactNode }) {
   // its own name: the dock, the top bar and the sidebar (named so they stay
   // put while the page scans) show, but a tap on them falls through to the
   // page underneath, which is lost, or worse, a row's link. Such a tap goes
-  // to the control it landed on. Only mid-transition, so an overlay over the
-  // chrome (the phone menu) keeps its taps.
+  // to the control it landed on. Only a tap that fell through to the app's
+  // own tree (the page, or the layout around it), mid-transition, with no
+  // overlay open: overlays portal to <body>, outside the shell, so anything
+  // over the chrome (the phone menu, a sheet and its backdrop) keeps its own
+  // taps, and what an overlay made inert is never touched.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (!(e.target instanceof Element) || e.target.closest("[data-vt-chrome]")) return;
+      if (!(e.target instanceof Element) || !e.target.closest("[data-app-shell]")) return;
+      if (e.target.closest("[data-vt-chrome]")) return; // it reached the chrome itself
+      if (e.button !== 0 || document.querySelector('[aria-modal="true"]')) return;
       if (!transitionRunning()) return;
       for (const el of document.querySelectorAll<HTMLElement>("[data-vt-chrome] :is(a[href], button)")) {
+        if (el.closest("[inert]") || (el as HTMLButtonElement).disabled) continue;
         const r = el.getBoundingClientRect();
         if (!r.width || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) continue;
         e.preventDefault();
         e.stopImmediatePropagation();
-        el.click();
+        // A modified click on a link opens it elsewhere, as it would at rest.
+        if (el instanceof HTMLAnchorElement && (e.metaKey || e.ctrlKey || e.shiftKey)) {
+          window.open(el.href, "_blank", "noopener");
+        } else {
+          el.click();
+        }
         return;
       }
     };

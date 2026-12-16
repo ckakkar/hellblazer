@@ -60,7 +60,7 @@ export default async function AppLayout({
   return (
     <IPadAppProvider value={ipad}>
     <LiveWorkoutProvider value={live} read={activeSession}>
-    <div className="relative isolate min-h-dvh">
+    <div data-app-shell="" className="relative isolate min-h-dvh">
       {/* The visor: the instrument grid, faint, fading down from the top,
           under a glow in the signal. Static, and it scrolls away with the
           page. */}
