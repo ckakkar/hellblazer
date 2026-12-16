@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import { format, parseISO } from "date-fns";
 import { getSessionDetail } from "@/lib/data/sessions";
-import { getProfile } from "@/lib/data/profile";
-import { MAX_RANK, getTier } from "@/lib/tiers";
+import { getStrengthLevels } from "@/lib/data/strength";
+import { ShareLevel } from "@/lib/share-card-level";
 import { getUnit, getAccent } from "@/lib/settings";
 import { ACCENTS } from "@/lib/accents";
 import { kgToLb } from "@/lib/units";
@@ -28,9 +28,10 @@ export async function GET(
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return new Response("Not found", { status: 404 });
   }
-  const [session, profile, unit, accentKey, cardFonts] = await Promise.all([
+  const [session, levels, unit, accentKey, cardFonts] = await Promise.all([
     getSessionDetail(id),
-    getProfile(),
+    // The level is a footnote: a failed read leaves it off, not the card.
+    getStrengthLevels().catch(() => null),
     getUnit(),
     getAccent(),
     loadFonts(),
@@ -38,7 +39,6 @@ export async function GET(
   if (!session) return new Response("Not found", { status: 404 });
 
   const accent = ACCENTS.find((a) => a.key === accentKey)?.swatch ?? ACCENTS[0].swatch;
-  const tier = getTier(profile?.tier);
   const display = "Archivo Expanded";
 
   // Aggregate working sets → volume, count, and the best set per exercise.
@@ -115,9 +115,6 @@ export async function GET(
             </svg>
             <div style={{ fontSize: 32, color: TEXT }}>Fatty</div>
           </div>
-          <div style={{ fontSize: 28, color: MUTED }}>
-            {tier ? `Rank ${tier.rank} of ${MAX_RANK}` : "Unranked"}
-          </div>
         </div>
 
         {/* title */}
@@ -188,7 +185,7 @@ export async function GET(
                 alignItems: "center",
                 justifyContent: "space-between",
                 borderTop: i === 0 ? "none" : `2px solid ${LINE}`,
-                // Sized so five lifts still leave room for the rank footer.
+                // Sized so five lifts still leave room for the level footer.
                 padding: "14px 0",
               }}
             >
@@ -202,12 +199,13 @@ export async function GET(
 
         {/* footer */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", paddingTop: 28 }}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ color: tier ? accent : MUTED, fontSize: 34, fontFamily: display, letterSpacing: -1 }}>
-              {tier ? tier.name : "Unranked"}
-            </div>
-            {tier ? <div style={{ color: MUTED, fontSize: 26, marginTop: 6 }}>{tier.epithet}</div> : null}
-          </div>
+          <ShareLevel
+            level={levels?.overall ?? null}
+            accent={accent}
+            track="rgba(244,242,238,0.13)"
+            muted={MUTED}
+            display={display}
+          />
           <div style={{ color: MUTED, fontSize: 26 }}>hellblazer.vercel.app</div>
         </div>
       </div>

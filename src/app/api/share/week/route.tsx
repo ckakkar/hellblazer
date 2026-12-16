@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import { addDays, format, getISOWeek, isMonday, isValid, parseISO, subWeeks } from "date-fns";
 import { getAuthedContext } from "@/lib/auth";
-import { getProfile } from "@/lib/data/profile";
-import { MAX_RANK, getTier } from "@/lib/tiers";
+import { getStrengthLevels } from "@/lib/data/strength";
+import { ShareLevel } from "@/lib/share-card-level";
 import { getUnit } from "@/lib/settings";
 import { kgToLb } from "@/lib/units";
 import { loadFonts } from "@/lib/share-card-fonts";
@@ -11,8 +11,8 @@ import { streakPlan, weekStreak } from "@/lib/widget-moments";
 
 export const dynamic = "force-dynamic";
 
-// The widgets' fight card (ios/App/Widgets/WidgetStyle.swift): black, the
-// flame's red glowing in from the corner, the fighter in red ink.
+// The widgets' look (ios/App/Widgets/WidgetStyle.swift): black, the flame's
+// red glowing in from the corner.
 const BG = "#000000";
 const SURFACE = "#121214";
 const LINE = "rgba(255,255,255,0.08)";
@@ -24,22 +24,10 @@ const TRACK = "rgba(244,242,238,0.13)";
 const FLAME =
   "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z";
 
-/** The fighter in red ink (public/art/fighters/ink, InkArt's lines), as a data URI. */
-async function inkArt(origin: string, key: string): Promise<string | null> {
-  try {
-    const res = await fetch(new URL(`/art/fighters/ink/${key}.png`, origin));
-    if (!res.ok) return null;
-    return `data:image/png;base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The week as a card to share: GET /api/share/week?week=yyyy-MM-dd (its
  * Monday). Workouts against the plan, sets and volume, the streak, the new
- * bests and the weak point to bring up, on the widgets' fight card with the
- * lifter's fighter sketched in red ink behind.
+ * bests and the weak point to bring up, and the lifter's strength level.
  */
 export async function GET(request: Request) {
   const week = new URL(request.url).searchParams.get("week") ?? "";
@@ -54,9 +42,10 @@ export async function GET(request: Request) {
   }
   const { supabase, user } = context;
   const lastDay = format(addDays(monday, 6), "yyyy-MM-dd");
-  const [facts, profile, unit, fonts, history, programs] = await Promise.all([
+  const [facts, levels, unit, fonts, history, programs] = await Promise.all([
     gatherRecap(supabase, user.id, week),
-    getProfile(),
+    // The level is a footnote: a failed read leaves it off, not the card.
+    getStrengthLevels().catch(() => null),
     getUnit(),
     loadFonts(),
     supabase
@@ -77,8 +66,6 @@ export async function GET(request: Request) {
   const programList = programs.data ?? [];
   const plans = new Map(programList.map((p) => [p.id, streakPlan(p, lastDay)]));
   const streak = weekStreak(workouts, lastDay, plans, programList.find((p) => p.is_active)?.id ?? null);
-  const tier = getTier(profile?.tier);
-  const ink = tier ? await inkArt(new URL(request.url).origin, tier.key) : null;
   const display = "Archivo Expanded";
 
   const shown = (kg: number) => (unit === "lb" ? kgToLb(kg) : kg);
@@ -116,17 +103,6 @@ export async function GET(request: Request) {
           fontFamily: "Archivo",
         }}
       >
-        {ink ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={ink}
-            width={864}
-            height={1080}
-            alt=""
-            style={{ position: "absolute", right: -150, top: 150, opacity: 0.8 }}
-          />
-        ) : null}
-
         <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", padding: 76 }}>
           {/* header */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -141,7 +117,7 @@ export async function GET(request: Request) {
 
           {/* title */}
           <div style={{ display: "flex", flexDirection: "column", marginTop: 72 }}>
-            <div style={{ color: RED, fontSize: 30 }}>Week in the ring</div>
+            <div style={{ color: RED, fontSize: 30 }}>Your week</div>
             <div style={{ fontSize: 124, lineHeight: 1, marginTop: 10, fontFamily: display, letterSpacing: -5 }}>
               {`Week ${getISOWeek(monday)}`}
             </div>
@@ -222,14 +198,7 @@ export async function GET(request: Request) {
 
           {/* footer */}
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", paddingTop: 24 }}>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ color: tier ? RED : MUTED, fontSize: 34, fontFamily: display, letterSpacing: -1 }}>
-                {tier ? tier.name : "Unranked"}
-              </div>
-              <div style={{ color: MUTED, fontSize: 26, marginTop: 6 }}>
-                {tier ? `${tier.epithet}, rank ${tier.rank} of ${MAX_RANK}` : "Ask the judge for a rank"}
-              </div>
-            </div>
+            <ShareLevel level={levels?.overall ?? null} accent={RED} track={TRACK} muted={MUTED} display={display} />
             <div style={{ color: MUTED, fontSize: 26 }}>hellblazer.vercel.app</div>
           </div>
         </div>
