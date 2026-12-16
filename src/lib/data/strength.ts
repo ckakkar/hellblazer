@@ -74,6 +74,9 @@ export async function getBodyweightOn(day: string): Promise<number | null> {
     .lte("date", day)
     .order("date", { ascending: false })
     .order("created_at", { ascending: false })
+    // The same tie-break as level_sets, so a target and the score it's
+    // read against use the same weigh-in when two share a day and a time.
+    .order("id", { ascending: false })
     .limit(1);
   if (error) throw error;
   return data?.[0] ? Number(data[0].weight_kg) : null;
