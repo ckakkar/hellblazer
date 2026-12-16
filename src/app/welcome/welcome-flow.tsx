@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Flame, Loader2, Ruler, User } from "lucide-react";
+import { Check, Loader2, Ruler, User } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Stepper, Step } from "@/components/reactbits/stepper";
@@ -130,7 +131,7 @@ export function WelcomeFlow({
 
         <div className="w-full sm:p-7 lg:flex lg:flex-col lg:justify-center">
         <div className="mb-8 lg:hidden">
-          <Flame className="mb-6 size-7 text-accent" strokeWidth={2.25} />
+          <FattyMark className="mb-6 size-6 text-accent" />
           <h1 className="text-[2.25rem] font-bold leading-[1.05] tracking-[-0.03em] text-text">
             Set up your profile
           </h1>

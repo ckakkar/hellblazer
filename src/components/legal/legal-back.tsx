@@ -3,7 +3,8 @@
 import { useInApp } from "@/components/in-app";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, Flame } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 
 /**
  * Top of the Privacy and Support pages. On the website, the brand, linking
@@ -27,7 +28,7 @@ export function LegalBack() {
   }
   return (
     <Link href="/" className="inline-flex items-center gap-2 text-text">
-      <Flame className="size-5 text-accent" strokeWidth={2.25} />
+      <FattyMark className="size-4 text-accent" />
       <span className="text-[15px] font-semibold tracking-[-0.02em]">Fatty</span>
     </Link>
   );

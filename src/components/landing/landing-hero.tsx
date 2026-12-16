@@ -1,4 +1,4 @@
-import { Flame } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 import { SignInOptions } from "@/components/auth/sign-in-options";
 import { SplitText } from "@/components/reactbits/split-text";
 import { EXAMPLE, kgText, landingLadder } from "./landing-standards";
@@ -34,7 +34,7 @@ export function LandingHero({
       />
 
       <header className="relative flex items-center gap-2 px-5 pt-[calc(env(safe-area-inset-top)+1rem)] sm:px-8 lg:px-14 lg:pt-10 xl:px-20">
-        <Flame className="size-5 text-accent" strokeWidth={2.25} />
+        <FattyMark className="size-4 text-accent" />
         <span className="text-[15px] font-semibold tracking-[-0.02em] text-text">Fatty</span>
       </header>
 

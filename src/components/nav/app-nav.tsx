@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, Ellipsis, Flame, Play, Plus, Radio, X } from "lucide-react";
+import { ChevronLeft, Ellipsis, Play, Plus, Radio, X } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmIconButton } from "@/components/ui/confirm-icon-button";
@@ -252,7 +253,7 @@ export function AppNav({
         style={{ viewTransitionName: "hb-sidebar" }}
       >
         <Link href="/dashboard" className="flex items-center gap-2 self-start px-3">
-          <Flame className="size-[22px] text-accent" strokeWidth={2.25} />
+          <FattyMark className="size-[18px] text-accent" />
           <span className="font-display text-[1.375rem] leading-none text-text">Fatty</span>
         </Link>
         {(!ipad || live) && (
@@ -366,7 +367,7 @@ function MobileTopBar({ identity, email }: { identity: NavIdentity; email?: stri
               aria-label="Home"
               className="flex size-11 items-center justify-center rounded-full"
             >
-              <Flame className="size-[22px] text-accent" strokeWidth={2.25} />
+              <FattyMark className="size-[18px] text-accent" />
             </Link>
           )}
           <span

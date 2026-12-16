@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Flame } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 
 /**
  * What the installed app shows while it wakes up.
@@ -46,7 +46,7 @@ export function BootSplash() {
 
   return (
     <div className="hb-boot" data-phase={phase} aria-hidden="true">
-      <Flame className="size-11 text-accent" strokeWidth={2} />
+      <FattyMark className="size-11 text-accent" />
     </div>
   );
 }

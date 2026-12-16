@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Flame, LogOut, Play, Plus, Radio, X } from "lucide-react";
+import { ChevronRight, LogOut, Play, Plus, Radio, X } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 import { Portal } from "@/components/ui/portal";
 import { useModal, usePresence } from "@/components/ui/use-modal";
 import { signOutOfApp } from "@/lib/sign-out";
@@ -87,7 +88,7 @@ export function MenuOverlay({
             aria-label="Home"
             className="flex size-11 items-center justify-center rounded-full"
           >
-            <Flame className="size-[22px] text-accent" strokeWidth={2.25} />
+            <FattyMark className="size-[18px] text-accent" />
           </Link>
           <button
             type="button"
