@@ -155,7 +155,7 @@ export default async function SessionDetailPage({
           { label: "Duration", value: session.duration_min ? `${session.duration_min} min` : null },
         ].map((st) => (
           <div key={st.label} className="@container min-w-0 px-3 first:pl-1 min-[400px]:px-3.5 min-[400px]:first:pl-1">
-            <p className="text-[13px] text-muted">{st.label}</p>
+            <p className="cy-label truncate text-muted">{st.label}</p>
             <p className="mt-1.5 flex h-6 items-end whitespace-nowrap leading-none">
               {st.value ? (
                 <span

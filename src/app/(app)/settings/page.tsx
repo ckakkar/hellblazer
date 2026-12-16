@@ -165,7 +165,7 @@ export default async function ProfilePage({
                       i === 2 && "sm:border-l sm:pl-4",
                     )}
                   >
-                    <dt className="truncate text-[13px] text-muted">{f.label}</dt>
+                    <dt className="cy-label truncate text-muted">{f.label}</dt>
                     {/* The figure shrinks to its column ("Sep 2026" beside
                         "232.9k kg" on a desktop's narrower quarter). */}
                     <dd className="mt-1.5 flex h-[1.75rem] items-end whitespace-nowrap leading-none lg:h-[2.25rem]">
@@ -284,7 +284,7 @@ export default async function ProfilePage({
           </SettingsGroup>
 
           <section id="reset" className="scroll-mt-6">
-            <h2 className="px-4 pb-2 text-[13px] font-medium text-muted">Reset</h2>
+            <h2 className="cy-label px-4 pb-2 text-[11px] text-muted">Reset</h2>
             <div className="cy-frame p-4">
               <DangerZone activeProgram={activeProgram} signInAgain={!freshSignIn} />
             </div>

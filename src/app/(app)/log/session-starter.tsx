@@ -12,6 +12,7 @@ import { MUSCLE_LABEL, type Muscle } from "@/lib/muscles";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/use-action";
 import { Collapse } from "@/components/ui/collapse";
+import { SectionLabel } from "@/components/ui/page-header";
 
 type TemplateExercisePreview = {
   name: string;
@@ -144,7 +145,7 @@ export function SessionStarter({
     <div className="space-y-8">
       {recent.length > 0 && (
         <section>
-          <h2 className="mb-3 px-1 text-[19px] font-semibold tracking-[-0.02em] text-text">Recent workouts</h2>
+          <SectionLabel>Recent workouts</SectionLabel>
           <div className="divide-y divide-text/[0.06] overflow-hidden cy-frame">
             {recent.map((w) => {
               const key = `again:${w.id}`;
@@ -209,12 +210,9 @@ export function SessionStarter({
 
       {templates.length > 0 && (
         <section>
-          <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-            <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-text">
-              {hasActiveProgram ? "Your program" : "Templates"}
-            </h2>
-            {countsLabel && <span className="text-[13px] text-muted">{countsLabel}</span>}
-          </div>
+          <SectionLabel action={countsLabel && <span className="text-[13px] text-muted">{countsLabel}</span>}>
+            {hasActiveProgram ? "Your program" : "Templates"}
+          </SectionLabel>
           <div className="divide-y divide-text/[0.06] overflow-hidden cy-frame">
             {templates.map((t) => {
               const expanded = openId === t.key;
@@ -290,9 +288,7 @@ export function SessionStarter({
       )}
 
       <section>
-        <h2 className="mb-3 px-1 text-[19px] font-semibold tracking-[-0.02em] text-text">
-          {templates.length > 0 || recent.length > 0 ? "Or" : "Freeform"}
-        </h2>
+        <SectionLabel>{templates.length > 0 || recent.length > 0 ? "Or" : "Freeform"}</SectionLabel>
         <div className="space-y-2">
           {freeform}
           {pastRow}

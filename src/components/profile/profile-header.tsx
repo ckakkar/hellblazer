@@ -56,7 +56,7 @@ export function ProfileHeader({
         className="-mx-2 mt-6 block rounded-xl px-2 py-2 transition-colors hover:bg-text/[0.03] active:bg-text/[0.07] sm:max-w-md lg:max-w-lg"
       >
         <span className="flex items-baseline justify-between gap-3">
-          <span className="text-[13px] text-muted">Strength level</span>
+          <span className="cy-label text-muted">Strength level</span>
           <span className="text-[15px] font-medium text-text">{level ? LEVEL_NAMES[level.level] : "No level yet"}</span>
         </span>
         <LevelTrack score={level?.score ?? null} thin className="mt-2" />
@@ -67,7 +67,7 @@ export function ProfileHeader({
         <dl className="mt-5 grid grid-cols-3 divide-x divide-text/[0.08] border-y border-text/[0.12] py-4 sm:max-w-md lg:max-w-lg">
           {tape.map((f) => (
             <div key={f.label} className="min-w-0 px-3 first:pl-0 lg:px-5 lg:first:pl-0">
-              <dt className="text-[13px] text-muted">{f.label}</dt>
+              <dt className="cy-label text-muted">{f.label}</dt>
               <dd className="mt-1.5 whitespace-nowrap leading-none">
                 {f.value === null ? (
                   <a href="#about-you" className="text-[13px] text-muted underline decoration-text/25 underline-offset-4">

@@ -166,7 +166,7 @@ export function LiveView({
               key={st.label}
               className="@container min-w-0 px-1 [--stat-max:2.25rem] sm:px-5 sm:first:pl-1 lg:px-7 lg:[--stat-max:3.75rem]"
             >
-              <dt className="truncate text-[13px] text-muted lg:text-[15px]">{st.label}</dt>
+              <dt className="cy-label truncate text-muted lg:text-[12px]">{st.label}</dt>
               <dd className="mt-2 flex h-9 items-end leading-none lg:mt-3 lg:h-[3.75rem]">
                 <span className="whitespace-nowrap">
                   <span

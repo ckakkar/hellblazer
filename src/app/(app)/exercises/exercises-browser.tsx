@@ -101,7 +101,7 @@ export function ExercisesBrowser({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
         {groups.map((g) => (
           <section key={g.muscle}>
-            <h2 className="mb-2 flex items-center justify-between px-4 text-[13px] font-medium text-muted">
+            <h2 className="cy-label mb-2 flex items-center justify-between px-4 text-[11px] text-muted">
               <span>{MUSCLE_LABEL[g.muscle]}</span>
               <span className="tnum text-muted">{g.items.length}</span>
             </h2>

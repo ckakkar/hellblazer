@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { SectionLabel } from "./page-header";
 
 /* ── Stat rows ─────────────────────────────────────────────────────────────
    A grouped list of figures: label on the left, the number in the expanded
@@ -44,11 +45,7 @@ export function Tape({
 }) {
   return (
     <section className={className}>
-      {title && (
-        <h2 className="mb-3 px-1 text-[19px] font-semibold tracking-[-0.02em] text-text">
-          {title}
-        </h2>
-      )}
+      {title && <SectionLabel>{title}</SectionLabel>}
       {/* Ruled, on the page: a record is read down a column, like a ledger. */}
       <dl className="divide-y divide-text/[0.08] border-y border-text/[0.12]">
         {children}

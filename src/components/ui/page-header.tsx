@@ -1,12 +1,16 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { HudTitle } from "./hud-title";
 
 /**
- * A large title, iOS-style: the page names itself, bold at the text width,
- * and gets out of the way. The expanded cut is kept for what deserves it (a
+ * A page's title as a readout: the name in upper case, standing on a rule
+ * that starts with a bright run and a tick scale in the signal (the
+ * instrument), with the subtitle under it. A string title decodes in as the
+ * page arrives (HudTitle). The expanded cut is kept for what deserves it (a
  * level's name, a record, the figures), so a page title never competes
  * with them. `stat` sits beside it as a quiet read-out; `action` is the
- * page's one primary control.
+ * page's one primary control: beside the title from `sm`, under the
+ * subtitle on a phone.
  */
 export function PageHeader({
   title,
@@ -24,24 +28,23 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between lg:mb-12",
+        "mb-8 grid grid-cols-1 sm:mb-10 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-x-6 lg:mb-12",
         className,
       )}
     >
-      <div className="min-w-0 max-w-2xl">
-        {/* A long one-word name (a template called "Upper/Lower/Arms") breaks
-            rather than running off a narrow phone. */}
-        <h1 className="text-[2.125rem] font-bold leading-[1.05] tracking-[-0.03em] text-text [overflow-wrap:anywhere] sm:text-[2.5rem] lg:text-[3.25rem] lg:leading-[1]">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="mt-2 max-w-xl text-[15px] leading-6 text-muted lg:mt-3 lg:text-[17px] lg:leading-7">
-            {subtitle}
-          </p>
-        )}
-      </div>
+      {/* A long one-word name (a template called "Upper/Lower/Arms") breaks
+          rather than running off a narrow phone. */}
+      <h1 className="min-w-0 max-w-3xl text-[2.125rem] font-bold uppercase leading-[1.02] tracking-[0.005em] text-text [overflow-wrap:anywhere] sm:text-[2.5rem] lg:text-[3.25rem] lg:leading-[0.98]">
+        {typeof title === "string" ? <HudTitle text={title} /> : title}
+      </h1>
+      <div aria-hidden className="hb-title-rule mt-3 sm:col-span-2 sm:row-start-2 lg:mt-4" />
+      {subtitle && (
+        <p className="mt-3 max-w-xl text-[15px] leading-6 text-muted sm:col-span-2 sm:row-start-3 lg:mt-4 lg:text-[17px] lg:leading-7">
+          {subtitle}
+        </p>
+      )}
       {(stat || action) && (
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="mt-4 flex shrink-0 items-center gap-4 sm:col-start-2 sm:row-start-1 sm:mt-0">
           {stat && (
             <p className="text-[13px] text-muted">
               <span className="font-display mr-1.5 text-[17px] text-text lg:text-[1.75rem]">
@@ -57,7 +60,10 @@ export function PageHeader({
   );
 }
 
-/** Section heading on the canvas, with an optional trailing action. */
+/**
+ * A section's heading on the canvas, as a readout: a marker in the signal,
+ * the name in upper case, and a rule running on to its action (or the edge).
+ */
 export function SectionLabel({
   children,
   action,
@@ -68,12 +74,12 @@ export function SectionLabel({
   className?: string;
 }) {
   return (
-    <div
-      className={cn("mb-3 flex items-baseline justify-between gap-3 px-1", className)}
-    >
-      <h2 className="min-w-0 text-[19px] font-semibold tracking-[-0.02em] text-text [overflow-wrap:anywhere]">
+    <div className={cn("mb-3 flex items-center gap-2.5 px-1", className)}>
+      <span aria-hidden className="size-1.5 shrink-0 bg-signal shadow-[0_0_6px_rgb(var(--signal-rgb)/0.7)]" />
+      <h2 className="min-w-0 text-[15px] font-semibold uppercase leading-5 tracking-[0.06em] text-text [overflow-wrap:anywhere]">
         {children}
       </h2>
+      <span aria-hidden className="hb-section-rule min-w-4 flex-1" />
       {action}
     </div>
   );

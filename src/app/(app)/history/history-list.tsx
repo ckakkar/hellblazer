@@ -211,7 +211,7 @@ export function HistoryList({
           // the left margin while its sessions scroll past beside them.
           <section key={m.key} className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
             <div className="lg:sticky lg:top-10 lg:self-start lg:pt-2">
-              <h2 className="mb-2 px-4 text-[13px] font-medium text-muted lg:mb-0 lg:px-0">
+              <h2 className="cy-label mb-2 px-4 text-[11px] text-muted lg:mb-0 lg:px-0">
                 <span className="hb-display-lg lg:block lg:text-[2rem] lg:leading-none lg:text-text">
                   {month}
                 </span>{" "}
