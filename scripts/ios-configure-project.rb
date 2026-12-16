@@ -108,7 +108,7 @@ end
 shared_group = group(project, "Shared")
 %w[
   WorkoutActivityAttributes.swift WidgetSnapshot.swift RestControl.swift OpenAppIntents.swift SiriEntities.swift
-  SetLogging.swift RecoveryCache.swift StrengthLevel.swift
+  SetLogging.swift RecoveryCache.swift StrengthLevel.swift ImplantAccent.swift
 ].each do |name|
   ref = file(shared_group, name)
   compile(app, ref)
@@ -172,11 +172,14 @@ file(watch_widgets_group, "WatchWidgets.entitlements")
 bundle(watch_widgets, file(watch_widgets_group, "PrivacyInfo.xcprivacy"))
 compile(watch_widgets, file(widgets_group, "Brand.swift"))
 
-# The strength level (3.0): the phone's widgets and the watch both read it,
-# and Brand.swift draws its track.
+# The strength level and the accent (3.0): the phone's widgets and the watch
+# both read them, and Brand.swift draws with them.
 strength_level = file(shared_group, "StrengthLevel.swift")
 compile(watch, strength_level)
 compile(watch_widgets, strength_level)
+implant_accent = file(shared_group, "ImplantAccent.swift")
+compile(watch, implant_accent)
+compile(watch_widgets, implant_accent)
 
 watch_shared_group = group(project, "WatchShared")
 complication_data = file(watch_shared_group, "ComplicationData.swift")

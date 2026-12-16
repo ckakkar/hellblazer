@@ -26,25 +26,6 @@ enum Brand {
     }
 }
 
-/// The web preference cookie holds a palette key. The watch bridge sends a swatch.
-enum ImplantAccent {
-    static let defaultHex = "#f0e800"
-    private static let swatches = [
-        "acid": defaultHex,
-        "volt": "#3dff8b",
-        "pink": "#ff2e97",
-        "ice": "#2ee6ff",
-        "ember": "#ff6b1a",
-        "violet": "#a46bff",
-    ]
-
-    static func hex(_ value: String?) -> String {
-        guard let value = value?.lowercased() else { return defaultHex }
-        if let swatch = swatches[value] { return swatch }
-        return swatches.values.contains(value) ? value : defaultHex
-    }
-}
-
 /// Fatty's mark, the chamfered blade F (scripts/fatty-mark.mjs, MARK_PATH),
 /// centred in whatever square it's given. Fill it like any shape.
 struct FattyMark: Shape {

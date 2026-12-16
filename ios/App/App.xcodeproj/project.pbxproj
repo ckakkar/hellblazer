@@ -68,6 +68,7 @@
 		B0B57A5761E290E4B7E582AE /* Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = F62D210AC400F563573F4E41 /* Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C0910D6C708A3DCD4DC12D0C /* WatchAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 938CA7BBAA4BFB5CA79736B4 /* WatchAPI.swift */; };
 		C69543B3D1E93B9EB47D91E9 /* StrengthLevel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DAD1D82C30A96EE889DE50 /* StrengthLevel.swift */; };
+		E13D52B4DFFE4D209AF26DD8 /* ImplantAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779BB904C23F59138571B707 /* ImplantAccent.swift */; };
 		CB3EAE71F2A473EFC7C3EBDE /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED6AC668BD4926FE78263EC /* WorkoutView.swift */; };
 		CDA4FF4A1EEF1B19964E4AD2 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6517DA958AF534B93FBF8D94 /* RootView.swift */; };
 		D7595755F8A990CF6BDB3DBB /* WorkoutLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4FBDA18709D59FBB38210C0 /* WorkoutLiveActivity.swift */; };
@@ -78,10 +79,13 @@
 		E91CADD37762B34D12F5F84C /* HellBlazerNativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54AF69C243167ECF038011CA /* HellBlazerNativePlugin.swift */; };
 		ED6AB91710DC525C89AEBA93 /* HellBlazerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5724C9C27D2BB8D590B96ED0 /* HellBlazerViewController.swift */; };
 		F2C49BC5A351A5F3FB5BDD8B /* StrengthLevel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DAD1D82C30A96EE889DE50 /* StrengthLevel.swift */; };
+		72404847616FA541AA67951B /* ImplantAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779BB904C23F59138571B707 /* ImplantAccent.swift */; };
 		FB4649089CC2CD0BAF084AA5 /* NextWorkoutWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0BCE5CCA325F70D9DB0EDEF /* NextWorkoutWidget.swift */; };
 		FCD6928A83CF5609C82B9548 /* WidgetStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95003B2DE0FE9BDEEF78B735 /* WidgetStyle.swift */; };
 		A96E5625C9FE8D5456EA4FD4 /* StrengthLevel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DAD1D82C30A96EE889DE50 /* StrengthLevel.swift */; };
+		D188173B62C00D9822836DDC /* ImplantAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779BB904C23F59138571B707 /* ImplantAccent.swift */; };
 		E0E7BC27913FD18EAE216C56 /* StrengthLevel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DAD1D82C30A96EE889DE50 /* StrengthLevel.swift */; };
+		B873C820472649A8A06DAF3F /* ImplantAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 779BB904C23F59138571B707 /* ImplantAccent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -152,6 +156,7 @@
 		167E0CCE2BDC9437F4751FE8 /* RecoveryCache.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecoveryCache.swift; sourceTree = "<group>"; };
 		175224FE7E20308CF65E694F /* RecoveryWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecoveryWidget.swift; sourceTree = "<group>"; };
 		17DAD1D82C30A96EE889DE50 /* StrengthLevel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StrengthLevel.swift; sourceTree = "<group>"; };
+		779BB904C23F59138571B707 /* ImplantAccent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImplantAccent.swift; sourceTree = "<group>"; };
 		1A7962EF1115AA0BB0C36256 /* RestControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RestControl.swift; sourceTree = "<group>"; };
 		1AD6781B48AC595131C550BD /* FattyComplication.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FattyComplication.swift; sourceTree = "<group>"; };
 		1BD166C70D966F0D677F4FBD /* HellBlazerWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HellBlazerWidgets.swift; sourceTree = "<group>"; };
@@ -407,6 +412,7 @@
 				3F894381C814C1CD240E790B /* SetLogging.swift */,
 				167E0CCE2BDC9437F4751FE8 /* RecoveryCache.swift */,
 				17DAD1D82C30A96EE889DE50 /* StrengthLevel.swift */,
+				779BB904C23F59138571B707 /* ImplantAccent.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -599,6 +605,7 @@
 				A9498E4C82A839FB8B5811F5 /* RecordWidget.swift in Sources */,
 				FCD6928A83CF5609C82B9548 /* WidgetStyle.swift in Sources */,
 				F2C49BC5A351A5F3FB5BDD8B /* StrengthLevel.swift in Sources */,
+				72404847616FA541AA67951B /* ImplantAccent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -607,6 +614,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A96E5625C9FE8D5456EA4FD4 /* StrengthLevel.swift in Sources */,
+				D188173B62C00D9822836DDC /* ImplantAccent.swift in Sources */,
 				8DC284F879436D0A89A12B5D /* FattyWatchApp.swift in Sources */,
 				CDA4FF4A1EEF1B19964E4AD2 /* RootView.swift in Sources */,
 				CB3EAE71F2A473EFC7C3EBDE /* WorkoutView.swift in Sources */,
@@ -646,6 +654,7 @@
 				20B23F392D4AACB3B52C2B56 /* SetReader.swift in Sources */,
 				573B5F5AE154DC557566FCD8 /* HeartInsights.swift in Sources */,
 				C69543B3D1E93B9EB47D91E9 /* StrengthLevel.swift in Sources */,
+				E13D52B4DFFE4D209AF26DD8 /* ImplantAccent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -654,6 +663,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E0E7BC27913FD18EAE216C56 /* StrengthLevel.swift in Sources */,
+				B873C820472649A8A06DAF3F /* ImplantAccent.swift in Sources */,
 				0EB7ACBA818C0A29908A71B3 /* FattyComplication.swift in Sources */,
 				35670A56371A54EF3A6C226E /* Brand.swift in Sources */,
 				0F545B399BB30306BCBB49D5 /* ComplicationData.swift in Sources */,
