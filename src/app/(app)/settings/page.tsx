@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FRESH_SIGN_IN_MS, getUser, signedInWithin } from "@/lib/auth";
 import { format, parseISO } from "date-fns";
-import { getUnit, getAccent, getAppearance, getShowRpe, getToday } from "@/lib/settings";
+import { getUnit, getAccent, getShowRpe, getToday } from "@/lib/settings";
 import { getBodyweightLog } from "@/lib/data/bodyweight";
 import { getSessionSummaries } from "@/lib/data/sessions";
 import { profileAge } from "@/lib/age";
@@ -19,8 +19,6 @@ import {
   SettingsRow,
 } from "@/components/ui/settings-list";
 import { UnitToggle } from "./unit-toggle";
-import { AppearanceToggle } from "./appearance-toggle";
-import { appearanceIsLocked } from "@/lib/surface";
 import { ThemeSelector } from "./theme-selector";
 import { ProfileDetails } from "./profile-details";
 import { BodyweightManager } from "./bodyweight-manager";
@@ -76,7 +74,7 @@ export default async function ProfilePage({
   searchParams: Promise<{ link_error?: string }>;
 }) {
   const { link_error: linkError } = await searchParams;
-  const [user, unit, accent, logs, profile, active, notifications, levels, today, appearance, appearanceLocked, summaries, showRpe] =
+  const [user, unit, accent, logs, profile, active, notifications, levels, today, summaries, showRpe] =
     await Promise.all([
       getUser(),
       getUnit(),
@@ -87,8 +85,6 @@ export default async function ProfilePage({
       getNotificationState(),
       getStrengthLevels(),
       getToday(),
-      getAppearance(),
-      appearanceIsLocked(),
       getSessionSummaries(),
       getShowRpe(),
     ]);
@@ -238,10 +234,6 @@ export default async function ProfilePage({
             label="Preferences"
             caption="Weights are always stored in kg and converted for display."
           >
-            {/* An app build that can only be dark doesn't offer the choice. */}
-            {!appearanceLocked && (
-              <SettingsRow label="Appearance" control={<AppearanceToggle current={appearance} />} />
-            )}
             <SettingsRow label="Units" control={<UnitToggle current={unit} />} />
             <SettingsRow label="Accent">
               <ThemeSelector current={accent} />
