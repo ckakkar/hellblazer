@@ -79,8 +79,8 @@ export function OneRepMaxChart({
       <AreaChart data={chartData} margin={{ top: 28, right: 16, bottom: 4, left: 0 }}>
         <defs>
           <linearGradient id="oneRmFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-text)" stopOpacity={0.14} />
-            <stop offset="100%" stopColor="var(--color-text)" stopOpacity={0} />
+            <stop offset="0%" stopColor="rgb(var(--signal-rgb))" stopOpacity={0.14} />
+            <stop offset="100%" stopColor="rgb(var(--signal-rgb))" stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke={GRID_STROKE} strokeOpacity={0.4} vertical={false} />
@@ -113,11 +113,11 @@ export function OneRepMaxChart({
           isAnimationActive={false}
           type="monotone"
           dataKey="est1rm"
-          stroke="var(--color-text)"
+          stroke="rgb(var(--signal-rgb))"
           strokeWidth={2}
           fill="url(#oneRmFill)"
-          dot={{ r: 2.5, fill: "var(--color-text)", strokeWidth: 0 }}
-          activeDot={{ r: 4.5, fill: "var(--color-text)", stroke: "var(--color-bg)", strokeWidth: 2 }}
+          dot={{ r: 2.5, fill: "rgb(var(--signal-rgb))", strokeWidth: 0 }}
+          activeDot={{ r: 4.5, fill: "rgb(var(--signal-rgb))", stroke: "var(--color-bg)", strokeWidth: 2 }}
         />
         {record && chartData.length > 1 && (
           <ReferenceDot

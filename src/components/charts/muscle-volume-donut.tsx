@@ -10,7 +10,7 @@ import { ChartEmpty, TooltipBox } from "./chart-kit";
 type Row = { muscle: Muscle; volume: number };
 type Slice = { label: string; volume: number; other?: boolean };
 
-/** Where your tonnage goes: volume share across muscles, as a bone-ramp donut. */
+/** Where your tonnage goes: volume share across muscles, as a signal-ramp donut. */
 export function MuscleVolumeDonut({ data, unit }: { data: Row[]; unit: Unit }) {
   const ranked = data
     .filter((d) => d.volume > 0)
@@ -31,7 +31,7 @@ export function MuscleVolumeDonut({ data, unit }: { data: Row[]; unit: Unit }) {
   const color = (i: number, other?: boolean) => {
     if (other) return "var(--color-surface-2)";
     const alpha = Math.max(0.28, 1 - (i / Math.max(1, slices.length)) * 0.8);
-    return `color-mix(in oklab, var(--color-text) ${Math.round(alpha * 100)}%, transparent)`;
+    return `color-mix(in oklab, rgb(var(--signal-rgb)) ${Math.round(alpha * 100)}%, transparent)`;
   };
 
   return (

@@ -53,16 +53,16 @@ export function WeeklySetsChart({
               <span className={cn("truncate text-[13px]", inRange ? "text-text" : "text-muted")}>
                 {r.label}
               </span>
-              <span className="relative h-1.5 overflow-hidden rounded-full bg-text/[0.04]">
+              <span className="relative h-1.5 overflow-hidden rounded-[1px] bg-signal/[0.06]">
                 <span
                   aria-hidden
-                  className="absolute inset-y-0 bg-text/[0.1]"
+                  className="absolute inset-y-0 bg-signal/[0.14]"
                   style={{ left: pct(LOW), width: pct(HIGH - LOW) }}
                 />
                 <span
                   className={cn(
-                    "relative block h-full rounded-full",
-                    inRange ? "bg-text/85" : "bg-text/30",
+                    "relative block h-full rounded-[1px]",
+                    inRange ? "bg-signal/90" : "bg-signal/35",
                   )}
                   style={{ width: r.sets > 0 ? `max(3%, ${pct(r.sets)})` : "0%" }}
                   data-grow={grow}

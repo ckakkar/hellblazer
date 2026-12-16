@@ -3,9 +3,9 @@ import type { RepRangeWeek } from "@/lib/data/analytics";
 import { ChartEmpty } from "./chart-kit";
 
 const BANDS = [
-  { key: "strength", label: "Strength", reps: "1-5 reps", tone: "bg-text" },
-  { key: "hypertrophy", label: "Hypertrophy", reps: "6-12", tone: "bg-text/50" },
-  { key: "endurance", label: "Endurance", reps: "13+", tone: "bg-text/20" },
+  { key: "strength", label: "Strength", reps: "1-5 reps", tone: "bg-signal" },
+  { key: "hypertrophy", label: "Hypertrophy", reps: "6-12", tone: "bg-signal/50" },
+  { key: "endurance", label: "Endurance", reps: "13+", tone: "bg-signal/20" },
 ] as const;
 
 /**

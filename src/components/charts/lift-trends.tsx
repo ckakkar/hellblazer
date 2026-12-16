@@ -41,7 +41,7 @@ function Sparkline({ values }: { values: number[] }) {
       </svg>
       <span
         aria-hidden
-        className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text"
+        className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 bg-current"
         style={{ left: `${last.x}%`, top: `${last.y}%` }}
       />
     </div>
@@ -96,7 +96,7 @@ export function LiftTrends({ lifts, unit, selected }: { lifts: LiftTrend[]; unit
                   </span>
                 </span>
                 {/* A block, as the line takes its width from this column. */}
-                <span className={cn("block", open ? "text-text" : "text-muted")}>
+                <span className={cn("block", open ? "text-signal" : "text-signal/55")}>
                   <LinkPending className="mx-auto block size-4">
                     <Sparkline values={l.points.map((p) => p.e1rm)} />
                   </LinkPending>
