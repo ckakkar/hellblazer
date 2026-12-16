@@ -1,6 +1,11 @@
-// Adopted from QA round 3 (F3-R3-03, F3-R3-04).
+// The welcome action's contract, from QA rounds 3 to 6 (F3-R3-03, F3-R3-04,
+// F3-R4-03, F3-R5-02, F3-R6-01). The welcome is one transaction now
+// (complete_onboarding): races, lost replies and a weigh-in that fails are
+// the database's to settle, and supabase/tests/complete_onboarding.test.sql
+// checks them on a real Postgres. Here: the action validates before any
+// call, sends that one call with only what was given, and maps its answer.
 import { beforeEach, expect, it, vi } from "vitest";
-import { actor, query, unavailable } from "@/lib/audit/db-double";
+import { actor, unavailable } from "@/lib/audit/db-double";
 
 const mocks = vi.hoisted(() => ({ auth: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getAuthedContext: mocks.auth }));
@@ -8,72 +13,63 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { completeOnboarding } from "@/lib/actions/profile";
 
-function profileFixture(writeError: unknown = null) {
-  const row: Record<string, unknown> = { user_id: actor };
-  const profile = query({ error: null });
-  const weight = query({ error: null, data: [] });
-  profile.upsert.mockImplementation((patch: Record<string, unknown>) => {
-    const error = writeError ?? (patch.birth_date === "1995-02-29" ? { code: "22008", message: "Invalid calendar date" } : null);
-    if (!error) Object.assign(row, patch);
-    return query({ error });
-  });
-  // The welcome's write is conditional (only while onboarded_at is null);
-  // the insert for a missing row ignores one that's there.
-  profile.update.mockImplementation((patch: Record<string, unknown>) => {
-    const ok = !writeError && row.onboarded_at == null;
-    if (ok) Object.assign(row, patch);
-    return query({ data: ok ? [{ user_id: actor }] : [], error: writeError });
-  });
-  profile.upsert.mockImplementationOnce((patch: Record<string, unknown>, opts?: { ignoreDuplicates?: boolean }) => {
-    if (opts?.ignoreDuplicates) return query({ error: writeError });
-    Object.assign(row, patch);
-    return query({ error: writeError });
-  });
-  // The action reads whether the welcome's already done before it writes.
-  profile.maybeSingle.mockImplementation(async () => ({ data: { onboarded_at: row.onboarded_at ?? null }, error: null }));
-  const from = vi.fn((table: string) => (table === "profile" ? profile : weight));
-  mocks.auth.mockResolvedValue({ user: { id: actor }, supabase: { from } });
-  return { row, profile, weight, from };
+function db(answer: { data?: boolean | null; error: unknown } = { data: true, error: null }) {
+  const rpc = vi.fn(async () => answer);
+  const from = vi.fn();
+  mocks.auth.mockResolvedValue({ user: { id: actor }, supabase: { rpc, from } });
+  return { rpc, from };
 }
 
 beforeEach(() => vi.resetAllMocks());
 
-it("normalizes valid optional details and ignores the removed username and caller-supplied owner", async () => {
-  const { row, weight } = profileFixture();
+it("sends the details and the first weigh-in as one transaction, and no table writes", async () => {
+  const { rpc, from } = db();
   const payload = { displayName: "  QA lifter  ", sex: "female" as const, birthDate: "1996-02-29", heightCm: 170, bodyweightKg: 72, localDate: "2026-12-16", username: "retired-field", user_id: "fixture-other" };
   expect(await completeOnboarding(payload)).toEqual({ ok: true });
-  expect(row).toMatchObject({ user_id: actor, display_name: "QA lifter", sex: "female", birth_date: "1996-02-29", birth_year: 1996, height_cm: 170 });
-  expect(row).not.toHaveProperty("username");
-  expect(weight.insert).toHaveBeenCalledWith({ user_id: actor, date: "2026-12-16", weight_kg: 72 });
-});
-
-it.each([{ displayName: "  " }, { heightCm: 261 }, { bodyweightKg: 19.99 }, { bodyweightKg: Number.NaN }, { localDate: "later" }])("refuses invalid input %o before writes", async (payload) => {
-  const { from } = profileFixture();
-  expect(await completeOnboarding(payload)).toEqual({ ok: false, error: "invalid" });
+  expect(rpc).toHaveBeenCalledTimes(1);
+  expect(rpc).toHaveBeenCalledWith("complete_onboarding", {
+    p_display_name: "QA lifter",
+    p_sex: "female",
+    p_birth_date: "1996-02-29",
+    p_height_cm: 170,
+    p_weight_kg: 72,
+    p_weigh_date: "2026-12-16",
+  });
   expect(from).not.toHaveBeenCalled();
 });
 
-it("F3-R3-04 rejects an impossible birthday before saving the first weigh-in", async () => {
-  const { weight, row } = profileFixture();
-  const result = await completeOnboarding({ birthDate: "1995-02-29", bodyweightKg: 72, localDate: "2026-12-16" });
-  expect(row).not.toHaveProperty("onboarded_at");
-  expect.soft(weight.insert).not.toHaveBeenCalled();
-  expect(result).toEqual({ ok: false, error: "invalid" });
+it("F3-R3-03 a Skip sends no details, so it can never clear one", async () => {
+  const { rpc } = db();
+  await completeOnboarding({ displayName: null, sex: null, birthDate: null, heightCm: null, bodyweightKg: null, localDate: "2026-12-16" });
+  expect(rpc).toHaveBeenCalledWith("complete_onboarding", {});
 });
 
-it("does not write when authentication fails and reports a refused profile write", async () => {
-  const { from } = profileFixture(unavailable);
+it("F3-R4-03 a welcome already done (another form, or a lost reply) is still a success", async () => {
+  db({ data: false, error: null });
+  expect(await completeOnboarding({ displayName: "Stale form" })).toEqual({ ok: true });
+});
+
+it.each([{ displayName: "  " }, { heightCm: 261 }, { bodyweightKg: 19.99 }, { bodyweightKg: Number.NaN }, { localDate: "later" }])("refuses invalid input %o before any call", async (payload) => {
+  const { rpc, from } = db();
+  expect(await completeOnboarding(payload)).toEqual({ ok: false, error: "invalid" });
+  expect(rpc).not.toHaveBeenCalled();
+  expect(from).not.toHaveBeenCalled();
+});
+
+it("F3-R3-04 refuses an impossible birthday before saving anything", async () => {
+  const { rpc } = db();
+  expect(await completeOnboarding({ birthDate: "1995-02-29", bodyweightKg: 72, localDate: "2026-12-16" })).toEqual({ ok: false, error: "invalid" });
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it("F3-R6-01 a transaction that fails (the weigh-in with it) keeps the lifter on the welcome", async () => {
+  db({ data: null, error: unavailable });
+  expect(await completeOnboarding({ bodyweightKg: 91.2, localDate: "2026-12-16" })).toEqual({ ok: false, error: "save" });
+});
+
+it("does not call anything when authentication fails", async () => {
+  const { rpc } = db();
   mocks.auth.mockRejectedValueOnce(new Error("Not authenticated"));
   await expect(completeOnboarding({})).rejects.toThrow("Not authenticated");
-  expect(from).not.toHaveBeenCalled();
-  expect(await completeOnboarding({})).toEqual({ ok: false, error: "save" });
-});
-
-it("F3-R3-03 preserves saved profile details when a second already-open welcome flow submits Skip", async () => {
-  const { row } = profileFixture();
-  expect(await completeOnboarding({ displayName: "My name", sex: "female", birthDate: "1996-02-29", heightCm: 170 })).toEqual({ ok: true });
-  expect(row.onboarded_at).toEqual(expect.any(String));
-  expect(row).toMatchObject({ display_name: "My name", sex: "female", birth_date: "1996-02-29", height_cm: 170 });
-  await completeOnboarding({ displayName: null, sex: null, birthDate: null, heightCm: null, bodyweightKg: null, localDate: "2026-12-16" });
-  expect(row).toMatchObject({ display_name: "My name", sex: "female", birth_date: "1996-02-29", height_cm: 170 });
+  expect(rpc).not.toHaveBeenCalled();
 });

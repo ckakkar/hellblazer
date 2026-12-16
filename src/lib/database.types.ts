@@ -898,6 +898,17 @@ export type Database = {
           username: string
         }[]
       }
+      complete_onboarding: {
+        Args: {
+          p_birth_date?: string
+          p_display_name?: string
+          p_height_cm?: number
+          p_sex?: string
+          p_weigh_date?: string
+          p_weight_kg?: number
+        }
+        Returns: boolean
+      }
       level_sets: {
         Args: {
           p_body_names: string[]

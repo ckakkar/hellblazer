@@ -159,31 +159,22 @@ describe("partial writes and failed reads", () => {
     expect(rpc).toHaveBeenCalled();
   });
 
-  // Rewritten against the fix: the weight is checked for (a retry adds no
-  // second one) and saved before the welcome is marked done.
+  // Rewritten against the fix, twice: the welcome and its weigh-in are now
+  // one transaction (complete_onboarding), so a weight that fails takes the
+  // welcome with it, and a retry adds no second weight (the function checks
+  // for one; supabase/tests/complete_onboarding.test.sql).
   it("F3-A1-06 does not report successful onboarding after an opted-in weight fails to save", async () => {
-    // The welcome claims itself first (F3-R5-02); a weight that then fails
-    // gives the claim back, so the lifter isn't let in without it.
-    const profile = query({ error: null });
-    profile.update.mockImplementation(() => query({ data: [{ user_id: actor }], error: null }));
-    const weights = [query({ data: [], error: null }), query({ data: null, error: unavailable })];
-    const from = vi.fn((table: string) => (table === "profile" ? profile : weights.shift()!));
-    mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { from } });
+    const rpc = vi.fn(async () => ({ data: null, error: unavailable }));
+    mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { rpc, from: vi.fn() } });
     const result = await completeOnboarding({ bodyweightKg: 78, localDate: "2026-11-30" });
     expect(result).toEqual({ ok: false, error: "save" });
-    expect(profile.update).toHaveBeenLastCalledWith({ onboarded_at: null });
+    expect(rpc).toHaveBeenCalledWith("complete_onboarding", { p_weight_kg: 78, p_weigh_date: "2026-11-30" });
   });
 
-  it("finishes the welcome on a retry without a second weight", async () => {
-    const profile = query({ error: null });
-    profile.update.mockImplementation(() => query({ data: [{ user_id: actor }], error: null }));
-    const found = query({ data: [{ id: "weight" }], error: null });
-    const from = vi.fn((table: string) => (table === "profile" ? profile : found));
-    mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { from } });
+  it("finishes the welcome on a retry", async () => {
+    const rpc = vi.fn(async () => ({ data: false, error: null }));
+    mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { rpc, from: vi.fn() } });
     await expect(completeOnboarding({ bodyweightKg: 78, localDate: "2026-11-30" })).resolves.toEqual({ ok: true });
-    expect(found.insert).not.toHaveBeenCalled();
-    // The welcome is stamped by a conditional write (see F3-R4-03).
-    expect(profile.update).toHaveBeenCalledWith(expect.objectContaining({ onboarded_at: expect.any(String) }));
   });
 
   it("F3-A1-07 does not overwrite omitted demographic fields during a display-name edit", async () => {
