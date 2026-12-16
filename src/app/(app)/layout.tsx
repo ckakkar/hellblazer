@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireSessionUser } from "@/lib/auth";
 import { AppNav } from "@/components/nav/app-nav";
 import { PageTransition } from "@/components/nav/page-transition";
+import { Uplink } from "@/components/nav/uplink";
 import { RealtimeSync } from "@/components/realtime-sync";
 import { OfflineOutbox } from "@/components/offline-outbox";
 import { ResumeBanner } from "@/components/resume-banner";
@@ -60,14 +61,16 @@ export default async function AppLayout({
     <IPadAppProvider value={ipad}>
     <LiveWorkoutProvider value={live} read={activeSession}>
     <div className="relative isolate min-h-dvh">
-      {/* Arena light: the accent, faint, from above. Static, and it scrolls
-          away with the page; the home and profile heroes cover it. */}
-      <div aria-hidden className="hb-arena-light pointer-events-none absolute inset-x-0 top-0 -z-10 h-[26rem]" />
+      {/* The visor: the instrument grid, faint, fading down from the top,
+          under a glow in the signal. Static, and it scrolls away with the
+          page. */}
+      <div aria-hidden className="hb-visor pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem]" />
       <NativeBridge />
       <DeviceSync userId={user.id} unit={unit} accent={accentSwatch(accent)} />
       <PullToRefresh />
       <RealtimeSync userId={user.id} />
       <OfflineOutbox userId={user.id} />
+      <Uplink />
       <AppNav
         userEmail={user.email}
         identity={{

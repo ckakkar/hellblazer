@@ -773,14 +773,114 @@ button,
   }
 }
 
-/* The arena light behind the top of every app screen. */
-.hb-arena-light {
-  background: radial-gradient(75% 65% at 50% 0%, rgb(var(--accent-rgb) / 0.1), transparent 72%);
+/* The visor behind the top of every app screen: the instrument grid in the
+   signal, fading out down the page, under a faint glow from above. */
+.hb-visor {
+  background:
+    radial-gradient(70% 55% at 50% 0%, rgb(var(--signal-rgb) / 0.075), transparent 75%),
+    linear-gradient(rgb(var(--signal-rgb) / 0.05) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgb(var(--signal-rgb) / 0.05) 1px, transparent 1px) 0 0 / 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+/* ── The uplink ───────────────────────────────────────────────────────────
+   A tap still waiting on the server (Uplink): under the phone's top bar,
+   across the top of the page from md. It holds back 90ms before showing,
+   so a page that's ready by then never flashes it, and goes at once. */
+.hb-uplink {
+  top: calc(env(safe-area-inset-top) + 2.75rem);
+  inset-inline: 0;
+  opacity: 0;
+  transition: opacity 120ms linear;
+}
+@media (min-width: 48rem) {
+  .hb-uplink {
+    top: env(safe-area-inset-top);
+    left: 15rem;
+  }
+}
+.hb-uplink[data-on] {
+  opacity: 1;
+  transition-delay: 90ms;
+}
+.hb-uplink-track {
+  position: relative;
+  height: 1px;
+  overflow: hidden;
+  background: rgb(var(--signal-rgb) / 0.18);
+}
+.hb-uplink-track i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 38%;
+  background: linear-gradient(to right, transparent, rgb(var(--signal-rgb)), transparent);
+  box-shadow: 0 0 8px rgb(var(--signal-rgb) / 0.8);
+  transform: translateX(-100%);
+}
+.hb-uplink[data-on] .hb-uplink-track i {
+  animation: hb-uplink 950ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes hb-uplink {
+  to {
+    transform: translateX(270%);
+  }
+}
+.hb-uplink-label {
+  margin: 6px 1rem 0 auto;
+  width: max-content;
+  padding: 1px 6px;
+  font-size: 9.5px;
+  line-height: 13px;
+  background: rgb(0 0 0 / 0.8);
+}
+@media (min-width: 48rem) {
+  .hb-uplink-label {
+    margin-right: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-uplink[data-on] .hb-uplink-track i {
+    animation: none;
+    transform: none;
+    width: 100%;
+  }
+}
+
+/* ── Readout headings ─────────────────────────────────────────────────────
+   A page's title sits on a rule: a short bright run in the signal where it
+   starts, a tick scale, then the hairline across (PageHeader). A section's
+   heading is a readout on a line that runs to its action (SectionLabel). */
+.hb-title-rule {
+  height: 5px;
+  background:
+    linear-gradient(rgb(var(--signal-rgb)), rgb(var(--signal-rgb))) 0 100% / 28px 2px no-repeat,
+    repeating-linear-gradient(90deg, rgb(var(--signal-rgb) / 0.55) 0 1px, transparent 1px 6px) 34px 0 / 60px 5px no-repeat,
+    linear-gradient(rgb(var(--signal-rgb) / 0.2), rgb(var(--signal-rgb) / 0.2)) 0 100% / 100% 1px no-repeat;
+}
+/* While a title decodes (HudTitle) its letters keep their space, and
+   screen readers still read them, under the noise. */
+.hb-decode[data-decoding] .hb-decode-text {
+  color: transparent;
+}
+.hb-decode-noise {
+  pointer-events: none;
+}
+.hb-chart-rule {
+  height: 1px;
+  background:
+    linear-gradient(rgb(var(--signal-rgb) / 0.85), rgb(var(--signal-rgb) / 0.85)) 0 0 / 18px 1px no-repeat,
+    rgb(227 240 238 / 0.12);
+}
+.hb-section-rule {
+  height: 1px;
+  background: linear-gradient(to right, rgb(var(--signal-rgb) / 0.28), rgb(var(--signal-rgb) / 0.06));
 }
 
 /* ── Menu ─────────────────────────────────────────────────────────────────
-   The phone's full-page menu. The page behind frosts over under an arena
-   light in the accent; the menu fades in while its items rise one after
+   The phone's full-page menu. The page behind frosts over under a glow in
+   the accent; the menu fades in while its items rise one after
    another (`.hb-hero-rise` with staggered delays), and the ✕ turns in where
    the ••• was. Closing fades the whole thing out. */
 .hb-menu {
@@ -1653,22 +1753,74 @@ button,
 
 /* ── Route transitions ────────────────────────────────────────────────────
    React's <ViewTransition> drives these (see PageTransition). Moving between
-   tabs, the old page leaves and the new one rises in: same app, different
-   room. Going into a detail slides forward, coming back slides back. The
-   chrome is anchored so only content moves.
-   One page at a time: the old one is gone (a quick linear fade) before the
-   new one starts to show. Overlapped, the two pages showed through each
-   other for a moment, a double exposure of two unrelated screens. */
+   pages, the display redraws: the old page cuts out (a quick fade as it
+   drops a few pixels, signal lost), then a line sweeps down from where the
+   page starts and the new page is drawn in behind it, the clip keeping pace
+   with the line (`--scan-top`, `--scan-dist`: set by scan() before the
+   capture; 460ms after a 100ms hold, SCAN_MS and SCAN_DELAY_MS in
+   route-signal.ts). Going into a detail slides forward, coming back slides
+   back. The chrome is anchored so only content moves.
+   One page at a time: the old one is gone before the new one starts to
+   show. Overlapped, the two pages showed through each other for a moment,
+   a double exposure of two unrelated screens. */
 ::view-transition {
   pointer-events: none;
 }
 ::view-transition-old(.hb-page) {
-  animation: 90ms linear both hb-fade-out;
+  animation: 100ms var(--ease-out) both hb-signal-lost;
 }
 ::view-transition-new(.hb-page) {
-  /* Starts as the old page's fade ends (90ms), not before: at 80ms both
-     showed for a moment. */
-  animation: 220ms var(--ease-out) 90ms both hb-rise-in;
+  animation: 460ms cubic-bezier(0.22, 0.61, 0.24, 1) 100ms both hb-scan-reveal;
+}
+@keyframes hb-signal-lost {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scaleY(0.985);
+  }
+}
+/* The page's snapshot starts at its own top, which is where the line starts
+   (--scan-top), so the clip and the line move as one: the shown part grows
+   by the same pixels as the line travels, however tall the page (a page
+   shorter than the screen ends with a negative inset, which clips nothing). */
+@keyframes hb-scan-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 calc(100% - var(--scan-dist, 100vh)) 0);
+  }
+}
+/* The line: a hairline in the signal with its glow, and a faint band it
+   leaves behind it, like a scanner's light. Transform and opacity only. */
+.hb-scan {
+  top: var(--scan-top, 0px);
+  height: var(--scan-dist, 100vh);
+}
+.hb-scan-line {
+  position: absolute;
+  inset-inline: 0;
+  top: -72px;
+  height: 73px;
+  background:
+    linear-gradient(to bottom, transparent, rgb(var(--signal-rgb) / 0.09) 92%, transparent 92%),
+    linear-gradient(to right, transparent, rgb(var(--signal-rgb) / 0.95) 12%, rgb(var(--signal-rgb) / 0.95) 88%, transparent) bottom / 100% 1px no-repeat;
+  filter: drop-shadow(0 0 6px rgb(var(--signal-rgb) / 0.7));
+  will-change: transform;
+}
+::view-transition-group(hb-scan) {
+  animation: none;
+  z-index: 99;
+}
+::view-transition-old(hb-scan) {
+  display: none;
+}
+::view-transition-new(hb-scan) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-scan {
+    display: none;
+  }
 }
 ::view-transition-old(.nav-forward) {
   --hb-slide: -48px;
@@ -1837,12 +1989,6 @@ html[data-theming]::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .hb-fade-in {
     animation: none;
-  }
-}
-@keyframes hb-rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
   }
 }
 @keyframes hb-slide-in {

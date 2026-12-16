@@ -13,27 +13,12 @@ import { discardSession } from "@/lib/actions/sessions";
 import { NAV_SECTIONS, BOTTOM_NAV, IPAD_BOTTOM_NAV, type NavItem } from "./nav-items";
 import { MenuOverlay, type NavIdentity } from "./menu-overlay";
 import { useWarmTabs } from "./warm-tabs";
+import { titleFor } from "./nav-titles";
+import { LinkProbe } from "./uplink";
+import { useWaitingHref } from "./route-signal";
 import { useLiveSession, useLiveWorkout, type LiveWorkout } from "@/lib/live-workout";
 import { useAction } from "@/lib/use-action";
 import { useIPadApp } from "@/components/ipad-app";
-
-/** The compact title the mobile top bar shows once the large one scrolls off. */
-const TITLES: [prefix: string, title: string][] = [
-  ["/dashboard", "Home"],
-  ["/log/", "Workout"],
-  ["/log", "Log"],
-  ["/programs/", "Program"],
-  ["/programs", "Programs"],
-  ["/progress", "Progress"],
-  ["/history/", "Session"],
-  ["/history", "History"],
-  ["/templates", "Templates"],
-  ["/exercises", "Exercises"],
-  ["/settings", "Profile"],
-];
-function titleFor(pathname: string) {
-  return TITLES.find(([p]) => pathname === p || pathname.startsWith(p))?.[1] ?? "";
-}
 
 /** Pushed pages get an iOS back button in the top bar, to their parent. */
 function backFor(pathname: string): { href: string; label: string } | null {
@@ -88,6 +73,7 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
       {active && <ActiveHighlight />}
       <item.icon className="relative size-[18px] shrink-0" />
       <span className="relative min-w-0 flex-1 truncate">{item.label}</span>
+      <LinkProbe href={item.href} />
     </Link>
   );
 }
@@ -111,6 +97,7 @@ function SidebarWorkout() {
       >
         <Plus className="size-[18px]" strokeWidth={2.5} />
         Start workout
+        <LinkProbe href="/log" />
       </Link>
     );
   }
@@ -157,6 +144,7 @@ function SidebarLiveCard({ live, here }: { live: LiveWorkout; here: boolean }) {
         >
           <Play className="size-4" />
           Resume
+          <LinkProbe href={`/log/${live.id}`} />
         </Link>
       )}
     </div>
@@ -195,6 +183,7 @@ function SidebarWatchLive({ live, here }: { live: LiveWorkout; here: boolean }) 
         >
           <Radio className="size-4" />
           Watch live
+          <LinkProbe href={`/log/${live.id}`} />
         </Link>
       )}
     </div>
@@ -220,6 +209,7 @@ function SidebarYou({ identity, active }: { identity: NavIdentity; active: boole
         <span className="block truncate text-[14px] font-medium text-text">{identity.name}</span>
         <span className="block truncate text-[12px] text-muted">Profile and settings</span>
       </span>
+      <LinkProbe href="/settings" />
     </Link>
   );
 }
@@ -235,6 +225,8 @@ export function AppNav({
   const pathname = usePathname();
   const ipad = useIPadApp();
   const tabs = ipad ? IPAD_BOTTOM_NAV : BOTTOM_NAV;
+  // A tab whose page is still on its way lights in the signal at once.
+  const waiting = useWaitingHref();
   // While a workout is under way, every "start one" control resumes it.
   const live = useLiveWorkout();
   // Mid-workout the Log tab is the logger itself: nothing to warm there.
@@ -251,6 +243,7 @@ export function AppNav({
         aria-label="Sidebar"
         className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-text/[0.06] bg-bg px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)] md:flex"
         style={{ viewTransitionName: "hb-sidebar" }}
+        data-vt-chrome=""
       >
         <Link href="/dashboard" className="flex items-center gap-2 self-start px-3">
           <FattyMark className="size-[18px] text-accent" />
@@ -282,6 +275,7 @@ export function AppNav({
       <nav
         className="cy-frame cy-dock fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid h-16 max-w-[27.5rem] grid-cols-5 px-1 min-[400px]:inset-x-4 md:hidden"
         style={{ viewTransitionName: "hb-tabbar" }}
+        data-vt-chrome=""
       >
         {tabs.map((item) => {
           const active = isActive(item.href);
@@ -303,6 +297,7 @@ export function AppNav({
                     <Plus className="size-5" strokeWidth={2.5} />
                   )}
                 </span>
+                <LinkProbe href={target.href} />
               </Link>
             );
           }
@@ -315,7 +310,7 @@ export function AppNav({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex flex-col items-center justify-center gap-1 pb-1 transition-colors",
-                active ? "text-accent-ink" : "text-muted active:text-text",
+                active ? "text-accent-ink" : waiting === item.href ? "text-signal" : "text-muted active:text-text",
               )}
             >
               {/* The active tab's underline, in the accent's light. It
@@ -330,6 +325,7 @@ export function AppNav({
               )}
               <item.icon className="relative size-[20px]" strokeWidth={active ? 2 : 1.6} />
               <span className="cy-label relative text-[9px] leading-3 tracking-[0.04em] min-[400px]:text-[9.5px] min-[400px]:tracking-[0.1em]">{item.label}</span>
+              <LinkProbe href={item.href} />
             </Link>
           );
         })}
@@ -353,6 +349,7 @@ function MobileTopBar({ identity, email }: { identity: NavIdentity; email?: stri
       <header
         className="hb-topbar fixed inset-x-0 top-0 z-30 pt-[env(safe-area-inset-top)] md:hidden"
         style={{ viewTransitionName: "hb-topbar" }}
+        data-vt-chrome=""
       >
         <div className="relative flex h-11 items-center justify-between px-2 min-[400px]:px-3">
           {back ? (

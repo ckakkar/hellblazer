@@ -1,5 +1,6 @@
 import { ViewTransition, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { LoaderScanOut } from "@/components/nav/loader-scan-out";
 
 /**
  * The route loader: a competition bar being loaded, the way it's done on a
@@ -153,6 +154,7 @@ export function PlateLoader({
           <span className="hb-bar-say hb-bar-say-2 absolute inset-0">Collars on</span>
         </p>
 
+        <LoaderScanOut />
         <span className="sr-only" role="status">
           {label ? `Loading ${label}` : "Loading"}
         </span>
