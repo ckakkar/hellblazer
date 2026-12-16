@@ -1908,7 +1908,13 @@ export function SessionLogger({
       const lost = new Set(failedRef.current);
       if (lost.size > 0) {
         const kept = confirmed.current;
-        const undeleted = [...pendingDeletes.current].filter(([id]) => lost.has(id) && kept?.has(id));
+        // A delete that failed for a set no longer on the page (a row
+        // removed): the server still has it. One still on the page (its reps
+        // cleared) is already swapped for its accepted copy above.
+        const onPage = new Set(ref.current.flatMap((e) => e.sets.map((st) => st.id)));
+        const undeleted = [...pendingDeletes.current].filter(
+          ([id]) => lost.has(id) && kept?.has(id) && !onPage.has(id),
+        );
         setFinishedAs({
           lost,
           exercises: ref.current.map((e) => ({

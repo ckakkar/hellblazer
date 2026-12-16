@@ -162,17 +162,21 @@ describe("partial writes and failed reads", () => {
   // Rewritten against the fix: the weight is checked for (a retry adds no
   // second one) and saved before the welcome is marked done.
   it("F3-A1-06 does not report successful onboarding after an opted-in weight fails to save", async () => {
+    // The welcome claims itself first (F3-R5-02); a weight that then fails
+    // gives the claim back, so the lifter isn't let in without it.
     const profile = query({ error: null });
+    profile.update.mockImplementation(() => query({ data: [{ user_id: actor }], error: null }));
     const weights = [query({ data: [], error: null }), query({ data: null, error: unavailable })];
     const from = vi.fn((table: string) => (table === "profile" ? profile : weights.shift()!));
     mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { from } });
     const result = await completeOnboarding({ bodyweightKg: 78, localDate: "2026-11-30" });
     expect(result).toEqual({ ok: false, error: "save" });
-    expect(profile.upsert).not.toHaveBeenCalled();
+    expect(profile.update).toHaveBeenLastCalledWith({ onboarded_at: null });
   });
 
   it("finishes the welcome on a retry without a second weight", async () => {
     const profile = query({ error: null });
+    profile.update.mockImplementation(() => query({ data: [{ user_id: actor }], error: null }));
     const found = query({ data: [{ id: "weight" }], error: null });
     const from = vi.fn((table: string) => (table === "profile" ? profile : found));
     mocks.context.mockResolvedValue({ user: { id: actor }, supabase: { from } });

@@ -105,54 +105,73 @@ export async function completeOnboarding(input: {
     return { ok: true };
   }
 
-  // The first bodyweight goes in before the welcome is marked done, so a
-  // failed save keeps the lifter here to try again, never lets them in
-  // without the weight their levels are worked out from. A retry after the
-  // weight went in (and the profile didn't) finds it and adds no second one.
-  if (v.bodyweightKg != null && v.localDate) {
-    const { data: already, error: readError } = await supabase
-      .from("bodyweight_log")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("date", v.localDate)
-      .eq("weight_kg", v.bodyweightKg)
-      .limit(1);
-    if (readError) return { ok: false, error: "save" };
-    if (!already?.length) {
-      const { error: weightError } = await supabase.from("bodyweight_log").insert({
-        user_id: user.id,
-        date: v.localDate,
-        weight_kg: v.bodyweightKg,
-      });
-      if (weightError) return { ok: false, error: "save" };
-    }
-  }
-
-  // What was left out stays as it is: a welcome fills details in, it
-  // never clears one. The write itself only lands on a welcome not yet
-  // done (onboarded_at is null), so of two forms saving at once the first
-  // wins and the second changes nothing: Postgres re-checks the condition
-  // on the row the first one committed.
+  // The welcome claims itself first, with a conditional write (only while
+  // onboarded_at is null), so of two forms saving at once the first wins and
+  // the second writes nothing at all, its weigh-in included: Postgres
+  // re-checks the condition on the row the first one committed. What was
+  // left out stays as it is: a welcome fills details in, it never clears one.
+  const stamp = new Date().toISOString();
   const details = {
     ...(v.displayName != null ? { display_name: v.displayName } : {}),
     ...(v.sex != null ? { sex: v.sex } : {}),
     ...(v.birthDate != null ? birthColumns(v.birthDate) : {}),
     ...(v.heightCm != null ? { height_cm: v.heightCm } : {}),
-    onboarded_at: new Date().toISOString(),
+    onboarded_at: stamp,
   };
-  const { data: updated, error } = await supabase
+  const { data: claimed, error } = await supabase
     .from("profile")
     .update(details)
     .eq("user_id", user.id)
     .is("onboarded_at", null)
     .select("user_id");
   if (error) return { ok: false, error: "save" };
-  if (!updated?.length) {
-    // No row yet (made here), or one already done (left alone).
-    const { error: insertError } = await supabase
+  let won = (claimed?.length ?? 0) > 0;
+  if (!won) {
+    // No row yet (made here), or one another form already finished (left
+    // alone: nothing inserted, so nothing comes back).
+    const { data: inserted, error: insertError } = await supabase
       .from("profile")
-      .upsert({ user_id: user.id, ...details }, { onConflict: "user_id", ignoreDuplicates: true });
+      .upsert({ user_id: user.id, ...details }, { onConflict: "user_id", ignoreDuplicates: true })
+      .select("user_id");
     if (insertError) return { ok: false, error: "save" };
+    won = (inserted?.length ?? 0) > 0;
+  }
+  if (!won) {
+    revalidatePath("/", "layout");
+    return { ok: true };
+  }
+
+  // Then the first bodyweight. If it doesn't go in, the claim is given back
+  // (only this one: matched on its own stamp), so the lifter stays on the
+  // welcome to try again rather than getting in without the weight their
+  // levels are worked out from. A retry finds a weight that did go in and
+  // adds no second one.
+  if (v.bodyweightKg != null && v.localDate) {
+    const weighIn = async (): Promise<boolean> => {
+      const { data: already, error: readError } = await supabase
+        .from("bodyweight_log")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("date", v.localDate!)
+        .eq("weight_kg", v.bodyweightKg!)
+        .limit(1);
+      if (readError) return false;
+      if (already?.length) return true;
+      const { error: weightError } = await supabase.from("bodyweight_log").insert({
+        user_id: user.id,
+        date: v.localDate!,
+        weight_kg: v.bodyweightKg!,
+      });
+      return !weightError;
+    };
+    if (!(await weighIn())) {
+      await supabase
+        .from("profile")
+        .update({ onboarded_at: null })
+        .eq("user_id", user.id)
+        .eq("onboarded_at", stamp);
+      return { ok: false, error: "save" };
+    }
   }
 
   revalidatePath("/", "layout");
