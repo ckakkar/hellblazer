@@ -26,10 +26,11 @@ const BACKSTOP_MS = 30_000;
 
 /**
  * The iPad's view of a workout under way on the iPhone or the watch. Nothing
- * here logs or changes anything: it's the arena screen. Sets land as they're
+ * here logs or changes anything: it's the live board. Sets land as they're
  * logged (the set table streams over Supabase Realtime), a broken record
- * rings the screen as it does on the phone, and the final bell plays when
- * the workout's finished, then hands over to the session's page. The screen
+ * glitches the New best banner in as it does on the phone, and the finish
+ * screen plays when the workout's finished, then hands over to the
+ * session's page. The screen
  * stays on while it's live (Keep screen on, in Profile).
  */
 export function LiveView({
