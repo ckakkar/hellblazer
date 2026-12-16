@@ -656,35 +656,25 @@ public class HellBlazerNativePlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
-    /// Light, dark, or the device's: the page's Appearance setting, applied
-    /// to the window so the status bar, keyboard and the web view's own
-    /// `prefers-color-scheme` agree with it, and kept for the next launch.
+    /// Fatty is dark only (3.0 on). Pages from 2.6 to 2.9 still send the old
+    /// Appearance setting here; whatever they send, the window stays dark.
     @objc func setAppearance(_ call: CAPPluginCall) {
-        let style = Appearance.style(for: call.getString("appearance"))
-        Appearance.stored = style
+        Appearance.forgetStoredChoice()
         DispatchQueue.main.async {
-            self.bridge?.viewController?.view.window?.overrideUserInterfaceStyle = style
+            self.bridge?.viewController?.view.window?.overrideUserInterfaceStyle = Appearance.style
         }
         call.resolve()
     }
 }
 
-/// The lifter's light/dark choice, remembered on the device so the app opens
-/// in it before the page has said anything.
+/// The app's one appearance. Builds 2.6 to 2.9 kept a light/dark choice on
+/// the device; it's dropped the first time 3.0 hears from the page.
 enum Appearance {
+    static let style: UIUserInterfaceStyle = .dark
     private static let key = "hb.appearance"
 
-    static func style(for name: String?) -> UIUserInterfaceStyle {
-        switch name {
-        case "light": return .light
-        case "dark": return .dark
-        default: return .unspecified
-        }
-    }
-
-    static var stored: UIUserInterfaceStyle {
-        get { UIUserInterfaceStyle(rawValue: UserDefaults.standard.integer(forKey: key)) ?? .unspecified }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+    static func forgetStoredChoice() {
+        UserDefaults.standard.removeObject(forKey: key)
     }
 }
 
