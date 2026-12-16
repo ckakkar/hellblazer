@@ -94,7 +94,7 @@ export function MenuOverlay({
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="hb-menu-close flex size-11 items-center justify-center rounded-[3px] bg-text/[0.08] text-text"
+            className="hb-menu-close cy-cut flex size-11 items-center justify-center bg-text/[0.08] text-text [--cut:7px] active:bg-text/[0.14]"
           >
             <X className="size-5" />
           </button>
@@ -105,10 +105,10 @@ export function MenuOverlay({
           <Link
             href="/settings"
             onClick={onClose}
-            className="hb-hero-rise flex items-center gap-3.5 rounded-3xl bg-text/[0.07] p-3 pr-4 transition-colors active:bg-text/[0.1]"
+            className="hb-hero-rise cy-frame flex items-center gap-3.5 p-3 pr-4 [--cut:12px] active:[--frame-fill:var(--color-surface-2)]"
             style={rise(0)}
           >
-            <span className="font-display flex size-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-[1.375rem] text-muted">
+            <span className="font-display cy-cut flex size-14 shrink-0 items-center justify-center bg-surface-2 text-[1.375rem] text-signal [--cut:8px]">
               {identity.name.charAt(0).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">
@@ -134,13 +134,13 @@ export function MenuOverlay({
                   >
                     <span
                       className={cn(
-                        "font-display text-[2.125rem] leading-[1.05] transition-colors",
+                        "text-[2.125rem] font-bold uppercase leading-[1.08] tracking-[0.01em] transition-colors",
                         active ? "text-text" : "text-text/55 group-active:text-text",
                       )}
                     >
                       {item.label}
                     </span>
-                    {active && <span className="size-2 rounded-[3px] bg-accent" aria-hidden />}
+                    {active && <span className="h-0.5 w-6 bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb)/0.9)]" aria-hidden />}
                   </Link>
                 </li>
               );
@@ -163,13 +163,15 @@ export function MenuOverlay({
                   onClick={onClose}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "hb-hero-rise flex h-[7.5rem] flex-col justify-between rounded-3xl p-3.5 transition-colors",
-                    active ? "bg-text/[0.12]" : "bg-text/[0.07] active:bg-text/[0.1]",
+                    "hb-hero-rise cy-frame flex h-[7.5rem] flex-col justify-between p-3.5 [--cut:12px]",
+                    active
+                      ? "[--frame-fill:var(--color-surface-2)] [--frame:rgb(var(--signal-rgb)/0.5)]"
+                      : "active:[--frame-fill:var(--color-surface-2)]",
                   )}
                   style={rise(5 + i)}
                 >
-                  <span className="flex size-10 items-center justify-center rounded-[3px] bg-text/[0.08]">
-                    <item.icon className="size-5 text-text" />
+                  <span className="flex size-10 items-center justify-center rounded-[2px] bg-signal/[0.08]">
+                    <item.icon className="size-5 text-signal" />
                   </span>
                   <span>
                     <span className="block text-[15px] font-semibold tracking-[-0.01em] text-text">{item.label}</span>
@@ -184,7 +186,7 @@ export function MenuOverlay({
             <Link
               href={live ? `/log/${live}` : "/log"}
               onClick={onClose}
-              className="hb-hero-rise hb-glow mt-1 flex h-14 items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-semibold text-black"
+              className="hb-hero-rise cy-cut mt-1 flex h-14 items-center justify-center gap-2 bg-accent text-[15px] font-semibold uppercase tracking-[0.06em] text-on-accent [--cut:12px] active:opacity-85"
               style={rise(8)}
             >
               {ipad ? (

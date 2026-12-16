@@ -589,11 +589,6 @@ button,
     display: none;
   }
 }
-/* The one glowing control: the button that starts a workout. The glow is
-   the accent's own light, low and wide, not a neon edge. */
-.hb-glow {
-  box-shadow: 0 10px 30px -10px rgb(var(--accent-rgb) / 0.75);
-}
 
 /* Arrival: the copy rises, a level's track fills one rung at a time. Once
    per visit; nothing loops. */

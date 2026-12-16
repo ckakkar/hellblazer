@@ -152,7 +152,7 @@ export function ProgramProgressCard({
             href={`/log/${live.id}`}
             prefetch
             transitionTypes={["nav-forward"]}
-            className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hb-glow mt-5 w-full")}
+            className={cn(buttonVariants({ variant: "accent", size: "lg" }), "mt-5 w-full")}
           >
             {ipad ? <Radio className="size-4" /> : <Play className="size-4" />}
             {ipad ? "Watch live" : "Resume"}
@@ -187,7 +187,7 @@ export function ProgramProgressCard({
               label="Start workout"
               variant="accent"
               size="lg"
-              className="hb-glow flex-1"
+              className="flex-1"
             />
             <SkipWorkoutButton programDayId={nextDay.id} size="lg" />
           </div>

@@ -107,7 +107,7 @@ function SidebarWorkout() {
       <Link
         href="/log"
         aria-current={pathname === "/log" ? "page" : undefined}
-        className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hb-glow w-full")}
+        className={cn(buttonVariants({ variant: "accent", size: "lg" }), "w-full")}
       >
         <Plus className="size-[18px]" strokeWidth={2.5} />
         Start workout
@@ -153,7 +153,7 @@ function SidebarLiveCard({ live, here }: { live: LiveWorkout; here: boolean }) {
           href={`/log/${live.id}`}
           prefetch
           transitionTypes={["nav-forward"]}
-          className={cn(buttonVariants({ variant: "accent" }), "hb-glow mt-3 w-full")}
+          className={cn(buttonVariants({ variant: "accent" }), "mt-3 w-full")}
         >
           <Play className="size-4" />
           Resume
@@ -191,7 +191,7 @@ function SidebarWatchLive({ live, here }: { live: LiveWorkout; here: boolean }) 
           href={`/log/${live.id}`}
           prefetch
           transitionTypes={["nav-forward"]}
-          className={cn(buttonVariants({ variant: "accent" }), "hb-glow mt-3 w-full")}
+          className={cn(buttonVariants({ variant: "accent" }), "mt-3 w-full")}
         >
           <Radio className="size-4" />
           Watch live
@@ -296,7 +296,7 @@ export function AppNav({
                 aria-label={target.label}
                 className="flex items-center justify-center"
               >
-                <span className="hb-glow cy-cut flex size-11 items-center justify-center bg-accent text-on-accent [--cut:9px]">
+                <span className="cy-cut flex size-11 items-center justify-center bg-accent text-on-accent [--cut:9px]">
                   {live ? (
                     <Play className="size-5 fill-current" strokeWidth={2.5} />
                   ) : (
