@@ -412,8 +412,10 @@ export function RestTimerBar({ timer }: { timer: RestTimerControls }) {
   const paused = timer.pausedRemaining !== null;
   const { finished } = timer;
   const progress = timer.total > 0 ? ((timer.total - remaining) / timer.total) * 100 : 0;
+  // Cut, so no .hb-hit: on a touch screen each control is 44pt itself (the
+  // bar is 48pt tall, so it still fits).
   const pill =
-    "tnum cy-cut flex h-9 min-w-9 shrink-0 items-center justify-center bg-text/[0.07] px-2 text-[13px] text-text [--cut:5px] active:bg-text/[0.12] min-[360px]:px-2.5";
+    "tnum cy-cut flex h-9 min-w-9 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center bg-text/[0.07] px-2 text-[13px] text-text [--cut:5px] active:bg-text/[0.12] min-[360px]:px-2.5";
 
   return (
     <div
