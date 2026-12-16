@@ -24,6 +24,7 @@ export type Database = {
           token: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alerts?: boolean
           created_at?: string
@@ -51,6 +52,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           refresh_token: string
           revoked_at?: string | null
@@ -73,6 +75,7 @@ export type Database = {
           user_id: string
           weight_kg: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string
@@ -93,17 +96,18 @@ export type Database = {
         Row: {
           deleted_at: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           session_date: string
           session_id: string
           title: string | null
           user_id: string
           working_sets: number
         }
+        ComputedFields: never
         Insert: {
           deleted_at?: string
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           session_date: string
           session_id: string
           title?: string | null
@@ -113,7 +117,7 @@ export type Database = {
         Update: {
           deleted_at?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           session_date?: string
           session_id?: string
           title?: string | null
@@ -135,6 +139,7 @@ export type Database = {
           secondary_muscles: Database["public"]["Enums"]["muscle_group"][]
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -168,6 +173,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           exercise_id: string
           note: string
@@ -197,6 +203,7 @@ export type Database = {
           period: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           kind: string
@@ -217,43 +224,26 @@ export type Database = {
           birth_year: number | null
           created_at: string
           display_name: string | null
-          evaluation_run_at: string | null
-          evaluation_started_at: string | null
           height_cm: number | null
           onboarded_at: string | null
-          pending_tier: string | null
-          pending_tier_id: string | null
-          pending_tier_rationale: string | null
           recap_sent_on: string | null
           reminder_hour: number | null
           sex: string | null
-          tier: string | null
-          tier_evaluated_at: string | null
-          tier_rationale: string | null
           user_id: string
-          username: string | null
           weekly_recap: boolean
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           birth_year?: number | null
           created_at?: string
           display_name?: string | null
-          evaluation_run_at?: string | null
-          evaluation_started_at?: string | null
           height_cm?: number | null
           onboarded_at?: string | null
-          pending_tier?: string | null
-          pending_tier_id?: string | null
-          pending_tier_rationale?: string | null
           recap_sent_on?: string | null
           reminder_hour?: number | null
           sex?: string | null
-          tier?: string | null
-          tier_evaluated_at?: string | null
-          tier_rationale?: string | null
           user_id: string
-          username?: string | null
           weekly_recap?: boolean
         }
         Update: {
@@ -261,21 +251,12 @@ export type Database = {
           birth_year?: number | null
           created_at?: string
           display_name?: string | null
-          evaluation_run_at?: string | null
-          evaluation_started_at?: string | null
           height_cm?: number | null
           onboarded_at?: string | null
-          pending_tier?: string | null
-          pending_tier_id?: string | null
-          pending_tier_rationale?: string | null
           recap_sent_on?: string | null
           reminder_hour?: number | null
           sex?: string | null
-          tier?: string | null
-          tier_evaluated_at?: string | null
-          tier_rationale?: string | null
           user_id?: string
-          username?: string | null
           weekly_recap?: boolean
         }
         Relationships: []
@@ -290,11 +271,12 @@ export type Database = {
           name: string
           notes: string | null
           paused_at: string | null
-          pauses: Json
+          pauses: NonNullable<Json>
           restarted_at: string | null
           start_date: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_weeks?: number
@@ -304,7 +286,7 @@ export type Database = {
           name: string
           notes?: string | null
           paused_at?: string | null
-          pauses?: Json
+          pauses?: NonNullable<Json>
           restarted_at?: string | null
           start_date?: string | null
           user_id: string
@@ -318,7 +300,7 @@ export type Database = {
           name?: string
           notes?: string | null
           paused_at?: string | null
-          pauses?: Json
+          pauses?: NonNullable<Json>
           restarted_at?: string | null
           start_date?: string | null
           user_id?: string
@@ -335,6 +317,7 @@ export type Database = {
           user_id: string
           weekday: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           label?: string | null
@@ -379,6 +362,7 @@ export type Database = {
           program_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string
@@ -423,6 +407,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -460,6 +445,7 @@ export type Database = {
           title: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date?: string
@@ -526,6 +512,7 @@ export type Database = {
           target_sets: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ended_at?: string | null
           exercise_id: string
@@ -590,6 +577,7 @@ export type Database = {
           user_id: string
           weight_kg: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -639,6 +627,7 @@ export type Database = {
           template_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           exercise_id: string
           id?: string
@@ -689,6 +678,7 @@ export type Database = {
           token_hash: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -717,6 +707,7 @@ export type Database = {
           position: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_label?: string | null
@@ -752,6 +743,7 @@ export type Database = {
           user_id: string | null
           volume: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "session_exercise_exercise_id_fkey"
@@ -779,7 +771,22 @@ export type Database = {
           user_id: string | null
           working_sets: number | null
         }
+        ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "session_program_day_id_fkey"
+            columns: ["program_day_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "program_day"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "session_program_id_fkey"
+            columns: ["program_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "program"
+            referencedColumns: ["id", "user_id"]
+          },
           {
             foreignKeyName: "session_template_id_fkey"
             columns: ["template_id", "user_id"]
@@ -797,6 +804,7 @@ export type Database = {
           volume: number | null
           week: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_working_set: {
@@ -821,6 +829,7 @@ export type Database = {
           volume: number | null
           weight_kg: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "session_exercise_exercise_id_fkey"
@@ -837,6 +846,10 @@ export type Database = {
         Args: { p_changes: Json; p_table: string }
         Returns: undefined
       }
+      claim_apns_device: {
+        Args: { p_alerts?: boolean; p_timezone?: string; p_token: string }
+        Returns: undefined
+      }
       claim_push_subscription: {
         Args: {
           p_auth: string
@@ -847,12 +860,18 @@ export type Database = {
         }
         Returns: undefined
       }
-      clear_history: { Args: never; Returns: undefined }
-      claim_apns_device: {
-        Args: { p_alerts?: boolean; p_timezone?: string; p_token: string }
-        Returns: undefined
+      clear_history: { Args: Record<PropertyKey, never>; Returns: undefined }
+      complete_onboarding: {
+        Args: {
+          p_birth_date?: string
+          p_display_name?: string
+          p_height_cm?: number
+          p_sex?: string
+          p_weigh_date?: string
+          p_weight_kg?: number
+        }
+        Returns: boolean
       }
-      discard_session: { Args: { p_session: string }; Returns: string }
       create_program: {
         Args: {
           p_duration_weeks: number
@@ -863,6 +882,7 @@ export type Database = {
         }
         Returns: string
       }
+      discard_session: { Args: { p_session: string }; Returns: string }
       exercise_stats: {
         Args: { p_exclude_session?: string; p_user?: string }
         Returns: {
@@ -890,25 +910,6 @@ export type Database = {
           weight_kg: number
         }[]
       }
-      leaderboard: {
-        Args: never
-        Returns: {
-          tier: string
-          total_volume: number
-          username: string
-        }[]
-      }
-      complete_onboarding: {
-        Args: {
-          p_birth_date?: string
-          p_display_name?: string
-          p_height_cm?: number
-          p_sex?: string
-          p_weigh_date?: string
-          p_weight_kg?: number
-        }
-        Returns: boolean
-      }
       level_sets: {
         Args: {
           p_body_names: string[]
@@ -927,6 +928,14 @@ export type Database = {
           weight_kg: number
         }[]
       }
+      lift_record_dates: {
+        Args: { p_user?: string }
+        Returns: {
+          exercise_id: string
+          record_date: string
+          sessions_before: number
+        }[]
+      }
       lift_trends: {
         Args: { p_lifts?: number; p_points?: number; p_user?: string }
         Returns: {
@@ -936,18 +945,11 @@ export type Database = {
           session_date: string
         }[]
       }
-      lift_record_dates: {
-        Args: { p_user?: string }
-        Returns: {
-          exercise_id: string
-          record_date: string
-          sessions_before: number
-        }[]
-      }
       load_preset: {
         Args: { p_days: Json; p_name: string; p_today: string; p_weeks: number }
         Returns: string
       }
+      log_sets: { Args: { p_rows: Json; p_user?: string }; Returns: Json }
       move_program_day: {
         Args: { p_direction: string; p_id: string }
         Returns: undefined
@@ -956,9 +958,14 @@ export type Database = {
         Args: { p_direction: string; p_id: string }
         Returns: undefined
       }
-      log_sets: { Args: { p_rows: Json; p_user?: string }; Returns: Json }
-      purge_abandoned_templates: { Args: never; Returns: number }
-      purge_deleted_sessions: { Args: never; Returns: number }
+      purge_abandoned_templates: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      purge_deleted_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       recent_records: {
         Args: { p_limit?: number }
         Returns: {
@@ -980,14 +987,6 @@ export type Database = {
           week: string
         }[]
       }
-      swap_session_exercise: {
-        Args: { p_exercise: string; p_id: string }
-        Returns: Json
-      }
-      set_active_program: {
-        Args: { p_active: boolean; p_id: string; p_today: string }
-        Returns: undefined
-      }
       repeat_session: {
         Args: { p_date?: string; p_session: string }
         Returns: string
@@ -997,6 +996,10 @@ export type Database = {
         Returns: undefined
       }
       restore_session: { Args: { p_id: string }; Returns: string }
+      set_active_program: {
+        Args: { p_active: boolean; p_id: string; p_today: string }
+        Returns: undefined
+      }
       start_session: {
         Args: {
           p_date?: string
@@ -1015,6 +1018,10 @@ export type Database = {
           p_user?: string
         }
         Returns: string
+      }
+      swap_session_exercise: {
+        Args: { p_exercise: string; p_id: string }
+        Returns: Json
       }
       template_from_session: {
         Args: { p_name: string; p_session: string }
@@ -1068,12 +1075,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1097,11 +1104,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1122,11 +1129,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1147,11 +1154,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1164,11 +1171,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
