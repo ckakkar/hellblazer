@@ -27,21 +27,26 @@ export function selectAllOnFocus(
 }
 
 /**
- * Widths in ems of the display face's odd glyphs (Archivo expanded, with its
- * tracking), measured. Everything else falls back by class in glyphEm.
+ * Widths in ems of the display face (Chakra Petch, with the mono figures in
+ * front of it), measured in the browser at 100px. A letter counts as the
+ * wider of its two cases, since a readout is often set in upper case by CSS
+ * while the text itself is not.
  */
 const GLYPH_EM: Record<string, number> = {
-  f: 0.39, i: 0.25, j: 0.25, l: 0.25, r: 0.41, t: 0.42, m: 1.1, w: 0.95,
-  I: 0.32, J: 0.67, L: 0.69, F: 0.76, T: 0.78, M: 1.08, W: 1.16,
-  G: 0.98, O: 0.98, Q: 0.98, "-": 0.38, "(": 0.32, ")": 0.32,
+  A: 0.63, B: 0.66, C: 0.64, D: 0.67, E: 0.59, F: 0.56, G: 0.66, H: 0.68, I: 0.26,
+  J: 0.57, K: 0.63, L: 0.55, M: 0.85, N: 0.68, O: 0.69, P: 0.63, Q: 0.69, R: 0.66,
+  S: 0.62, T: 0.57, U: 0.69, V: 0.64, W: 0.87, X: 0.63, Y: 0.61, Z: 0.57,
+  " ": 0.26, ".": 0.22, ",": 0.22, ":": 0.22, ";": 0.22, "/": 0.5, "-": 0.42,
+  "(": 0.33, ")": 0.33, "&": 0.65, "+": 0.55, "×": 0.59, "%": 0.85, "'": 0.22, "’": 0.22,
 };
 
 function glyphEm(ch: string): number {
-  if (ch in GLYPH_EM) return GLYPH_EM[ch];
-  if (/[\s.,:;/'’]/.test(ch)) return 0.28;
-  if (/[A-Z&]/.test(ch)) return 0.92;
-  // Digits, the rest of the lowercase, and anything unforeseen.
-  return 0.72;
+  const known = GLYPH_EM[ch.toUpperCase()];
+  if (known !== undefined) return known;
+  // Every figure is the mono's fixed width.
+  if (/[0-9]/.test(ch)) return 0.59;
+  // Anything unforeseen: as wide as the widest capitals.
+  return 0.7;
 }
 
 /** Text's width in ems in the display face, about. */
