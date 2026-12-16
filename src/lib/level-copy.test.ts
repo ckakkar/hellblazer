@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextLevelLine, targetSet, wayToNext } from "./level-copy";
+import { bestSet, nextLevelLine, nextShort, targetSet, wayToNext } from "./level-copy";
 import { liftLevels, type LevelSet } from "./strength-levels";
 
 const man = { sex: "male" as const, birthDate: "1996-05-01" };
@@ -40,5 +40,24 @@ describe("wayToNext", () => {
     expect(wayToNext(0)).toBe("0% of the way to Novice");
     expect(wayToNext(3.999)).toBe("99% of the way to Elite");
     expect(wayToNext(4)).toBe("The top level");
+  });
+});
+
+describe("bestSet and nextShort", () => {
+  it("write a barbell set as it was lifted, and the next one in short", () => {
+    expect(bestSet(lift({}), "kg")).toBe("80 kg × 5");
+    expect(bestSet(lift({}), "lb")).toBe("176.5 lb × 5");
+    expect(nextShort(lift({}), "kg")).toBe("105 kg × 5 for Advanced");
+  });
+
+  it("write a pull-up by what was added, or taken off", () => {
+    expect(bestSet(lift({ name: "Pull-Up", weightKg: 0, reps: 8 }), "kg")).toBe("Bodyweight × 8");
+    expect(bestSet(lift({ name: "Weighted Pull-Up", weightKg: 10, reps: 5 }), "kg")).toBe("+10 kg × 5");
+    expect(bestSet(lift({ name: "Pull-Up", weightKg: -10, reps: 5 }), "kg")).toBe("−10 kg × 5");
+    expect(nextShort(lift({ name: "Pull-Up", weightKg: -10, reps: 5 }), "kg")).toBe("2 reps for Novice");
+  });
+
+  it("say nothing next at Elite", () => {
+    expect(nextShort(lift({ weightKg: 300, reps: 1 }), "kg")).toBeNull();
   });
 });

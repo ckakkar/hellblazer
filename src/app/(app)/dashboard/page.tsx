@@ -3,7 +3,9 @@ import { ViewTransition } from "react";
 import Link from "next/link";
 import { WeekCardShare } from "@/components/week-card-share";
 import { format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
-import { getCurrentWeekSetsPerMuscle, getLatestWorkoutSets } from "@/lib/data/analytics";
+import { getCurrentWeekSetsPerMuscle, getLatestWorkoutSets, getTopLiftTrends } from "@/lib/data/analytics";
+import { LiftTrends } from "@/components/charts/lift-trends";
+import { streakPlan, weekStreak } from "@/lib/widget-moments";
 import { getActiveSession, getSessionSummaries, hasAnySession } from "@/lib/data/sessions";
 import { getActiveProgramProgress, getPrograms } from "@/lib/data/programs";
 import { ProgramProgressCard } from "@/components/program/program-progress-card";
@@ -53,6 +55,7 @@ export default async function DashboardPage({
     unit,
     activeSession,
     ipad,
+    trends,
   ] = await Promise.all([
     getCurrentWeekSetsPerMuscle(),
     getLatestWorkoutSets(),
@@ -66,6 +69,7 @@ export default async function DashboardPage({
     getUnit(),
     getActiveSession(),
     isIPadApp(),
+    getTopLiftTrends(3, 12),
   ]);
 
   // A brand-new lifter (no history, no programs) gets pushed straight at a split.
@@ -131,6 +135,27 @@ export default async function DashboardPage({
     : "flat";
 
   const recent = summaries.slice(0, 6);
+
+  // Weeks in a row with the plan hit, as the Streak widget and the week card
+  // count them: each week held to the plan it was trained under.
+  const activeProgram = programs.find((p) => p.is_active) ?? null;
+  const streak = weekStreak(
+    summaries.flatMap((s) =>
+      s.session_date && Number(s.working_sets ?? 0) > 0
+        ? [{ date: s.session_date, programId: s.program_id, planned: s.planned_per_week }]
+        : [],
+    ),
+    today,
+    new Map(programs.map((p) => [p.id, streakPlan(p, today)])),
+    activeProgram?.id ?? null,
+  );
+  const weeks = (n: number) => (n === 1 ? "1 week" : `${n} weeks`);
+  const streakLine =
+    streak === 0
+      ? null
+      : activeProgram
+        ? `${weeks(streak)} in a row on plan.`
+        : `${weeks(streak)} in a row with a workout.`;
 
   // Daily lifted tonnage (canonical kg) for the volume-trend windows, the card
   // re-buckets this client-side per selected range (7d / 30d / 1y).
@@ -228,12 +253,23 @@ export default async function DashboardPage({
       {/* Before the first workout there's nothing to chart: the week, the
           heatmap, the charts and the list would be five empty boxes under the
           one thing to do, so they wait for that first session. */}
+
+      {/* Under the level, the lifter against themselves: the main lifts'
+          estimated max over the last twelve weeks. */}
+      {anySession && trends.length > 0 && (
+        <div className="lg:max-w-[52rem]">
+          <LiftTrends lifts={trends} unit={unit} />
+        </div>
+      )}
+
       {anySession && (
         <section>
           <SectionLabel
             action={
               <span className="flex items-center gap-3">
-                <span className="text-[13px] text-muted">Since {format(weekStart, "EEE d MMM")}</span>
+                <span className="hidden text-[13px] text-muted min-[400px]:inline">
+                  Since {format(weekStart, "EEE d MMM")}
+                </span>
                 <WeekCardShare week={shareWeek} open={openWeekCard} />
               </span>
             }
@@ -277,7 +313,7 @@ export default async function DashboardPage({
           <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-10 lg:gap-y-10">
             <ChartCard
               title="Consistency"
-              subtitle="Working sets per day"
+              subtitle={streakLine ? `${streakLine} Working sets per day.` : "Working sets per day"}
               className="lg:col-span-2"
               bodyClassName="px-1 pb-2 pt-4"
             >
