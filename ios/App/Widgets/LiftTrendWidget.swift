@@ -10,7 +10,7 @@ struct LiftTrendWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "LiftTrend", intent: SelectLiftIntent.self, provider: LiftTrendProvider()) { entry in
             LiftTrendView(entry: entry)
-                .fightCard()
+                .implantWidget()
                 .widgetURL(URL(string: "https://hellblazer.vercel.app/progress" + (entry.trend.map { "?exercise=\($0.id)" } ?? "")))
         }
         .configurationDisplayName("Lift Trend")
@@ -89,7 +89,7 @@ struct LiftTrendView: View {
                         .widgetAccentable()
                     Text("\(number(last.e1rm)) \(entry.unit) est. max")
                         .font(.headline)
-                        .monospacedDigit()
+                        .monospaced()
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     TrendChart(points: trend.points, color: .primary, area: false)
@@ -104,12 +104,12 @@ struct LiftTrendView: View {
                             .padding(.top, 4)
                         Text("Estimated max")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Brand.muted)
                         Spacer(minLength: 4)
                         changeLabel(change, sessions: trend.points.count)
                     }
                     .frame(width: 130, alignment: .leading)
-                    TrendChart(points: trend.points, color: Brand.flame, area: true)
+                    TrendChart(points: trend.points, color: Brand.signal, area: true)
                         .padding(.vertical, 6)
                 }
             default:
@@ -118,7 +118,7 @@ struct LiftTrendView: View {
                     figure(last.e1rm, size: 28)
                         .padding(.top, 2)
                     changeLabel(change, sessions: trend.points.count)
-                    TrendChart(points: trend.points, color: Brand.flame, area: true)
+                    TrendChart(points: trend.points, color: Brand.signal, area: true)
                         .padding(.top, 8)
                 }
             }
@@ -135,13 +135,13 @@ struct LiftTrendView: View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(number(value))
                 .font(WidgetStyle.figure(size))
-                .monospacedDigit()
+                .foregroundStyle(Brand.signal)
                 .contentTransition(.numericText(value: value))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(entry.unit)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.muted)
         }
     }
 
@@ -154,7 +154,7 @@ struct LiftTrendView: View {
         }
         .font(.caption.weight(.medium))
         .monospacedDigit()
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Brand.muted)
         .lineLimit(1)
         .minimumScaleFactor(0.85)
     }
@@ -208,7 +208,6 @@ private struct TrendChart: View {
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
         .chartYScale(domain: (low - pad)...(high + pad))
-        .glow(radius: 5)
         .widgetAccentable()
     }
 }

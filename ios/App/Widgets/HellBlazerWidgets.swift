@@ -4,11 +4,11 @@ import WidgetKit
 @main
 struct HellBlazerWidgets: WidgetBundle {
     var body: some Widget {
-        NextBoutWidget()
+        NextWorkoutWidget()
         MuscleSetsWidget()
         LiftTrendWidget()
         RecoveryWidget()
-        FighterWidget()
+        StrengthLevelWidget()
         StreakWidget()
         RecordWidget()
         WorkoutLiveActivity()

@@ -367,8 +367,10 @@ public class HellBlazerNativePlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         // Widgets redraw; Siri's phrases name the days and lifts; Spotlight finds them.
-        WidgetRefresher.apply(data, snapshot)
-        call.resolve()
+        DispatchQueue.main.async {
+            WidgetRefresher.apply(data, snapshot)
+            call.resolve()
+        }
     }
 
     // MARK: Share sheet
@@ -431,7 +433,7 @@ public class HellBlazerNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let settings: [String: Any] = [
             "unit": call.getString("unit") == "lb" ? "lb" : "kg",
-            "accent": call.getString("accent") ?? "#df2d28",
+            "accent": ImplantAccent.hex(call.getString("accent")),
             "restSeconds": call.getDouble("restSeconds") ?? 90,
             "hrRest": call.getBool("hrRest") ?? true,
             "timeZone": call.getString("timeZone") ?? TimeZone.current.identifier,
@@ -484,8 +486,10 @@ public class HellBlazerNativePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Signing out: forgets the token; resolves with it for the site to revoke.
     @objc func phoneUnlink(_ call: CAPPluginCall) {
-        let token = WidgetRefresher.unlink()
-        call.resolve(["token": token.map { $0 as Any } ?? NSNull()])
+        DispatchQueue.main.async {
+            let token = WidgetRefresher.unlink()
+            call.resolve(["token": token.map { $0 as Any } ?? NSNull()])
+        }
     }
 
     // MARK: Voice logging

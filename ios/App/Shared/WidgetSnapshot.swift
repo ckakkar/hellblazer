@@ -5,7 +5,7 @@ import Foundation
 /// dashboard loads; the widget only reads.
 struct WidgetSnapshot: Codable {
     /// The next programmed workout, e.g. "Upper A (Mon)". Nil without a program.
-    var nextBout: String?
+    var nextWorkout: String?
     /// Its template, for the widget's Start button.
     var nextTemplateId: String?
     var programName: String?
@@ -28,8 +28,7 @@ struct WidgetSnapshot: Codable {
     var muscles: [MuscleSets]?
     /// Estimated-max history per lift, most trained first.
     var trends: [Trend]?
-    /// The lifter's rank fighter, for the Fighter widget; nil when unranked.
-    var fighter: Fighter?
+    var level: StrengthLevel?
     /// Weeks in a row with the plan hit, for the Streak widget.
     var streak: Streak?
     /// Days trained in the last 26 weeks (yyyy-MM-dd), for its calendar
@@ -38,18 +37,10 @@ struct WidgetSnapshot: Codable {
     /// The latest new best estimated max, for the Last PR widget.
     var record: Record?
 
-    struct Fighter: Codable {
-        var key: String
-        var name: String
-        /// "The Monster".
-        var epithet: String
-        var rank: Int
-        /// Ranks on the ladder.
-        var of: Int
-        /// The next rank's fighter; nil at the top.
-        var next: String?
-        /// The portrait's path on the site ("/art/fighters/julius.webp").
-        var image: String
+    private enum CodingKeys: String, CodingKey {
+        case nextWorkout = "nextBout"
+        case nextTemplateId, programName, sessionsThisWeek, sessionsPlanned, setsThisWeek, weekStart, updatedAt
+        case unit, workouts, lifts, muscles, trends, level, streak, trainingDays, record
     }
 
     struct Streak: Codable {
@@ -113,19 +104,45 @@ struct WidgetSnapshot: Codable {
 
     static let appGroup = "group.com.kkrwhofrags.hellblazer"
     static let storageKey = "widget-snapshot"
+    private static let accentKey = "widget-accent"
 
-    /// Stores a snapshot's JSON for the widgets (the app only).
-    static func save(_ data: Data) {
-        UserDefaults(suiteName: appGroup)?.set(data, forKey: storageKey)
+    static var accentHex: String {
+        ImplantAccent.hex(UserDefaults(suiteName: appGroup)?.string(forKey: accentKey))
+    }
+
+    /// Returns whether the widgets need a redraw.
+    static func setAccent(_ value: String?) -> Bool {
+        let hex = ImplantAccent.hex(value)
+        guard hex != accentHex, let defaults = UserDefaults(suiteName: appGroup) else { return false }
+        defaults.set(hex, forKey: accentKey)
+        return true
+    }
+
+    /// A missing level means the read failed. Carry the previous value in the
+    /// same stored snapshot so replacing or clearing it takes a single write.
+    static func save(_ data: Data, to defaults: UserDefaults? = UserDefaults(suiteName: appGroup)) {
+        guard let defaults else { return }
+        if var payload = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+           payload["level"] == nil,
+           let previous = defaults.data(forKey: storageKey),
+           let cached = (try? JSONSerialization.jsonObject(with: previous)) as? [String: Any],
+           let level = cached["level"] {
+            payload["level"] = level
+            if let merged = try? JSONSerialization.data(withJSONObject: payload) {
+                defaults.set(merged, forKey: storageKey)
+                return
+            }
+        }
+        defaults.set(data, forKey: storageKey)
     }
 
     /// Signed out: the widgets have nothing of that account to show.
-    static func clear() {
-        UserDefaults(suiteName: appGroup)?.removeObject(forKey: storageKey)
+    static func clear(from defaults: UserDefaults? = UserDefaults(suiteName: appGroup)) {
+        defaults?.removeObject(forKey: storageKey)
     }
 
-    static func load() -> WidgetSnapshot? {
-        guard let data = UserDefaults(suiteName: appGroup)?.data(forKey: storageKey) else { return nil }
+    static func load(from defaults: UserDefaults? = UserDefaults(suiteName: appGroup)) -> WidgetSnapshot? {
+        guard let data = defaults?.data(forKey: storageKey) else { return nil }
         return try? JSONDecoder().decode(WidgetSnapshot.self, from: data)
     }
 
@@ -150,8 +167,8 @@ struct WidgetSnapshot: Codable {
     /// Once the week's over, the day it named may well be done (on the watch,
     /// say, with no push getting through), so the widget doesn't claim one
     /// until the app looks again.
-    func nextBout(at date: Date) -> String? {
-        isFromPastWeek(now: date) ? nil : nextBout
+    func nextWorkout(at date: Date) -> String? {
+        isFromPastWeek(now: date) ? nil : nextWorkout
     }
 
     /// The streak as of `date`. Once the snapshot's week is over, it holds

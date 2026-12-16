@@ -1,14 +1,14 @@
 import SwiftUI
 import WidgetKit
 
-/// Your latest record, a Removal as the logger calls one: the lift, the set
+/// Your latest record: the lift, the set
 /// behind it, the estimated max, and how long ago. From the snapshot
 /// (src/lib/widget-moments.ts latestRecord).
 struct RecordWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Record", provider: RecordProvider()) { entry in
             RecordView(entry: entry)
-                .fightCard()
+                .implantWidget()
                 .widgetURL(URL(string: "https://hellblazer.vercel.app/progress"))
         }
         .configurationDisplayName("Last PR")
@@ -23,9 +23,6 @@ struct RecordEntry: TimelineEntry {
     let known: Bool
     let record: WidgetSnapshot.Record?
     let unit: String
-    /// The lifter's fighter, for behind the card: in ink, and see-through.
-    var ink: UIImage?
-    var clear: UIImage?
 
     /// A record set today or yesterday rises in the Smart Stack; an old one waits.
     var relevance: TimelineEntryRelevance? {
@@ -80,15 +77,14 @@ struct RecordProvider: TimelineProvider {
             date: date,
             known: snapshot != nil,
             record: snapshot?.record,
-            unit: snapshot?.unit ?? "kg",
-            ink: snapshot?.fighter.flatMap { FighterArt.loadInk(for: $0.key) },
-            clear: snapshot?.fighter.flatMap { FighterArt.loadClear(for: $0.key) }
+            unit: snapshot?.unit ?? "kg"
         )
     }
 }
 
 struct RecordView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.implantAccent) private var accent
     let entry: RecordEntry
 
     var body: some View {
@@ -106,7 +102,7 @@ struct RecordView: View {
                         .lineLimit(1)
                     Text("\(setText(record)), \(ago(record).lowercased())")
                         .font(.caption2)
-                        .monospacedDigit()
+                        .monospaced()
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -119,41 +115,37 @@ struct RecordView: View {
     }
 
     private func small(_ record: WidgetSnapshot.Record) -> some View {
-        ZStack {
-            InkBackdrop(ink: entry.ink, clear: entry.clear, strength: 0.45, width: 0.75)
-                .padding(-16)
-            VStack(alignment: .leading, spacing: 0) {
-                WidgetHeader(title: "Removal", symbol: "bolt.fill", trailing: ago(record))
-                Text(record.name)
-                    .font(.subheadline.weight(.bold))
-                    .lineLimit(2)
-                    .padding(.top, 6)
-                Spacer(minLength: 4)
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(record.weight == 0 ? "BW" : number(record.weight))
-                        .font(WidgetStyle.figure(34))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: record.weight))
-                        .glow(radius: 10)
-                    if record.weight != 0 {
-                        Text(entry.unit)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-                    Text("× \(record.reps)")
-                        .font(WidgetStyle.title(18))
-                        .monospacedDigit()
+        VStack(alignment: .leading, spacing: 0) {
+            WidgetHeader(title: "Last PR", symbol: "bolt.fill", trailing: ago(record))
+            Text(record.name)
+                .font(.subheadline.weight(.bold))
+                .lineLimit(2)
+                .padding(.top, 6)
+            Spacer(minLength: 4)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(record.weight == 0 ? "BW" : number(record.weight))
+                    .font(record.weight == 0 ? WidgetStyle.title(34) : WidgetStyle.figure(34))
+                    .foregroundStyle(record.date == RecoveryCache.dayKey(entry.date) ? accent : Brand.signal)
+                    .contentTransition(.numericText(value: record.weight))
+                    .widgetAccentable()
+                if record.weight != 0 {
+                    Text(entry.unit)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Brand.muted)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                Text("Est. max \(number(record.estimatedMax)) \(entry.unit)")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
+                Text("× \(record.reps)")
+                    .font(WidgetStyle.figure(18))
+                    .foregroundStyle(Brand.signal)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            Text("Est. max \(number(record.estimatedMax)) \(entry.unit)")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Brand.muted)
+                .monospacedDigit()
+                .lineLimit(1)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder

@@ -22,6 +22,8 @@ struct ComplicationData: Codable, Equatable {
     /// without targets). Absent from data saved before 2.4: decodes as nil.
     var activeSets: Int? = nil
     var activePlanned: Int? = nil
+    var level: StrengthLevel? = nil
+    var accent: String? = nil
 
     static let accessGroup = "Z5ZY342DVK.com.kkrwhofrags.hellblazer.shared"
     private static let service = "com.kkrwhofrags.hellblazer.complication"

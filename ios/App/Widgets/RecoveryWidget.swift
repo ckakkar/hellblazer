@@ -10,7 +10,7 @@ struct RecoveryWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: RecoveryCache.widgetKind, provider: RecoveryProvider()) { entry in
             RecoveryView(entry: entry)
-                .fightCard()
+                .implantWidget()
                 .widgetURL(URL(string: "https://hellblazer.vercel.app/dashboard"))
         }
         .configurationDisplayName("Recovery")
@@ -75,8 +75,7 @@ struct RecoveryView: View {
             if let call = today {
                 Image(systemName: symbol(call.verdict))
                     .font(.system(size: 26, weight: .black))
-                    .foregroundStyle(call.verdict == "ready" ? AnyShapeStyle(Brand.flame) : AnyShapeStyle(.secondary))
-                    .glow(call.verdict == "ready", radius: 8)
+                    .foregroundStyle(call.verdict == "easy" ? Brand.warn : Brand.signal)
                     .widgetAccentable(call.verdict == "ready")
                     .padding(.top, 8)
                 Text(call.headline)
@@ -96,7 +95,7 @@ struct RecoveryView: View {
                      ? "Connect Apple Health on Fatty's Home to see how recovered you are."
                      : "Open Fatty for today's read.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.muted)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -105,11 +104,11 @@ struct RecoveryView: View {
     private func reading(_ label: String, _ value: String) -> some View {
         HStack(spacing: 4) {
             Text(label)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.muted)
             Spacer(minLength: 4)
             Text(value)
-                .monospacedDigit()
-                .fontWeight(.semibold)
+                .font(.caption.monospaced().weight(.semibold))
+                .foregroundStyle(Brand.signal)
         }
         .font(.caption)
         .lineLimit(1)

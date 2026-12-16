@@ -32,7 +32,7 @@ enum WidgetRefresher {
 
     /// Forgets the token (signing out); returns it so the site can revoke it.
     /// The account's snapshot goes too, so the widgets, Siri and Spotlight
-    /// stop showing its lifts, history and rank to whoever's next, and so do
+    /// stop showing its lifts, history and level to whoever's next, and so do
     /// the training Home handed over and the Recovery call made with it, so
     /// the next account's watch never gets them.
     static func unlink() -> String? {
@@ -52,8 +52,6 @@ enum WidgetRefresher {
     static func apply(_ data: Data, _ snapshot: WidgetSnapshot) {
         WidgetSnapshot.save(data)
         WidgetCenter.shared.reloadAllTimelines()
-        // The Fighter widget's portrait, when the rank names a new fighter.
-        FighterArt.update(for: snapshot.fighter)
         HellBlazerShortcuts.updateAppShortcutParameters()
         SpotlightIndex.update(from: snapshot)
     }

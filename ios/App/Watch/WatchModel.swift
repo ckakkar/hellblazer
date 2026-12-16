@@ -18,7 +18,7 @@ final class WatchModel: ObservableObject {
     struct Settings: Codable, Equatable {
         var userId: String?
         var unit = "kg"
-        var accent = "#df2d28"
+        var accent = ImplantAccent.defaultHex
         var restSeconds: Double = 90
         var timeZone = TimeZone.current.identifier
         /// Tap when the heart rate's back down in a rest; nil (older
@@ -135,7 +135,7 @@ final class WatchModel: ObservableObject {
         }
     }
 
-    var accent: Color { Color(hex: settings.accent) ?? Brand.flame }
+    var accent: Color { Brand.accent(settings.accent) }
     var unit: String { settings.unit }
     var weightStep: Double { settings.unit == "lb" ? 5 : 2.5 }
 
@@ -164,7 +164,7 @@ final class WatchModel: ObservableObject {
             var next = Settings()
             next.userId = s["userId"] as? String
             next.unit = (s["unit"] as? String) == "lb" ? "lb" : "kg"
-            next.accent = s["accent"] as? String ?? next.accent
+            next.accent = ImplantAccent.hex(s["accent"] as? String)
             next.restSeconds = (s["restSeconds"] as? NSNumber)?.doubleValue ?? next.restSeconds
             next.timeZone = s["timeZone"] as? String ?? next.timeZone
             next.hrRest = s["hrRest"] as? Bool
@@ -195,6 +195,7 @@ final class WatchModel: ObservableObject {
             token = raw
             state = nil
         }
+        updateComplications()
         Task { await refresh() }
     }
 
@@ -204,6 +205,13 @@ final class WatchModel: ObservableObject {
     /// clock runs by itself).
     private func updateComplications() {
         guard let state else { return }
+        // The server leaves out the home payload while training or when its
+        // read fails. A home payload with a nil level clears the old value.
+        let level = if let you = state.you {
+            you.level
+        } else {
+            (lastComplicationData ?? ComplicationData.load())?.level
+        }
         let data = ComplicationData(
             nextLabel: state.next?.label,
             weekStart: state.week?.start ?? "",
@@ -216,16 +224,21 @@ final class WatchModel: ObservableObject {
             activePlanned: state.active.flatMap { active in
                 let targets = active.exercises.compactMap(\.targetSets)
                 return targets.isEmpty ? nil : targets.reduce(0, +)
-            }
+            },
+            level: level,
+            accent: ImplantAccent.hex(settings.accent)
         )
         if data != lastComplicationData {
             data.save()
             lastComplicationData = data
         }
+        let visibleLevel = data.activeTitle == nil ? data.level : nil
         let key = [
             data.nextLabel ?? "", data.weekStart, String(data.sessions), String(data.planned ?? -1),
             data.activeTitle ?? "", data.activeTitle == nil ? String(data.sets) : "",
             String(data.activeSets ?? -1), String(data.activePlanned ?? -1),
+            visibleLevel?.name ?? "", visibleLevel.map { String($0.score) } ?? "",
+            visibleLevel?.next ?? "", data.accent ?? "",
         ].joined(separator: "|")
         guard key != complicationKey else { return }
         complicationKey = key
@@ -1068,15 +1081,3 @@ final class WatchModel: ObservableObject {
     }
 }
 
-extension Color {
-    /// "#df2d28" → a color; nil if it isn't one.
-    init?(hex: String) {
-        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
-        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
-        self.init(
-            red: Double((value >> 16) & 0xFF) / 255,
-            green: Double((value >> 8) & 0xFF) / 255,
-            blue: Double(value & 0xFF) / 255
-        )
-    }
-}
