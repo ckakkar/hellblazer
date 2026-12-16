@@ -30,7 +30,8 @@ export type WidgetSnapshot = {
   trends?: { id: string; name: string; points: { date: string; e1rm: number }[] }[];
   /**
    * The lifter's overall strength level, for the Strength Level widget (3.0
-   * on); null until a lift has one.
+   * on); null until a lift has one. Absent when it couldn't be read: the
+   * phone keeps the last one it had.
    */
   level?: {
     key: string;

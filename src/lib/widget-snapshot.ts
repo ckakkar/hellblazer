@@ -80,7 +80,13 @@ export async function buildWidgetSnapshot(
         if (error) throw error;
         return data ?? [];
       }),
-    levelsFor(db, userId, today),
+    // The level is one widget's: a failed read leaves it out (the phone keeps
+    // the last one it had) rather than holding back the start options and
+    // the week's numbers with it.
+    levelsFor(db, userId, today).catch((err: unknown) => {
+      console.error("widget snapshot levels", err);
+      return undefined;
+    }),
     // When each best was first reached, from the whole history (Last PR).
     db.rpc("lift_record_dates", { p_user: userId }).then(({ data, error }) => {
       if (error) throw error;
@@ -174,7 +180,7 @@ export async function buildWidgetSnapshot(
     })),
     // Most-trained first: the Lift Trend widget shows the first until one's picked.
     trends: trendList,
-    level: snapshotLevel(levels.overall, unit),
+    ...(levels ? { level: snapshotLevel(levels.overall, unit) } : {}),
     fighter: null,
     streak: {
       weeks: weekStreak(

@@ -252,10 +252,30 @@ export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend
   if (stats.length === 0) return [];
   const supabase = await createClient();
 
+  // Only lifts trained in the window are candidates (an all-time favourite
+  // last done in May mustn't crowd out this month's squat): one light read
+  // of which lifts have a session since then.
+  const since = format(subWeeks(await lifterNow(), weeks), "yyyy-MM-dd");
+  const recent = await selectAll<{ exercise_id: string | null }>((from, to) =>
+    supabase
+      .from("v_exercise_progression")
+      .select("exercise_id")
+      .gte("session_date", since)
+      .order("exercise_id", { ascending: true })
+      .order("session_date", { ascending: true })
+      .order("session_started_at", { ascending: true })
+      .range(from, to),
+  );
+  const inWindow = new Set(recent.map((r) => r.exercise_id));
+
   // Compounds first: a strength view should lead with the bench, not the
   // lateral raise you happen to do three times a week. Then by how often
   // it's trained, then by how heavy.
-  const candidates = [...stats].sort((a, b) => b.sessions_logged - a.sessions_logged).slice(0, 16);
+  const candidates = stats
+    .filter((s) => inWindow.has(s.exercise_id))
+    .sort((a, b) => b.sessions_logged - a.sessions_logged)
+    .slice(0, 16);
+  if (candidates.length === 0) return [];
   const { data: kinds } = await supabase
     .from("exercise")
     .select("id, mechanic")
@@ -271,7 +291,6 @@ export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend
       b.best_est_1rm - a.best_est_1rm,
   );
 
-  const since = format(subWeeks(await lifterNow(), weeks), "yyyy-MM-dd");
   const { data, error } = await supabase
     .from("v_exercise_progression")
     .select("exercise_id, session_date, best_est_1rm")

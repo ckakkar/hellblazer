@@ -263,6 +263,9 @@ export function SessionLogger({
   const [linkedId, setLinkedId] = useState<string | null>(null);
   // The finish screen, once the workout's finished (or a past one's saved).
   const [victory, setVictory] = useState<"done" | "saved" | null>(null);
+  // What the finish screen counts: the workout as the server has it. Null
+  // when nothing was lost (the page's own sets are the server's).
+  const [finishedAs, setFinishedAs] = useState<{ exercises: LocalExercise[]; lost: Set<string> } | null>(null);
   const [activeSeId, setActiveSeId] = useState<string | null>(null);
   const [duration, setDuration] = useState<number | null>(
     session.duration_min ?? null,
@@ -562,6 +565,15 @@ export function SessionLogger({
   const onServer = useRef<Set<string>>(
     new Set(session.session_exercise.flatMap((se) => se.set.map((s) => s.id))),
   );
+  // Each set as the server last took it, for the finish screen: a workout
+  // finished with a save that failed shows what was kept, never the typed
+  // set that was lost. Filled from the page's own sets once they're built.
+  const confirmed = useRef<Map<string, LocalSet> | null>(null);
+  if (confirmed.current === null) {
+    confirmed.current = new Map(
+      exercises.flatMap((e) => e.sets.filter((st) => onServer.current.has(st.id)).map((st) => [st.id, st] as const)),
+    );
+  }
   const deleteRef = useRef<(seId: string, setId: string) => Promise<boolean>>(async () => true);
   const resendEndsRef = useRef<() => void>(() => {});
   // Each set's latest operation (a save queued or sent, a delete), counted,
@@ -615,6 +627,7 @@ export function SessionLogger({
           // meanwhile stays on the device until its own upload lands.
           await removeQueuedSet(set.id, write.updatedAt).catch(() => undefined);
           onServer.current.add(set.id);
+          confirmed.current?.set(set.id, set);
           clearFailed(set.id);
           // The server's reachable: anything "done with this one" still owed goes too.
           resendEndsRef.current();
@@ -1886,6 +1899,22 @@ export function SessionLogger({
       storeEnds();
       // The time it took, to the second, for the finish screen.
       if (!isEditing) setElapsed(Date.now() - startedAt);
+      // Finished without a set that didn't save: count what the server kept.
+      const lost = new Set(failedRef.current);
+      if (lost.size > 0) {
+        const kept = confirmed.current;
+        setFinishedAs({
+          lost,
+          exercises: ref.current.map((e) => ({
+            ...e,
+            sets: e.sets.flatMap((st) => {
+              if (!lost.has(st.id)) return [st];
+              const was = kept?.get(st.id);
+              return was ? [was] : [];
+            }),
+          })),
+        });
+      }
       setVictory(isEditing ? "saved" : "done");
       haptic("success");
       saveToHealth(minutes, endedAt ?? null);
@@ -1912,24 +1941,10 @@ export function SessionLogger({
     });
   }
 
-  const totalSets = exercises.reduce(
-    (n, e) => n + e.sets.filter(work).length,
-    0,
-  );
+  const { sets: totalSets, volume: totalForce } = workTotals(exercises);
   // The nav's count of this workout's sets (the sidebar, and the phone's
   // resume banner on the next page) is this one: saves don't reach the layout.
   useReportLiveSets(session.id, totalSets, !isEditing);
-  const totalForce = exercises.reduce(
-    (n, e) =>
-      n +
-      e.sets
-        .filter(work)
-        .reduce(
-          (m, s) => m + (Number(s.weight) || 0) * (Number(s.reps) || 0),
-          0,
-        ),
-    0,
-  );
 
   const currentIndex = exercises.findIndex((e) => !completed.has(e.seId));
   const active = exercises.find((e) => e.seId === activeSeId) ?? null;
@@ -2626,20 +2641,38 @@ export function SessionLogger({
         </Portal>
       )}
 
-      {victory && (
-        <FinishScreen
-          saved={victory === "saved"}
-          levelUps={finishLevels(exercises, levels, levelOf)}
-          records={prSets.size}
-          stats={[
-            { label: "Volume", value: Math.round(totalForce).toLocaleString(), unit },
-            { label: "Sets", value: String(totalSets) },
-            { label: "Time", value: timeLabel },
-          ]}
-        />
-      )}
+      {victory && (() => {
+        const shown = finishedAs?.exercises ?? exercises;
+        const totals = workTotals(shown);
+        return (
+          <FinishScreen
+            saved={victory === "saved"}
+            levelUps={finishLevels(shown, levels, levelOf)}
+            records={[...prSets].filter((id) => !finishedAs?.lost.has(id)).length}
+            stats={[
+              { label: "Volume", value: Math.round(totals.volume).toLocaleString(), unit },
+              { label: "Sets", value: String(totals.sets) },
+              { label: "Time", value: timeLabel },
+            ]}
+          />
+        );
+      })()}
     </div>
   );
+}
+
+/** The work in a workout: its sets and their volume, in the unit typed. */
+function workTotals(exercises: LocalExercise[]): { sets: number; volume: number } {
+  let sets = 0;
+  let volume = 0;
+  for (const e of exercises) {
+    for (const s of e.sets) {
+      if (!work(s)) continue;
+      sets += 1;
+      volume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+    }
+  }
+  return { sets, volume };
 }
 
 /** Whether a set can count toward a level: work, not a warm-up, drop or rest-pause set. */

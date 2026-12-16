@@ -91,6 +91,20 @@ export async function completeOnboarding(input: {
 
   const { supabase, user } = await getAuthedContext();
 
+  // A welcome is finished once. A second form left open (another tab, the
+  // app and the browser) finds it done and changes nothing, so Skip in a
+  // stale form never wipes what the newer one saved.
+  const { data: current, error: currentError } = await supabase
+    .from("profile")
+    .select("onboarded_at")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (currentError) return { ok: false, error: "save" };
+  if (current?.onboarded_at) {
+    revalidatePath("/", "layout");
+    return { ok: true };
+  }
+
   // The first bodyweight goes in before the welcome is marked done, so a
   // failed save keeps the lifter here to try again, never lets them in
   // without the weight their levels are worked out from. A retry after the
@@ -114,12 +128,14 @@ export async function completeOnboarding(input: {
     }
   }
 
+  // What was left out stays as it is: a welcome fills details in, it
+  // never clears one.
   const { error } = await supabase.from("profile").upsert({
     user_id: user.id,
-    display_name: v.displayName ?? null,
-    sex: v.sex ?? null,
-    ...birthColumns(v.birthDate ?? null),
-    height_cm: v.heightCm ?? null,
+    ...(v.displayName != null ? { display_name: v.displayName } : {}),
+    ...(v.sex != null ? { sex: v.sex } : {}),
+    ...(v.birthDate != null ? birthColumns(v.birthDate) : {}),
+    ...(v.heightCm != null ? { height_cm: v.heightCm } : {}),
     onboarded_at: new Date().toISOString(),
   });
   if (error) return { ok: false, error: "save" };

@@ -290,14 +290,16 @@ export function WelcomeFlow({
                 </p>
               </div>
 
-              {error && (
-                <p className="mt-4 rounded-xl bg-danger/10 px-3.5 py-2.5 text-[13px] text-danger">
-                  {error}
-                </p>
-              )}
             </Step>
           </Stepper>
         </div>
+
+        {/* Under the steps, not in the last one: Skip can fail from any step. */}
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl bg-danger/10 px-3.5 py-2.5 text-[13px] text-danger">
+            {error}
+          </p>
+        )}
 
         <button
           onClick={() => finish(true)}

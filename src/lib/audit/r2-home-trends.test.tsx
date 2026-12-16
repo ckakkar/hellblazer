@@ -23,6 +23,7 @@ it("F3-R2-07 does not label a May PR as a training session in the December 12-we
       in: () => query,
       gte: (_column: string, date: string) => { since = date; return query; },
       order: () => query,
+      range: () => query,
       then: (resolve: (result: unknown) => unknown) => Promise.resolve(resolve({
         data: table === "exercise" ? [{ id: lift.exercise_id, mechanic: "compound" }]
           : allPoints.filter((row) => row.session_date >= since),
