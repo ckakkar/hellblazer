@@ -1,195 +1,129 @@
 @import "tailwindcss";
 
 /* ── Fatty · design tokens → Tailwind theme ─────────────────────────
-   A training log, printed in two papers: night (the default here: true
-   black, so the app dissolves into an OLED phone and its status bar, with
-   bone type) and paper (bone, with black ink; below, from the system's
-   setting or Profile → Appearance). The landing and the finish screen are
-   always printed on black plates (.hb-plate), in both. Every colour is a
-   token, so a component written once reads on either. The accent is routed
-   through one channel variable (--accent-rgb) so Settings can re-skin it; it
-   is spent only on what is live right now, a record being broken, and the
-   log action. */
+   v5, "Implant": Fatty reads as the lifter's own heads-up display. One
+   ground, true black (it dissolves into an OLED phone and its status bar),
+   with graphite-teal panels cut at the corners. Two lights: the accent
+   (acid yellow by default, re-skinned in Profile through --accent-rgb) is
+   spent only on what is live (the workout under way, starting one, a record
+   being broken, a level gained); the signal (cyan) is the instrument
+   itself: readouts, rules, charts, focus. Everything else is cool bone on
+   black. Every colour is a token: never write a fixed one. */
 @theme {
   /* md is the iPad mini's portrait width (744pt), not Tailwind's 768, so
      every iPad gets the sidebar in portrait. The raw media queries below
      use the same line. */
   --breakpoint-md: 46.5rem;
   --color-bg: #000000;
-  --color-surface: #121214;
-  --color-surface-2: #1c1c1f;
+  --color-surface: #0a1013;
+  --color-surface-2: #0f181c;
   /* A surface-2 control under the pointer or the finger. */
-  --color-surface-3: #242428;
+  --color-surface-3: #152227;
   /* What floats: sheets, notices, menus. */
-  --color-elevated: #1c1c1f;
-  --color-border: #28282c;
-  --color-text: #f4f2ee;
-  --color-muted: #8e8c88;
+  --color-elevated: #0d161a;
+  --color-border: #1b2b31;
+  --color-text: #e3f0ee;
+  --color-muted: #7f989d;
   --color-accent: rgb(var(--accent-rgb));
   --color-accent-dim: rgb(var(--accent-dim-rgb));
-  /* The accent for small text. Crimson itself reads 4.0:1 on a surface, under
-     the 4.5:1 that 13px copy needs; lifted a step toward white it clears it,
-     on the badge tint too. Icons, fills and display-size words keep the pure
-     accent. */
-  --color-accent-ink: color-mix(in oklab, rgb(var(--accent-rgb)) 86%, white);
-  --color-danger: #ef5350;
-  --color-warn: #f2a93b;
+  /* Every accent is bright enough to read as small text on the dark ground;
+     a touch of white keeps the deeper ones (violet) clear of 4.5:1. */
+  --color-accent-ink: color-mix(in oklab, rgb(var(--accent-rgb)) 90%, white);
+  /* Ink on an accent fill: every palette is light enough to carry black. */
+  --color-on-accent: #050607;
+  /* The instrument: HUD lines, readouts, chart data, focus. */
+  --color-signal: rgb(var(--signal-rgb));
+  --color-signal-dim: rgb(var(--signal-rgb) / 0.42);
+  --color-danger: #ff3d5e;
+  --color-warn: #ff9a2e;
 
-  --color-chart-1: rgb(var(--accent-rgb));
-  --color-chart-2: #a8a6a1;
-  --color-chart-3: #6b6a67;
-  --color-chart-4: #3d3d40;
+  --color-chart-1: rgb(var(--signal-rgb));
+  --color-chart-2: #79aab2;
+  --color-chart-3: #3e6168;
+  --color-chart-4: #22363c;
 
-  /* One family. Archivo is variable on width as well as weight, so the
-     expanded cut that carries titles and numbers is the same file as the
-     text face. Mono and impact are kept as aliases for older call sites. */
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system,
-    sans-serif;
-  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-impact: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* Chakra Petch is the voice: squared, with its corners cut like the
+     panels. Every figure is JetBrains Mono: font-display and tnum put the
+     mono's digits in front of Chakra's letters (a unicode-range face,
+     layout.tsx), so a number is always a fixed-width readout and a name
+     beside it stays in the house face. Both are in the repo under the OFL. */
+  --font-sans: var(--font-chakra), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-figures), var(--font-chakra), ui-sans-serif, system-ui, sans-serif;
+  --font-impact: var(--font-figures), var(--font-chakra), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, "SF Mono", monospace;
 
-  --radius-lg: 0.75rem;
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
+  /* Machined, not soft: corners are cut (.cy-cut) or nearly square. */
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 6px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --shadow-glow: 0 0 0 1px rgb(var(--accent-rgb) / 0.3);
+  --shadow-glow: 0 0 0 1px rgb(var(--accent-rgb) / 0.55), 0 0 22px -4px rgb(var(--accent-rgb) / 0.45);
   --shadow-card: none;
-  --shadow-raised: 0 24px 60px -24px rgb(0 0 0 / 0.9);
+  --shadow-raised: 0 24px 60px -24px rgb(0 0 0 / 0.95);
   --shadow-inset: none;
 }
 
 :root {
   color-scheme: dark;
-  --accent-rgb: 223 45 40;
-  --accent-dim-rgb: 150 26 24;
-  --accent-glow: rgb(var(--accent-rgb) / 0.18);
-  /* Materials (the glass that floats over content), per paper. */
-  --glass-bg: rgb(16 16 18 / 0.82);
-  --glass-edge: rgb(255 255 255 / 0.07);
-  --sheet-bg: rgb(20 20 22 / 0.94);
-  --sheet-solid: rgb(20 20 22);
-  --topbar-bg: rgb(0 0 0 / 0.72);
-  --overlap-bg: rgb(20 20 22 / 0.78);
-  --scrim: rgb(0 0 0 / 0.6);
-  --menu-scrim: rgb(0 0 0 / 0.8);
+  --accent-rgb: 240 232 0;
+  --accent-dim-rgb: 128 124 0;
+  --signal-rgb: 46 230 255;
+  --accent-glow: rgb(var(--accent-rgb) / 0.2);
+  /* Materials (what floats over content). */
+  --glass-bg: rgb(5 10 12 / 0.84);
+  --glass-edge: rgb(var(--signal-rgb) / 0.16);
+  --sheet-bg: rgb(8 14 17 / 0.95);
+  --sheet-solid: rgb(9 15 18);
+  --topbar-bg: rgb(0 0 0 / 0.76);
+  --overlap-bg: rgb(9 15 18 / 0.86);
+  --scrim: rgb(0 0 0 / 0.7);
+  --menu-scrim: rgb(0 0 0 / 0.9);
+  /* The corner cut on panels and buttons (.cy-cut). */
+  --cut: 10px;
 }
 
-/* ── Paper: the light theme ───────────────────────────────────────────────
-   Bone paper, black ink, the accent as the programme's one spot colour.
-   Follows the system unless Profile → Appearance picks one (<html
-   data-theme>, set from a cookie on the server, so there's no flash). */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    color-scheme: light;
-    --color-bg: #f2f1ed;
-    --color-surface: #ffffff;
-    --color-surface-2: #e8e6e0;
-    --color-surface-3: #dedbd4;
-    --color-elevated: #ffffff;
-    --color-border: #d6d3cb;
-    --color-text: #141416;
-    --color-muted: #66635d;
-    --color-accent-ink: color-mix(in oklab, rgb(var(--accent-rgb)) 76%, black);
-    --color-danger: #c62828;
-    --color-warn: #a15c00;
-    --color-chart-2: #4f4d48;
-    --color-chart-3: #8f8c85;
-    --color-chart-4: #c4c1b9;
-    --shadow-raised: 0 18px 50px -20px rgb(20 20 22 / 0.3);
-    --glass-bg: rgb(250 249 246 / 0.8);
-    --glass-edge: rgb(20 20 22 / 0.08);
-    --sheet-bg: rgb(252 251 249 / 0.95);
-    --sheet-solid: rgb(252 251 249);
-    --topbar-bg: rgb(242 241 237 / 0.8);
-    --overlap-bg: rgb(255 255 255 / 0.92);
-    --scrim: rgb(20 20 22 / 0.3);
-    --menu-scrim: rgb(242 241 237 / 0.88);
-  }
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --color-bg: #f2f1ed;
-  --color-surface: #ffffff;
-  --color-surface-2: #e8e6e0;
-  --color-surface-3: #dedbd4;
-  --color-elevated: #ffffff;
-  --color-border: #d6d3cb;
-  --color-text: #141416;
-  --color-muted: #66635d;
-  --color-accent-ink: color-mix(in oklab, rgb(var(--accent-rgb)) 76%, black);
-  --color-danger: #c62828;
-  --color-warn: #a15c00;
-  --color-chart-2: #4f4d48;
-  --color-chart-3: #8f8c85;
-  --color-chart-4: #c4c1b9;
-  --shadow-raised: 0 18px 50px -20px rgb(20 20 22 / 0.3);
-  --glass-bg: rgb(250 249 246 / 0.8);
-  --glass-edge: rgb(20 20 22 / 0.08);
-  --sheet-bg: rgb(252 251 249 / 0.95);
-  --sheet-solid: rgb(252 251 249);
-  --topbar-bg: rgb(242 241 237 / 0.8);
-  --overlap-bg: rgb(255 255 255 / 0.92);
-  --scrim: rgb(20 20 22 / 0.3);
-  --menu-scrim: rgb(242 241 237 / 0.88);
-}
-
-/* A plate: printed black whatever the paper. The landing, the finish
-   screen and the New best banner. Everything inside reads the night tokens. */
+/* A plate: once a black ground printed in both papers. There is one ground
+   now; the class stays for the places that set it (the landing, the finish
+   screen, the New best banner). */
 .hb-plate {
-  color-scheme: dark;
-  --color-bg: #000000;
-  --color-surface: #121214;
-  --color-surface-2: #1c1c1f;
-  --color-surface-3: #242428;
-  --color-elevated: #1c1c1f;
-  --color-border: #28282c;
-  --color-text: #f4f2ee;
-  --color-muted: #8e8c88;
-  --color-accent-ink: color-mix(in oklab, rgb(var(--accent-rgb)) 86%, white);
-  --color-danger: #ef5350;
-  --color-warn: #f2a93b;
-  --color-chart-2: #a8a6a1;
-  --color-chart-3: #6b6a67;
-  --color-chart-4: #3d3d40;
-  --glass-bg: rgb(16 16 18 / 0.82);
-  --glass-edge: rgb(255 255 255 / 0.07);
-  --sheet-bg: rgb(20 20 22 / 0.94);
-  --overlap-bg: rgb(20 20 22 / 0.78);
   color: var(--color-text);
 }
 
 /* ── Selectable accent palettes ───────────────────────────────────────────
-   Set on <html data-accent="…"> from Settings. Each only redefines the two
+   Set on <html data-accent="…"> from Profile. Each only redefines the
    channel vars; utilities and charts derive from them. Swatches in
    src/lib/accents.ts must match. */
-html[data-accent="crimson"] {
-  --accent-rgb: 223 45 40;
-  --accent-dim-rgb: 150 26 24;
+html[data-accent="acid"] {
+  --accent-rgb: 240 232 0;
+  --accent-dim-rgb: 128 124 0;
+}
+html[data-accent="volt"] {
+  --accent-rgb: 61 255 139;
+  --accent-dim-rgb: 24 130 70;
+}
+html[data-accent="pink"] {
+  --accent-rgb: 255 46 151;
+  --accent-dim-rgb: 140 20 84;
+}
+html[data-accent="ice"] {
+  --accent-rgb: 46 230 255;
+  --accent-dim-rgb: 18 118 132;
+  /* The accent is the instrument's own colour here: the signal goes white. */
+  --signal-rgb: 214 238 242;
 }
 html[data-accent="ember"] {
-  --accent-rgb: 232 108 38;
-  --accent-dim-rgb: 156 68 20;
-}
-html[data-accent="gold"] {
-  --accent-rgb: 226 160 44;
-  --accent-dim-rgb: 154 105 26;
-}
-html[data-accent="green"] {
-  --accent-rgb: 156 175 136;
-  --accent-dim-rgb: 92 108 78;
-}
-html[data-accent="slate"] {
-  --accent-rgb: 150 162 180;
-  --accent-dim-rgb: 88 96 108;
+  --accent-rgb: 255 107 26;
+  --accent-dim-rgb: 150 58 10;
 }
 html[data-accent="violet"] {
-  --accent-rgb: 168 108 255;
-  --accent-dim-rgb: 108 60 190;
+  --accent-rgb: 164 107 255;
+  --accent-dim-rgb: 92 56 170;
 }
 
 /* Element defaults live in the base layer so utilities always win over them.
@@ -207,7 +141,7 @@ html[data-accent="violet"] {
     color: var(--color-text);
     font-family: var(--font-sans);
     font-feature-settings: "kern" 1, "liga" 1;
-    letter-spacing: -0.006em;
+    letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -231,9 +165,9 @@ html[data-accent="violet"] {
 }
 
 /* ── Type ─────────────────────────────────────────────────────────────────
-   The expanded cut: titles and every number that matters. Wide numerals read
-   like a broadcast scoreboard, and tabular figures keep columns still while
-   values change. */
+   font-display: the house face at weight, with every figure a fixed-width
+   mono readout (see --font-display). Titles, names, records, the workout's
+   numbers. */
 @layer components {
   /* See fitFigure() in lib/utils: full size when it fits, smaller when not. */
   .hb-fit {
@@ -244,26 +178,143 @@ html[data-accent="violet"] {
   }
   .font-display,
   .font-impact {
-    font-variation-settings: "wdth" 125;
-    font-stretch: 125%;
-    font-weight: 640;
-    letter-spacing: -0.035em;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums slashed-zero;
   }
-  /* The expanded cut from `lg` up only, for headings that grow into
-     display type on a desktop. (`lg:font-display` is Tailwind's font-family
-     utility from the theme, and sets only the family.) */
+  /* Display type from `lg` up only, for headings that grow into it on a
+     desktop. (`lg:font-display` is Tailwind's font-family utility and sets
+     only the family.) */
   @media (min-width: 1024px) {
     .hb-display-lg {
-      font-variation-settings: "wdth" 125;
-      font-stretch: 125%;
-      font-weight: 640;
-      letter-spacing: -0.035em;
+      font-family: var(--font-display);
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
   }
-  .font-mono,
+  /* Figures in running text: the mono's digits, the house face's letters. */
   .tnum {
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .font-mono {
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+}
+
+/* ── The HUD kit ──────────────────────────────────────────────────────────
+   Static: none of it animates, so it costs nothing on a hot path.
+
+   .cy-cut      corners cut at 45° (top left and bottom right), --cut deep.
+                For a fill. .cy-frame does the same with a 1px edge.
+   .cy-frame    a cut panel with a hairline edge in --frame (the border by
+                default; the signal or accent for what it should draw the
+                eye to). Children sit above the edge layer.
+   .cy-brackets the four corner ticks of a targeting frame, in --frame.
+   .cy-label    a readout label: mono, small, upper case, tracked. Only for
+                what a label carries (SET 3, WEEK 50, LEVEL 3/5).
+   .cy-glow     the light a live accent gives off.
+   .cy-grid     the faint instrument grid, for a hero's ground. */
+@layer components {
+  .cy-cut {
+    clip-path: polygon(
+      0 var(--cut),
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%
+    );
+  }
+  .cy-frame {
+    --frame: var(--color-border);
+    --frame-fill: var(--color-surface);
+    position: relative;
+    isolation: isolate;
+    background: var(--frame);
+    clip-path: polygon(
+      0 var(--cut),
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%
+    );
+  }
+  .cy-frame::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    background: var(--frame-fill);
+    /* The cut, 1px in: 0.4px less deep keeps the diagonal edge 1px wide. */
+    clip-path: polygon(
+      0 calc(var(--cut) - 0.4px),
+      calc(var(--cut) - 0.4px) 0,
+      100% 0,
+      100% calc(100% - var(--cut) + 0.4px),
+      calc(100% - var(--cut) + 0.4px) 100%,
+      0 100%
+    );
+  }
+  .cy-brackets {
+    --frame: rgb(var(--signal-rgb) / 0.6);
+    --tick: 10px;
+    background-image:
+      linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame)),
+      linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame)),
+      linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame)),
+      linear-gradient(var(--frame), var(--frame)), linear-gradient(var(--frame), var(--frame));
+    background-repeat: no-repeat;
+    background-size:
+      var(--tick) 1px, 1px var(--tick), var(--tick) 1px, 1px var(--tick),
+      var(--tick) 1px, 1px var(--tick), var(--tick) 1px, 1px var(--tick);
+    background-position:
+      left top, left top, right top, right top,
+      left bottom, left bottom, right bottom, right bottom;
+  }
+  .cy-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .cy-glow {
+    text-shadow: 0 0 18px rgb(var(--accent-rgb) / 0.55);
+  }
+  .cy-glow-box {
+    box-shadow: 0 0 0 1px rgb(var(--accent-rgb) / 0.6), 0 0 26px -6px rgb(var(--accent-rgb) / 0.55);
+  }
+  .cy-grid {
+    background-image:
+      linear-gradient(rgb(var(--signal-rgb) / 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--signal-rgb) / 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+/* The display's grain: fine scanlines over everything, fixed, under the
+   pointer's notice. One composited layer; nothing moves. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.022) 0,
+    rgb(255 255 255 / 0.022) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+@media (forced-colors: active) {
+  body::after {
+    display: none;
   }
 }
 
@@ -295,7 +346,7 @@ label {
 
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid rgb(var(--accent-rgb) / 0.7);
+    outline: 1.5px solid rgb(var(--signal-rgb) / 0.9);
     outline-offset: 2px;
   }
 }
