@@ -7,7 +7,7 @@ import { getAccent, getUnit } from "@/lib/settings";
 import { ACCENTS } from "@/lib/accents";
 import { kgToLb } from "@/lib/units";
 import { cardFontList, loadFonts } from "@/lib/share-card-fonts";
-import { CARD, CardLabel, CardMark, CardPanel, CardSegments } from "@/lib/share-card-style";
+import { CARD, CardLabel, CardMark, CardPanel } from "@/lib/share-card-style";
 import { gatherRecap } from "@/lib/weekly-recap";
 import { streakPlan, weekStreak } from "@/lib/widget-moments";
 

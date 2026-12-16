@@ -181,7 +181,6 @@ export async function buildWidgetSnapshot(
     // Most-trained first: the Lift Trend widget shows the first until one's picked.
     trends: trendList,
     ...(levels ? { level: snapshotLevel(levels.overall, unit) } : {}),
-    fighter: null,
     streak: {
       weeks: weekStreak(
         year.flatMap((s) =>

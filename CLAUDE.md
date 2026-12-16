@@ -98,7 +98,7 @@ Create Postgres **views or RPC functions** for the heavy aggregations (weekly se
 
 ## Design System: Implant
 
-The current look (v5, December 2026, Fatty 3): the app as the readout of an enhancement you wear. It measures the body, says what changed, and lights up when you level. Dark only, one ground, true black; the Kengan layer (fighters, the ladder, the judge, King of the Hill) is gone, and strength levels lead. Everyday screens are machined and quiet; the effects are spent on a few moments.
+The current look (v5, December 2026, Fatty 3): the app as the readout of an enhancement you wear. It measures the body, says what changed, and lights up when you level. Dark only, one ground, true black; strength levels lead. Everyday screens are machined and quiet; the effects are spent on a few moments.
 
 ### Tokens (`src/app/globals.css`, mapped into Tailwind's `@theme`)
 ```

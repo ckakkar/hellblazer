@@ -97,13 +97,14 @@ beforeEach(() => {
 });
 
 describe("2.9-compatible watch and phone response contracts", () => {
-  it("scopes the new level to the token's user and keeps legacy rank/fighter fields null", async () => {
+  it("scopes the new level to the token's user and sends no legacy rank fields", async () => {
     const db = fixture();
     mocks.service.mockReturnValue(db);
     const [widgetRes, watchRes] = await Promise.all([phoneSnapshot(phoneRequest(phone)), watchRequest(watch)]);
     expect([widgetRes.status, watchRes.status]).toEqual([200, 200]);
     const [widget, state] = await Promise.all([widgetRes.json(), watchRes.json()]);
-    expect(widget).toMatchObject({ fighter: null, level: { name: "Intermediate" }, workouts: [{ templateId: "qa-template-own" }], setsThisWeek: 3 });
+    expect(widget).not.toHaveProperty("fighter");
+    expect(widget).toMatchObject({ level: { name: "Intermediate" }, workouts: [{ templateId: "qa-template-own" }], setsThisWeek: 3 });
     expect(state).toMatchObject({ you: { rank: null, level: { name: "Intermediate" }, last: { title: "QA bench day" } }, options: [{ templateId: "qa-template-own", plan: [{ name: bench }] }] });
     const levelUsers = db.rpc.mock.calls.filter(([name]) => name === "level_sets").map(([, params]) => params.p_user);
     expect(new Set(levelUsers)).toEqual(new Set([actor]));
@@ -114,7 +115,8 @@ describe("2.9-compatible watch and phone response contracts", () => {
   it("returns null level fields for a lifter with no eligible set", async () => {
     mocks.service.mockReturnValue(fixture({ withLevel: false }));
     const [widget, state] = await Promise.all([phoneSnapshot(phoneRequest(phone)).then((r) => r.json()), watchRequest(watch).then((r) => r.json())]);
-    expect(widget).toMatchObject({ fighter: null, level: null });
+    expect(widget).not.toHaveProperty("fighter");
+    expect(widget).toMatchObject({ level: null });
     expect(state.you).toMatchObject({ rank: null, level: null });
   });
 
@@ -140,7 +142,8 @@ describe("2.9-compatible watch and phone response contracts", () => {
     const response = await phoneSnapshot(phoneRequest(phone));
     expect.soft(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toMatchObject({ fighter: null, workouts: [{ templateId: "qa-template-own" }], setsThisWeek: 3 });
+    expect(body).not.toHaveProperty("fighter");
+    expect(body).toMatchObject({ workouts: [{ templateId: "qa-template-own" }], setsThisWeek: 3 });
     // Absent, not null: null says "no level yet"; absent says "couldn't read
     // it", and the phone keeps the one it had.
     expect(body).not.toHaveProperty("level");

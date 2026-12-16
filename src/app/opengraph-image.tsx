@@ -64,7 +64,7 @@ export default async function OpengraphImage() {
                     fontSize: 40,
                     fontWeight: 700,
                     textTransform: "uppercase",
-                    // As on the landing's ladder: the lit level in acid, the ones
+                    // As on the landing's climb: the lit level in acid, the ones
                     // climbed in signal, the ones to come in muted (legible
                     // when the preview is shown small).
                     color: lit ? CARD.acid : i < LIT ? "rgba(46,230,255,0.62)" : CARD.muted,

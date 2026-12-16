@@ -45,19 +45,6 @@ export type WidgetSnapshot = {
     /** The lift to work on next and what it takes ("105 kg × 5 for Advanced"). */
     focus: { name: string; target: string } | null;
   } | null;
-  /** 2.9's Fighter widget: always null now (ranks are gone), so it shows its empty state. */
-  fighter?: {
-    key: string;
-    name: string;
-    epithet: string;
-    rank: number;
-    /** Ranks on the ladder. */
-    of: number;
-    /** The next rank's fighter, or null at the top. */
-    next: string | null;
-    /** The portrait's path on the site, e.g. "/art/fighters/julius.webp". */
-    image: string;
-  } | null;
   /** Weeks in a row with the plan hit, and the plan (workouts a week; null: one). */
   streak?: { weeks: number; planned: number | null };
   /** Days trained in the last 12 weeks (yyyy-MM-dd), for the Streak widget's calendar. */
