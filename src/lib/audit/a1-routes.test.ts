@@ -22,7 +22,10 @@ vi.mock("@/lib/supabase/service", () => ({ createServiceClient: mocks.service })
 vi.mock("@/lib/settings", () => ({ getToday: () => "2026-11-30", getUnit: () => "kg", getAccent: () => "red" }));
 vi.mock("@/lib/data/profile", () => ({ getProfile: () => null }));
 vi.mock("@/lib/data/sessions", () => ({ getSessionDetail: mocks.session }));
-vi.mock("@/lib/share-card-fonts", () => ({ loadFonts: mocks.fonts }));
+vi.mock("@/lib/share-card-fonts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/share-card-fonts")>()),
+  loadFonts: mocks.fonts,
+}));
 vi.mock("@/lib/push", () => ({ pushConfigured: () => false, sendPush: vi.fn() }));
 vi.mock("@/lib/apns", () => ({ apnsConfigured: mocks.apnsConfigured, sendApns: mocks.sendApns }));
 vi.mock("@/lib/apple", () => ({ exchangeAppleCode: vi.fn() }));
@@ -103,6 +106,7 @@ describe("authenticated share cards", () => {
     const fonts = await real.loadFonts();
     expect(fonts.text.byteLength).toBeGreaterThan(50_000);
     expect(fonts.display.byteLength).toBeGreaterThan(50_000);
+    expect(fonts.mono.byteLength).toBeGreaterThan(50_000);
     weekContext();
     const response = await weekCard(new Request(weekUrl));
     const bytes = new Uint8Array(await response.arrayBuffer());

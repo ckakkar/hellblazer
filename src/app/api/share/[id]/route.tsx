@@ -6,19 +6,10 @@ import { ShareLevel } from "@/lib/share-card-level";
 import { getUnit, getAccent } from "@/lib/settings";
 import { ACCENTS } from "@/lib/accents";
 import { kgToLb } from "@/lib/units";
-import { loadFonts } from "@/lib/share-card-fonts";
+import { cardFontList, loadFonts } from "@/lib/share-card-fonts";
+import { CARD, CardLabel, CardMark, CardPanel } from "@/lib/share-card-style";
 
 export const dynamic = "force-dynamic";
-
-// The app's palette (globals.css): true black, graphite surface, bone text.
-const BG = "#000000";
-const SURFACE = "#121214";
-const LINE = "rgba(255,255,255,0.07)";
-const TEXT = "#f4f2ee";
-const MUTED = "#8e8c88";
-// lucide "flame", the app's mark
-const FLAME =
-  "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z";
 
 export async function GET(
   _req: Request,
@@ -39,7 +30,6 @@ export async function GET(
   if (!session) return new Response("Not found", { status: 404 });
 
   const accent = ACCENTS.find((a) => a.key === accentKey)?.swatch ?? ACCENTS[0].swatch;
-  const display = "Archivo Expanded";
 
   // Aggregate working sets → volume, count, and the best set per exercise.
   let volumeKg = 0;
@@ -88,10 +78,7 @@ export async function GET(
     width: 1080,
     height: 1350,
   };
-  options.fonts = [
-    { name: "Archivo", data: cardFonts.text, weight: 500, style: "normal" },
-    { name: "Archivo Expanded", data: cardFonts.display, weight: 700, style: "normal" },
-  ];
+  options.fonts = cardFontList(cardFonts);
 
   return new ImageResponse(
     (
@@ -101,82 +88,66 @@ export async function GET(
           height: 1350,
           display: "flex",
           flexDirection: "column",
-          backgroundColor: BG,
-          color: TEXT,
+          backgroundColor: CARD.ground,
+          color: CARD.text,
           padding: 76,
-          fontFamily: "Archivo",
+          fontFamily: "Chakra",
         }}
       >
-        {/* header */}
+        {/* header: the mark, and the workout's date as a readout */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={accent} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-              <path d={FLAME} />
-            </svg>
-            <div style={{ fontSize: 32, color: TEXT }}>Fatty</div>
+            <CardMark size={38} color={accent} />
+            <div style={{ fontSize: 34, fontWeight: 700 }}>Fatty</div>
           </div>
+          <CardLabel>{dateStr}</CardLabel>
         </div>
 
         {/* title */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 88 }}>
-          <div style={{ color: MUTED, fontSize: 30 }}>{dateStr}</div>
-          <div
-            style={{
-              color: TEXT,
-              fontSize: 80,
-              lineHeight: 1.04,
-              marginTop: 14,
-              fontFamily: display,
-              letterSpacing: -2,
-            }}
-          >
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 84 }}>
+          <CardLabel color={CARD.signal}>Workout logged</CardLabel>
+          <div style={{ fontSize: 84, lineHeight: 1, marginTop: 14, fontWeight: 700, textTransform: "uppercase" }}>
             {session.title ?? "Session"}
           </div>
         </div>
 
         {/* hero volume */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 64 }}>
-          <div style={{ color: MUTED, fontSize: 30 }}>Volume</div>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 18, marginTop: 8 }}>
-            <div style={{ color: TEXT, fontSize: 168, lineHeight: 0.9, fontFamily: display, letterSpacing: -6 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 60 }}>
+          <CardLabel>Volume</CardLabel>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 18, marginTop: 10 }}>
+            <div style={{ fontFamily: "Mono", fontSize: 160, lineHeight: 0.9, letterSpacing: -6 }}>
               {displayVolume.toLocaleString()}
             </div>
-            <div style={{ color: MUTED, fontSize: 44, marginBottom: 18 }}>{unit}</div>
+            <div style={{ color: CARD.muted, fontSize: 44, marginBottom: 16 }}>{unit}</div>
           </div>
         </div>
 
         {/* stats */}
-        <div
-          style={{
-            display: "flex",
-            marginTop: 56,
-            backgroundColor: SURFACE,
-            borderRadius: 32,
-            padding: "30px 0",
-          }}
-        >
-          {tiles.map(([label, value], i) => (
-            <div
-              key={label}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                flex: 1,
-                padding: "0 34px",
-                borderLeft: i === 0 ? "none" : `2px solid ${LINE}`,
-              }}
-            >
-              <div style={{ color: MUTED, fontSize: 26 }}>{label}</div>
-              <div style={{ color: TEXT, fontSize: 56, lineHeight: 1, marginTop: 12, fontFamily: display, letterSpacing: -2 }}>
-                {value}
+        <CardPanel style={{ marginTop: 56 }}>
+          <div style={{ display: "flex", flex: 1, padding: "30px 0" }}>
+            {tiles.map(([label, value], i) => (
+              <div
+                key={label}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  flex: 1,
+                  padding: "0 34px",
+                  borderLeft: i === 0 ? "none" : `2px solid ${CARD.border}`,
+                }}
+              >
+                <CardLabel>{label}</CardLabel>
+                <div style={{ fontFamily: "Mono", fontSize: 54, lineHeight: 1, marginTop: 14 }}>{value}</div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </CardPanel>
 
-        {/* top lifts */}
+        {/* top lifts: a ruled ledger */}
         <div style={{ display: "flex", flexDirection: "column", marginTop: 44, flexGrow: 1 }}>
-          <div style={{ color: MUTED, fontSize: 26, marginBottom: 4 }}>Top lifts</div>
+          <div style={{ display: "flex", paddingBottom: 10, borderBottom: `2px solid ${CARD.rule}` }}>
+            <CardLabel>Top lifts</CardLabel>
+          </div>
           {topLifts.map((l, i) => (
             <div
               key={i}
@@ -184,14 +155,14 @@ export async function GET(
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                borderTop: i === 0 ? "none" : `2px solid ${LINE}`,
+                borderTop: i === 0 ? "none" : `2px solid ${CARD.border}`,
                 // Sized so five lifts still leave room for the level footer.
-                padding: "14px 0",
+                padding: "13px 0",
               }}
             >
-              <div style={{ color: TEXT, fontSize: 34, flex: 1, minWidth: 0 }}>{l.name}</div>
-              <div style={{ color: TEXT, fontSize: 32, flexShrink: 0, fontFamily: display }}>
-                {`${trim(toDisp(l.weight))}${unit} × ${l.reps}`}
+              <div style={{ fontSize: 34, flex: 1, minWidth: 0 }}>{l.name}</div>
+              <div style={{ fontFamily: "Mono", fontSize: 32, flexShrink: 0 }}>
+                {`${trim(toDisp(l.weight))} ${unit} × ${l.reps}`}
               </div>
             </div>
           ))}
@@ -199,14 +170,8 @@ export async function GET(
 
         {/* footer */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", paddingTop: 28 }}>
-          <ShareLevel
-            level={levels?.overall ?? null}
-            accent={accent}
-            track="rgba(244,242,238,0.13)"
-            muted={MUTED}
-            display={display}
-          />
-          <div style={{ color: MUTED, fontSize: 26 }}>hellblazer.vercel.app</div>
+          <ShareLevel level={levels?.overall ?? null} accent={accent} />
+          <CardLabel>hellblazer.vercel.app</CardLabel>
         </div>
       </div>
     ),
