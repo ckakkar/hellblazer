@@ -26,7 +26,7 @@ export async function refreshWidgets(tokens: string[]) {
 
 /**
  * After a change the widgets show (the plan, a deleted or restored workout,
- * the rank): tells the lifter's iPhones once the response has gone. Never
+ * the strength level): tells the lifter's iPhones once the response has gone. Never
  * throws; a phone that misses it catches up when the app next opens.
  */
 export async function nudgeWidgets(db: SupabaseClient<Database>, userId: string) {

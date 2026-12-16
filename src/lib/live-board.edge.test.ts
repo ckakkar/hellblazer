@@ -89,7 +89,7 @@ describe("live-board edge cases", () => {
     });
   });
 
-  describe("PR tie-breaking and Removal logic", () => {
+  describe("PR tie-breaking and the record banner", () => {
     it("does not award a new record when a set merely ties the prior best weight or e1RM", () => {
       const sess = createSession([
         {

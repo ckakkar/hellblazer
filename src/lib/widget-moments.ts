@@ -2,8 +2,8 @@ import { addDays, format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
 import { readPauses } from "@/lib/program-week";
 
 /**
- * The fun end of the iPhone and iPad widgets (ios/App/Widgets/FighterWidget.swift,
- * StreakWidget.swift, RecordWidget.swift): the week streak, the training
+ * The fun end of the iPhone and iPad widgets (ios/App/Widgets/StreakWidget.swift,
+ * RecordWidget.swift): the week streak, the training
  * calendar, and the latest record, worked out from what the snapshot
  * already reads (src/lib/widget-snapshot.ts). Dates are yyyy-MM-dd in the
  * lifter's calendar.

@@ -88,7 +88,7 @@ export default async function DashboardPage({
   const weekStart = startOfISOWeek(parseISO(today));
   const prevWeekStart = subWeeks(weekStart, 1);
 
-  // A tale of the tape is a comparison by definition, so every figure is
+  // A figure means more beside the one before it, so every figure is
   // measured against the same window one week back. The old dashboard showed
   // three bare totals with nothing to read them against.
   const inWeek = (from: Date, to?: Date) =>
@@ -279,7 +279,7 @@ export default async function DashboardPage({
           {/* Volume gets the wider column, and the figures shrink to fit, so
               "12.5k kg" still fits a 320pt phone. */}
           {/* On a desktop the figures come out of the box and onto the page at
-              scoreboard size, ruled off like a tale of the tape. */}
+              scoreboard size, ruled off like a readout. */}
           <div className="grid grid-cols-[1.3fr_1fr_1fr] divide-x divide-text/[0.08] border-y border-signal/25 py-4 lg:py-7">
             {stats.map((st) => (
               <div

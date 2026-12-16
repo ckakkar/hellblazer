@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /**
  * A large title, iOS-style: the page names itself, bold at the text width,
  * and gets out of the way. The expanded cut is kept for what deserves it (a
- * fighter's name, a record, the figures), so a page title never competes
+ * level's name, a record, the figures), so a page title never competes
  * with them. `stat` sits beside it as a quiet read-out; `action` is the
  * page's one primary control.
  */

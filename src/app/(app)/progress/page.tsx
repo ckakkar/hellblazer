@@ -189,9 +189,9 @@ async function ExerciseTab({
         </Link>
       </section>
 
-      {/* A lift's personal records are a tale of the tape by any other name, so
-          they're set as one: the lift is named, and the records read down a
-          column instead of sitting in four equal boxes. */}
+      {/* A lift's personal records read as one record sheet: the lift is
+          named, and the records read down a column instead of sitting in four
+          equal boxes. */}
       <Tape title={`${exerciseName} records`}>
         <TapeRow
           label="Best 1RM"

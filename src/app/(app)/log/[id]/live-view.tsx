@@ -67,7 +67,7 @@ export function LiveView({
   const current = board.exercises.find((e) => e.id === board.currentId) ?? null;
 
   // A record that lands while watching gets its moment.
-  const [removal, setRemoval] = useState<{ id: string; name: string; label: string; value: string } | null>(null);
+  const [record, setRecord] = useState<{ id: string; name: string; label: string; value: string } | null>(null);
   const [heard, setHeard] = useState("");
   const [shownLatest, setShownLatest] = useState(board.latestSetId);
   if (board.latestSetId !== shownLatest) {
@@ -75,7 +75,7 @@ export function LiveView({
     if (latest && current && !seen.has(latest.id)) {
       setHeard(`${current.name}, set ${latest.number}: ${weightLabel(latest.weightKg, unit)} ${unit} for ${latest.reps}.`);
       if (latest.record) {
-        setRemoval({
+        setRecord({
           id: latest.id,
           name: current.name,
           ...(latest.record === "weight"
@@ -89,10 +89,10 @@ export function LiveView({
     }
   }
   useEffect(() => {
-    if (!removal) return;
-    const t = setTimeout(() => setRemoval(null), 2600);
+    if (!record) return;
+    const t = setTimeout(() => setRecord(null), 2600);
     return () => clearTimeout(t);
-  }, [removal]);
+  }, [record]);
 
   // The bell, if the workout finishes while it's on screen.
   const [openedLive] = useState(finishedAt == null);
@@ -199,9 +199,9 @@ export function LiveView({
         <TheCard board={board} unit={unit} live={!finishedAt} />
       </div>
 
-      {removal && (
+      {record && (
         <Portal>
-          <div key={removal.id} aria-hidden className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]" />
+          <div key={record.id} aria-hidden className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]" />
           <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[55] flex justify-center px-4">
             <div className="hb-plate hb-pr-banner cy-frame w-full max-w-md py-3.5 pl-5 pr-4 [--cut:12px] [--frame:rgb(var(--accent-rgb)/0.75)]">
               <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
@@ -212,10 +212,10 @@ export function LiveView({
                 >
                   New best
                 </span>
-                <span className="truncate text-[13px] text-muted">{removal.name}</span>
+                <span className="truncate text-[13px] text-muted">{record.name}</span>
               </div>
-              <p className="cy-label mt-3 text-muted">{removal.label}</p>
-              <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{removal.value}</p>
+              <p className="cy-label mt-3 text-muted">{record.label}</p>
+              <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{record.value}</p>
             </div>
           </div>
         </Portal>
