@@ -79,9 +79,16 @@ struct ComplicationView: View {
         case .accessoryCircular:
             circular(data)
         case .accessoryCorner:
-            Image(systemName: data?.activeTitle != nil ? "figure.strengthtraining.traditional" : "flame.fill")
-                .font(.title2)
-                .widgetAccentable()
+            Group {
+                if data?.activeTitle != nil {
+                    Image(systemName: "figure.strengthtraining.traditional")
+                        .font(.title2)
+                } else {
+                    FattyMark()
+                        .frame(width: 18, height: 18)
+                }
+            }
+            .widgetAccentable()
                 .widgetLabel {
                     if let start = data?.activeStartDate, data?.activeTitle != nil {
                         Text(start, style: .timer)
@@ -103,7 +110,9 @@ struct ComplicationView: View {
                     Image(systemName: "figure.strengthtraining.traditional")
                 }
             } else {
-                Label(data?.nextLabel.map { "Next: \($0)" } ?? "Fatty", systemImage: "flame.fill")
+                // An inline complication draws text and SF Symbols only, so
+                // no mark here.
+                Text(data?.nextLabel.map { "Next: \($0)" } ?? "Fatty")
             }
         default:
             rectangular(data)
@@ -130,7 +139,8 @@ struct ComplicationView: View {
             }
         } else if let data, let planned = data.planned, planned > 0 {
             Gauge(value: Double(min(data.sessions, planned)), in: 0...Double(planned)) {
-                Image(systemName: "flame.fill")
+                FattyMark()
+                    .frame(width: 10, height: 10)
             } currentValueLabel: {
                 Text("\(data.sessions)")
             }
@@ -139,8 +149,8 @@ struct ComplicationView: View {
         } else {
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: "flame.fill")
-                    .font(.title3)
+                FattyMark()
+                    .frame(width: 20, height: 20)
                     .widgetAccentable()
             }
         }
@@ -148,10 +158,15 @@ struct ComplicationView: View {
 
     private func rectangular(_ data: ComplicationData?) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Label("Fatty", systemImage: "flame.fill")
-                .font(.system(.footnote, design: .rounded).weight(.semibold))
-                .foregroundStyle(Brand.flame)
-                .widgetAccentable()
+            Label {
+                Text("Fatty")
+            } icon: {
+                FattyMark()
+                    .frame(width: 11, height: 11)
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Brand.accent(nil))
+            .widgetAccentable()
             if let data, let title = data.activeTitle {
                 Text(title)
                     .font(.system(.headline, design: .rounded))
@@ -161,7 +176,7 @@ struct ComplicationView: View {
                         Text(start, style: .timer)
                             .font(.system(.body, design: .rounded).weight(.semibold))
                             .monospacedDigit()
-                            .foregroundStyle(.yellow)
+                            .foregroundStyle(Brand.accent(nil))
                     }
                     if let sets = data.activeSets {
                         Text(data.activePlanned.map { "\(sets)/\($0) sets" } ?? "\(sets) \(sets == 1 ? "set" : "sets")")
@@ -179,8 +194,8 @@ struct ComplicationView: View {
                     HStack(spacing: 6) {
                         HStack(spacing: 2) {
                             ForEach(0..<planned, id: \.self) { i in
-                                Capsule()
-                                    .fill(i < data.sessions ? AnyShapeStyle(Brand.flame) : AnyShapeStyle(.white.opacity(0.2)))
+                                Rectangle()
+                                    .fill(i < data.sessions ? AnyShapeStyle(Brand.signal) : AnyShapeStyle(.white.opacity(0.2)))
                                     .frame(height: 4)
                                     .widgetAccentable(i < data.sessions)
                             }

@@ -45,6 +45,30 @@ enum ImplantAccent {
     }
 }
 
+/// Fatty's mark, the chamfered blade F (scripts/fatty-mark.mjs, MARK_PATH),
+/// centred in whatever square it's given. Fill it like any shape.
+struct FattyMark: Shape {
+    /// MARK_PATH's corners, in its 560-unit box that starts at 232.
+    private static let corners: [(CGFloat, CGFloat)] = [
+        (338, 232), (734, 232), (614, 352), (410, 352), (410, 452), (642, 452),
+        (532, 562), (410, 562), (410, 792), (338, 792), (290, 744), (290, 280),
+    ]
+
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        let scale = side / 560
+        let originX = rect.midX - side / 2
+        let originY = rect.midY - side / 2
+        var path = Path()
+        for (index, corner) in Self.corners.enumerated() {
+            let point = CGPoint(x: originX + (corner.0 - 232) * scale, y: originY + (corner.1 - 232) * scale)
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.closeSubpath()
+        return path
+    }
+}
+
 struct ChamferedPanel: Shape {
     var cut: CGFloat = 8
 

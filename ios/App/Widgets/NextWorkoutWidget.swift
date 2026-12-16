@@ -101,15 +101,21 @@ struct NextWorkoutView: View {
             switch family {
             case .accessoryCircular:
                 Gauge(value: week.fraction) {
-                    Image(systemName: "flame")
+                    FattyMark()
+                        .frame(width: 10, height: 10)
                 } currentValueLabel: {
                     Text("\(week.sessions)")
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 2) {
-                    Label("Fatty", systemImage: "flame")
-                        .font(.caption2.weight(.semibold))
+                    Label {
+                        Text("Fatty")
+                    } icon: {
+                        FattyMark()
+                            .frame(width: 10, height: 10)
+                    }
+                    .font(.caption2.weight(.semibold))
                         .widgetAccentable()
                     Text(snapshot.nextWorkout(at: entry.date).map { "Next: \($0)" } ?? (snapshot.nextWorkout == nil ? "No program" : "Open Fatty for this week"))
                         .font(.headline)
