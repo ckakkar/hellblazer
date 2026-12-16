@@ -67,7 +67,7 @@ export function LevelLedger({ levels, unit }: { levels: StrengthLevels; unit: Un
           {missing.sex && lifts.length > 0 && (
             <p>
               Levels use the middle of the men&apos;s and women&apos;s standards until you add your sex.{" "}
-              <Link href="/settings#details" className="hb-hit font-medium text-text">
+              <Link href="/settings#about-you" className="hb-hit font-medium text-text">
                 Add it
               </Link>
             </p>

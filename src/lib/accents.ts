@@ -1,4 +1,4 @@
-/** Selectable accent hues, named after Kengan Association member companies.
+/** Selectable accent hues, named for their colour.
  *  Keys must match the html[data-accent] blocks in globals.css, and `swatch`
  *  must be the same colour as that block's --accent-rgb: the Settings picker
  *  previews with it and the share card paints with it. */
@@ -17,12 +17,12 @@ export type Accent = {
 };
 
 export const ACCENTS: Accent[] = [
-  { key: "crimson", name: "Nogi", swatch: "#df2d28" },
-  { key: "ember", name: "Motorhead", swatch: "#e86c26" },
-  { key: "gold", name: "Dainippon", swatch: "#e2a02c" },
-  { key: "green", name: "Kouou", swatch: "#9caf88" },
-  { key: "slate", name: "Under Mount", swatch: "#96a2b4" },
-  { key: "violet", name: "Gandai", swatch: "#a86cff" },
+  { key: "crimson", name: "Crimson", swatch: "#df2d28" },
+  { key: "ember", name: "Ember", swatch: "#e86c26" },
+  { key: "gold", name: "Gold", swatch: "#e2a02c" },
+  { key: "green", name: "Sage", swatch: "#9caf88" },
+  { key: "slate", name: "Slate", swatch: "#96a2b4" },
+  { key: "violet", name: "Violet", swatch: "#a86cff" },
 ];
 
 export const ACCENT_KEYS = ACCENTS.map((a) => a.key);

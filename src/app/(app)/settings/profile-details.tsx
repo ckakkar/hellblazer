@@ -165,7 +165,7 @@ export function ProfileDetails({
             <span className="text-text">Saved</span>
           </>
         ) : (
-          "Sharpens your strength rank: standards are sex- and bodyweight-relative."
+          "Sets your levels: strength standards depend on sex, age and bodyweight."
         )}
       </p>
     </div>
