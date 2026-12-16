@@ -10,17 +10,14 @@ import { format } from "date-fns";
 import { cn, fitFigure } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useElapsed } from "@/components/resume-banner";
-import { FighterArt } from "@/components/tier/fighter-art";
 import { Portal } from "@/components/ui/portal";
-import { VictoryScreen } from "@/components/workout/victory-screen";
+import { FinishScreen } from "@/components/workout/finish-screen";
 import { formatElapsed } from "@/lib/workout-clock";
-import { randomVictory } from "@/lib/hype";
 import { useKeepAwake } from "@/lib/keep-awake";
 import { MUSCLE_LABEL } from "@/lib/muscles";
 import { kgToLb, toDisplayWeight, trimNum, type Unit } from "@/lib/units";
 import { estimatedMax, type BoardExercise, type BoardSet, type LiveBoard } from "@/lib/live-board";
 import type { LastPerformance } from "@/lib/data/sessions";
-import type { TierKey } from "@/lib/tiers";
 
 /** How long a finished workout's bell holds before the session page. */
 const BELL_MS = 4200;
@@ -29,10 +26,11 @@ const BACKSTOP_MS = 30_000;
 
 /**
  * The iPad's view of a workout under way on the iPhone or the watch. Nothing
- * here logs or changes anything: it's the arena screen. Sets land as they're
+ * here logs or changes anything: it's the live board. Sets land as they're
  * logged (the set table streams over Supabase Realtime), a broken record
- * rings the screen as it does on the phone, and the final bell plays when
- * the workout's finished, then hands over to the session's page. The screen
+ * glitches the New best banner in as it does on the phone, and the finish
+ * screen plays when the workout's finished, then hands over to the
+ * session's page. The screen
  * stays on while it's live (Keep screen on, in Profile).
  */
 export function LiveView({
@@ -45,7 +43,6 @@ export function LiveView({
   board,
   last,
   unit,
-  fighter,
   liftNotes = {},
 }: {
   sessionId: string;
@@ -57,13 +54,12 @@ export function LiveView({
   board: LiveBoard;
   last: Record<string, LastPerformance>;
   unit: Unit;
-  fighter: TierKey;
   /** The lifter's notes on movements: the one on the bar shows its own (read only here). */
   liftNotes?: LiftNotes;
 }) {
   const router = useRouter();
   useLiveRefresh(userId);
-  // An iPad on a stand stays awake for the whole bout.
+  // An iPad on a stand stays awake for the whole workout.
   useKeepAwake(finishedAt == null);
 
   // Sets on the board when the page opened don't animate; ones that arrive do.
@@ -72,7 +68,7 @@ export function LiveView({
   const current = board.exercises.find((e) => e.id === board.currentId) ?? null;
 
   // A record that lands while watching gets its moment.
-  const [removal, setRemoval] = useState<{ id: string; name: string; label: string; value: string } | null>(null);
+  const [record, setRecord] = useState<{ id: string; name: string; label: string; value: string } | null>(null);
   const [heard, setHeard] = useState("");
   const [shownLatest, setShownLatest] = useState(board.latestSetId);
   if (board.latestSetId !== shownLatest) {
@@ -80,7 +76,7 @@ export function LiveView({
     if (latest && current && !seen.has(latest.id)) {
       setHeard(`${current.name}, set ${latest.number}: ${weightLabel(latest.weightKg, unit)} ${unit} for ${latest.reps}.`);
       if (latest.record) {
-        setRemoval({
+        setRecord({
           id: latest.id,
           name: current.name,
           ...(latest.record === "weight"
@@ -94,17 +90,17 @@ export function LiveView({
     }
   }
   useEffect(() => {
-    if (!removal) return;
-    const t = setTimeout(() => setRemoval(null), 2600);
+    if (!record) return;
+    const t = setTimeout(() => setRecord(null), 2600);
     return () => clearTimeout(t);
-  }, [removal]);
+  }, [record]);
 
   // The bell, if the workout finishes while it's on screen.
   const [openedLive] = useState(finishedAt == null);
-  const [bell, setBell] = useState<string | null>(null);
-  if (openedLive && finishedAt && bell === null) setBell(randomVictory());
+  const [bell, setBell] = useState(false);
+  if (openedLive && finishedAt && !bell) setBell(true);
   useEffect(() => {
-    if (bell === null) return;
+    if (!bell) return;
     const t = setTimeout(() => router.replace(`/history/${sessionId}`), BELL_MS);
     return () => clearTimeout(t);
   }, [bell, router, sessionId]);
@@ -127,30 +123,15 @@ export function LiveView({
         {heard}
       </p>
 
-      {/* Masthead and scoreboard: the bout's name on the poster, the lifter's
-          fighter behind it, faded so it has no edge. */}
-      {/* Clipped at the sides: the art runs off the right edge on purpose,
-          and mustn't make the page pan. */}
+      {/* Masthead and scoreboard: the workout's name, then its numbers. */}
       <div className="relative isolate overflow-x-clip">
-        <div
-          aria-hidden
-          className="hb-live-art pointer-events-none absolute -top-12 right-[-3rem] -z-10 hidden h-[26rem] w-[56%] [--hb-fade:var(--color-bg)] md:block"
-        >
-          <FighterArt
-            fighterKey={fighter}
-            variant="hero"
-            fade="bottom"
-            className="absolute inset-0"
-            imageClassName="opacity-60"
-          />
-        </div>
         <header>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
             {finishedAt ? (
               <span className="font-medium text-text">Final</span>
             ) : (
               <span className="flex items-center gap-1.5 font-medium text-accent-ink">
-                <span className="size-2 rounded-full bg-accent" aria-hidden />
+                <span className="size-2 rounded-[3px] bg-accent" aria-hidden />
                 Live
               </span>
             )}
@@ -214,36 +195,36 @@ export function LiveView({
             seen={seen}
           />
         ) : (
-          <p className="rounded-3xl bg-surface p-6 text-[15px] text-muted">No exercises in this workout yet.</p>
+          <p className="cy-frame p-6 text-[15px] [--cut:14px] text-muted">No exercises in this workout yet.</p>
         )}
         <TheCard board={board} unit={unit} live={!finishedAt} />
       </div>
 
-      {removal && (
+      {record && (
         <Portal>
-          <div key={removal.id} aria-hidden className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]" />
+          <div key={record.id} aria-hidden className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]" />
           <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[55] flex justify-center px-4">
-            <div className="hb-plate hb-pr-banner relative w-full max-w-md overflow-hidden rounded-2xl bg-elevated/95 py-3.5 pl-5 pr-4 shadow-raised backdrop-blur">
+            <div className="hb-plate hb-pr-banner cy-frame w-full max-w-md py-3.5 pl-5 pr-4 [--cut:12px] [--frame:rgb(var(--accent-rgb)/0.75)]">
               <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
-              <span
-                aria-hidden
-                className="hb-pr-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-text/[0.12] to-transparent"
-              />
               <div className="flex items-baseline justify-between gap-3">
-                <span className="hb-pr-word font-display text-[1.375rem] leading-none text-accent">Removal</span>
-                <span className="truncate text-[13px] text-muted">{removal.name}</span>
+                <span
+                  data-text="New best"
+                  className="hb-pr-word cy-glitch font-display shrink-0 text-[1.375rem] uppercase leading-none text-accent"
+                >
+                  New best
+                </span>
+                <span className="truncate text-[13px] text-muted">{record.name}</span>
               </div>
-              <p className="mt-3 text-[13px] text-muted">{removal.label}</p>
-              <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{removal.value}</p>
+              <p className="cy-label mt-3 text-muted">{record.label}</p>
+              <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{record.value}</p>
             </div>
           </div>
         </Portal>
       )}
 
       {bell && (
-        <VictoryScreen
-          word={bell}
-          fighter={fighter}
+        <FinishScreen
+          levelUps={[]}
           records={board.records}
           stats={[
             { label: "Volume", value: volume.value, unit: volume.unit },
@@ -292,7 +273,7 @@ function OnTheBar({
   ].filter(Boolean);
 
   return (
-    <section aria-labelledby="hb-on-bar" className="rounded-3xl bg-surface p-5 sm:p-6 lg:p-7">
+    <section aria-labelledby="hb-on-bar" className="cy-frame p-5 [--cut:14px] sm:p-6 lg:p-7">
       <p className="flex items-baseline justify-between gap-3 text-[13px] text-muted">
         <span>{hasSet ? "On the bar" : "Up first"}</span>
         {top && (
@@ -384,7 +365,7 @@ function OnTheBar({
 /** The whole workout in order: done, on the bar, still to come. */
 function TheCard({ board, unit, live }: { board: LiveBoard; unit: Unit; live: boolean }) {
   return (
-    <section aria-labelledby="hb-the-card" className="self-start rounded-3xl bg-surface py-2">
+    <section aria-labelledby="hb-the-card" className="cy-frame self-start py-2 [--cut:14px]">
       <h2 id="hb-the-card" className="px-5 pb-1 pt-3 text-[13px] text-muted">
         The card
       </h2>
@@ -397,7 +378,7 @@ function TheCard({ board, unit, live }: { board: LiveBoard; unit: Unit; live: bo
               <span
                 aria-hidden
                 className={cn(
-                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+                  "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-[3px]",
                   e.done ? "bg-text text-bg" : now ? "bg-accent" : "border border-text/[0.18]",
                 )}
               >

@@ -19,6 +19,10 @@ const eslintConfig = defineConfig([
     "app-shell/**",
     // Local, git-ignored launch-video project (vendored minified GSAP).
     "brag-output*/**",
+    // Local, git-ignored: the mock preview's scripts and the QA team's repros.
+    "dev-mocks/**",
+    ".next-*/**",
+    ".team/**",
   ]),
 ]);
 

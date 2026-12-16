@@ -2,21 +2,18 @@ import sharp from "sharp";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ACID, GROUND, MARK_PATH } from "./fatty-mark.mjs";
 
 // Generates iOS PWA launch screens (apple-touch-startup-image): true black with
-// the flame mark centred, so tapping the home-screen icon shows Fatty
+// Fatty's mark centred, so tapping the home-screen icon shows Fatty
 // instead of a white flash. Mirrors BootSplash exactly (same black, same mark,
 // same 44pt size) so the hand-off from launch image to app is invisible.
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const BG = "#000000";
-const ACCENT = "#df2d28";
+const BG = GROUND;
+const ACCENT = ACID;
 /** Mark size in CSS points; must match BootSplash. */
 const MARK_PT = 44;
-// lucide "flame"
-const FLAME =
-  "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z";
-
 // portrait: image px (w,h) + CSS device dims (dw,dh) + dpr for the media query
 const DEVICES = [
   { w: 1290, h: 2796, dw: 430, dh: 932, dpr: 3 }, // 14/15 Pro Max
@@ -33,12 +30,13 @@ const DEVICES = [
 
 function svg(w, h, dpr) {
   const size = MARK_PT * dpr;
-  const scale = size / 24;
-  const x = w / 2 - size / 2;
-  const y = h / 2 - size / 2;
+  // MARK_PATH sits on a 1024 square; its F fills the 560 square at 232.
+  const scale = size / 560;
+  const x = w / 2 - size / 2 - 232 * scale;
+  const y = h / 2 - size / 2 - 232 * scale;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <rect width="${w}" height="${h}" fill="${BG}"/>
-  <g transform="translate(${x} ${y}) scale(${scale})"><path d="${FLAME}" fill="none" stroke="${ACCENT}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="translate(${x} ${y}) scale(${scale})"><path d="${MARK_PATH}" fill="${ACCENT}"/></g>
 </svg>`;
 }
 

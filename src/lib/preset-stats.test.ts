@@ -11,7 +11,6 @@ const library: LibraryMuscles = new Map([
 const preset: Preset = {
   id: "t",
   name: "Test · Test",
-  fighter: "ohma",
   description: "",
   days: [
     {

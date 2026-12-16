@@ -18,19 +18,40 @@ const KEEP = 3;
 async function mint(kind: "watch" | "phone"): Promise<{ token: string; userId: string }> {
   const { supabase, user } = await getAuthedContext();
   const token = newWatchToken();
-  const { error } = await supabase
+  const { data: created, error } = await supabase
     .from("watch_link")
-    .insert({ user_id: user.id, token_hash: hashWatchToken(token), kind });
+    .insert({ user_id: user.id, token_hash: hashWatchToken(token), kind })
+    .select("id")
+    .single();
   if (error) throw error;
 
-  const { data: links } = await supabase
-    .from("watch_link")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("kind", kind)
-    .order("created_at", { ascending: false });
-  const stale = (links ?? []).slice(KEEP).map((link) => link.id);
-  if (stale.length > 0) await supabase.from("watch_link").delete().in("id", stale);
+  // The oldest past KEEP stop working before the new token is handed over:
+  // if they can't be retired, the new one is withdrawn (it was never given
+  // out) and the link fails, to be tried again, rather than leave more
+  // devices able to read and write the account than it should.
+  const retire = async () => {
+    const { data: links, error: listError } = await supabase
+      .from("watch_link")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("kind", kind)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
+    if (listError) throw listError;
+    const stale = (links ?? []).slice(KEEP).map((link) => link.id);
+    if (stale.length === 0) return;
+    const { error: deleteError } = await supabase.from("watch_link").delete().in("id", stale);
+    if (deleteError) throw deleteError;
+  };
+  try {
+    await retire();
+  } catch (e) {
+    await supabase.from("watch_link").delete().eq("id", created.id).then(
+      () => {},
+      () => {},
+    );
+    throw e;
+  }
   revalidatePath("/settings");
   return { token, userId: user.id };
 }

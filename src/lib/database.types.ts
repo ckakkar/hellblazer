@@ -47,16 +47,19 @@ export type Database = {
       apple_token: {
         Row: {
           refresh_token: string
+          revoked_at: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           refresh_token: string
+          revoked_at?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           refresh_token?: string
+          revoked_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -834,10 +837,22 @@ export type Database = {
         Args: { p_changes: Json; p_table: string }
         Returns: undefined
       }
+      claim_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+          p_timezone?: string
+          p_user_agent?: string
+        }
+        Returns: undefined
+      }
+      clear_history: { Args: never; Returns: undefined }
       claim_apns_device: {
         Args: { p_alerts?: boolean; p_timezone?: string; p_token: string }
         Returns: undefined
       }
+      discard_session: { Args: { p_session: string }; Returns: string }
       create_program: {
         Args: {
           p_duration_weeks: number
@@ -881,6 +896,35 @@ export type Database = {
           tier: string
           total_volume: number
           username: string
+        }[]
+      }
+      complete_onboarding: {
+        Args: {
+          p_birth_date?: string
+          p_display_name?: string
+          p_height_cm?: number
+          p_sex?: string
+          p_weigh_date?: string
+          p_weight_kg?: number
+        }
+        Returns: boolean
+      }
+      level_sets: {
+        Args: {
+          p_body_names: string[]
+          p_exclude_session?: string
+          p_names: string[]
+          p_since: string
+          p_user?: string
+        }
+        Returns: {
+          bodyweight_kg: number
+          exercise_id: string
+          exercise_name: string
+          reps: number
+          session_date: string
+          session_id: string
+          weight_kg: number
         }[]
       }
       lift_trends: {

@@ -62,12 +62,13 @@ export function NumberStepper({
     suffix ? "2rem" : "0px",
   );
   const button =
-    "flex w-12 shrink-0 items-center justify-center text-muted transition-colors hover:text-text active:bg-text/[0.06] @max-[11rem]:w-9";
+    "flex w-12 shrink-0 items-center justify-center text-muted transition-colors hover:text-text active:text-accent @max-[11rem]:w-9";
 
   return (
     <div
       className={cn(
-        "@container flex items-stretch overflow-hidden rounded-2xl bg-surface-2",
+        // A readout in a cut frame; typing in it lights the edge in the signal.
+        "@container cy-frame flex items-stretch [--cut:10px] [--frame-fill:var(--color-surface-2)] has-[input:focus]:[--frame:rgb(var(--signal-rgb)/0.8)]",
         size === "lg" ? "h-[4.25rem]" : "h-14",
         className,
       )}
@@ -101,7 +102,7 @@ export function NumberStepper({
             ...figure,
             fontSize: "max(16px, min(var(--fit-max), calc((100cqw - var(--fit-reserve)) / var(--fit-em))))",
           }}
-          className="font-display h-full w-full min-w-0 bg-transparent text-center text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-text/25"
+          className="font-display h-full w-full min-w-0 bg-transparent text-center text-text focus:outline-none"
         />
         {suffix && (
           <span className="pointer-events-none absolute right-2 text-[13px] text-muted">

@@ -191,15 +191,24 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
+  // Without the service key nothing here can run, the purge included: a
+  // failed run, not a skipped one, so the cron's log shows it.
   const svc = createServiceClient();
-  if (!svc) return NextResponse.json({ skipped: "service client unavailable" });
+  if (!svc) return NextResponse.json({ ok: false, error: "service client unavailable" }, { status: 500 });
 
   // Workouts deleted more than 30 days ago go for good (Recently deleted).
-  const { data: purged } = await svc.rpc("purge_deleted_sessions");
+  // A purge that failed still lets the reminders go, but the run ends as a
+  // failure, so 30 days doesn't quietly become forever.
+  const { data: purged, error: purgeError } = await svc.rpc("purge_deleted_sessions");
+  if (purgeError) console.error("purge_deleted_sessions failed", purgeError.message);
+  const finish = (body: Record<string, unknown>) =>
+    purgeError
+      ? NextResponse.json({ ...body, ok: false, purgeError: purgeError.message }, { status: 500 })
+      : NextResponse.json(body);
 
   const web = pushConfigured();
   const ios = apnsConfigured();
-  if (!web && !ios) return NextResponse.json({ skipped: "push not configured", purged });
+  if (!web && !ios) return finish({ skipped: "push not configured", purged });
 
   // Everyone with somewhere to send to, a page at a time (selectAll), in a
   // stable order. Phones with alerts off only take silent widget pushes.
@@ -249,7 +258,7 @@ export async function GET(request: NextRequest) {
       .from("profile")
       .select("user_id, reminder_hour, weekly_recap, recap_sent_on")
       .in("user_id", userIds.slice(i, i + 100));
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    if (error) return NextResponse.json({ ok: false, error: error.message, purged, purgeError: purgeError?.message }, { status: 500 });
     profiles.push(...(data ?? []));
   }
 
@@ -266,10 +275,25 @@ export async function GET(request: NextRequest) {
       // Every device is tried, and one that throws counts as one that
       // failed: a later device's error can't lose the count of those that
       // got it (which would give the claim back, and send them it twice).
+      //
+      // Each device is checked as still this lifter's just before it's sent
+      // to: the lists above were read at the start of the run, and a browser
+      // or phone signed into another account since then must not show this
+      // lifter's program on its lock screen.
+      const stillTheirs = async (table: "push_subscription" | "apns_device", key: string) => {
+        const q =
+          table === "push_subscription"
+            ? svc.from("push_subscription").select("user_id").eq("endpoint", key).eq("user_id", p.user_id)
+            : svc.from("apns_device").select("user_id").eq("token", key).eq("user_id", p.user_id).eq("alerts", true);
+        const { data, error } = await q.limit(1);
+        if (error) throw error;
+        return (data?.length ?? 0) > 0;
+      };
       const send = async (payload: { title: string; body: string; url: string; tag: string }) => {
         let sent = 0;
         for (const s of userSubs) {
           try {
+            if (!(await stillTheirs("push_subscription", s.endpoint))) continue;
             const r = await sendPush(s, payload);
             if (r.ok) sent++;
             else if (r.gone) await svc.from("push_subscription").delete().eq("endpoint", s.endpoint);
@@ -279,6 +303,7 @@ export async function GET(request: NextRequest) {
         }
         for (const d of userPhones) {
           try {
+            if (!(await stillTheirs("apns_device", d.token))) continue;
             const r = await sendApns(d.token, payload);
             if (r.ok) sent++;
             else if (r.gone) await svc.from("apns_device").delete().eq("token", d.token);
@@ -303,7 +328,7 @@ export async function GET(request: NextRequest) {
           try {
             sent = await send({
               title: "Time to train",
-              body: `${due.nextName} is up in ${due.programName}. Climb the ladder.`,
+              body: `${due.nextName} is up in ${due.programName}.`,
               url: "/log",
               tag: "reminder",
             });
@@ -338,5 +363,5 @@ export async function GET(request: NextRequest) {
     }
   });
 
-  return NextResponse.json({ ok: true, lifters: profiles.length, notified, recapped, failed, purged });
+  return finish({ ok: true, lifters: profiles.length, notified, recapped, failed, purged });
 }

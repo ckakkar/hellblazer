@@ -3,12 +3,11 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Flame, LogOut, Play, Plus, Radio, Trophy, X } from "lucide-react";
-import { FighterArt } from "@/components/tier/fighter-art";
+import { ChevronRight, LogOut, Play, Plus, Radio, X } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 import { Portal } from "@/components/ui/portal";
 import { useModal, usePresence } from "@/components/ui/use-modal";
 import { signOutOfApp } from "@/lib/sign-out";
-import { MAX_RANK, type TierKey } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 import { useLiveWorkout } from "@/lib/live-workout";
 import { useIPadApp } from "@/components/ipad-app";
@@ -19,10 +18,6 @@ const EXIT_MS = 240;
 
 export type NavIdentity = {
   name: string;
-  ringName: string | null;
-  tierKey: TierKey | null;
-  tierName: string | null;
-  rank: number | null;
 };
 
 /** One line under each destination, so a tile says what's behind it. */
@@ -36,8 +31,8 @@ const HINTS: Record<string, string> = {
  * The phone's full-page menu, behind the top bar's ••• (which becomes the ✕
  * in the same spot). The page frosts over and the menu rises in: who you
  * are first, then the destinations the tab bar has no room for as big
- * thumb-sized tiles, with King of the Hill fronted by the fighter at the top
- * of the ladder. One tap goes anywhere; the tab bar keeps the everyday five.
+ * thumb-sized tiles. One tap goes anywhere; the tab bar keeps the everyday
+ * five.
  */
 export function MenuOverlay({
   open,
@@ -65,9 +60,7 @@ export function MenuOverlay({
   const main = (ipad ? IPAD_BOTTOM_NAV : BOTTOM_NAV).filter(
     (i) => i.href !== "/log" && i.href !== "/settings",
   );
-  const tiles = SECONDARY_NAV.filter(
-    (i) => i.href !== "/leaderboard" && !main.some((m) => m.href === i.href),
-  );
+  const tiles = SECONDARY_NAV.filter((i) => !main.some((m) => m.href === i.href));
   // Items rise in one after another, top to bottom.
   const rise = (i: number) => ({ animationDelay: `${60 + i * 45}ms` });
 
@@ -93,15 +86,15 @@ export function MenuOverlay({
             href="/dashboard"
             onClick={onClose}
             aria-label="Home"
-            className="flex size-11 items-center justify-center rounded-full"
+            className="flex size-11 items-center justify-center rounded-[3px]"
           >
-            <Flame className="size-[22px] text-accent" strokeWidth={2.25} />
+            <FattyMark className="size-[18px] text-accent" />
           </Link>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="hb-menu-close flex size-11 items-center justify-center rounded-full bg-text/[0.08] text-text"
+            className="hb-menu-close cy-cut flex size-11 items-center justify-center bg-text/[0.08] text-text [--cut:7px] active:bg-text/[0.14]"
           >
             <X className="size-5" />
           </button>
@@ -112,31 +105,17 @@ export function MenuOverlay({
           <Link
             href="/settings"
             onClick={onClose}
-            className="hb-hero-rise flex items-center gap-3.5 rounded-3xl bg-text/[0.07] p-3 pr-4 transition-colors active:bg-text/[0.1]"
+            className="hb-hero-rise cy-frame flex items-center gap-3.5 p-3 pr-4 [--cut:12px] active:[--frame-fill:var(--color-surface-2)]"
             style={rise(0)}
           >
-            {identity.tierKey ? (
-              <FighterArt
-                fighterKey={identity.tierKey}
-                variant="thumbnail"
-                className="size-14 shrink-0 rounded-2xl bg-surface-2"
-              />
-            ) : (
-              <span className="font-display flex size-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-[1.375rem] text-muted">
-                {identity.name.charAt(0).toUpperCase()}
-              </span>
-            )}
+            <span className="font-display cy-cut flex size-14 shrink-0 items-center justify-center bg-surface-2 text-[1.375rem] text-signal [--cut:8px]">
+              {identity.name.charAt(0).toUpperCase()}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[17px] font-semibold tracking-[-0.015em] text-text">
                 {identity.name}
               </span>
-              <span className="block truncate text-[13px] text-muted">
-                {identity.tierName
-                  ? `${identity.tierName}, rank ${identity.rank} of ${MAX_RANK}`
-                  : identity.ringName
-                    ? `@${identity.ringName}`
-                    : "Profile and settings"}
-              </span>
+              <span className="block truncate text-[13px] text-muted">Profile and settings</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted" />
           </Link>
@@ -155,39 +134,26 @@ export function MenuOverlay({
                   >
                     <span
                       className={cn(
-                        "font-display text-[2.125rem] leading-[1.05] transition-colors",
+                        "text-[2.125rem] font-bold uppercase leading-[1.08] tracking-[0.01em] transition-colors",
                         active ? "text-text" : "text-text/55 group-active:text-text",
                       )}
                     >
                       {item.label}
                     </span>
-                    {active && <span className="size-2 rounded-full bg-accent" aria-hidden />}
+                    {active && <span className="h-0.5 w-6 bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb)/0.9)]" aria-hidden />}
                   </Link>
                 </li>
               );
             })}
           </ul>
 
-          {/* King of the Hill, fronted by the top of the ladder */}
-          <Link
-            href="/leaderboard"
-            onClick={onClose}
-            aria-current={isActive("/leaderboard") ? "page" : undefined}
-            className="hb-plate hb-hero-rise relative isolate mt-auto flex h-40 flex-col justify-end overflow-hidden rounded-3xl bg-surface p-4 [--hb-fade:var(--color-surface)] [@media(min-height:761px)]:mt-2"
-            style={rise(4)}
+          {/* On a tall screen the list above takes the space; without it, the tiles drop to thumb reach. */}
+          <div
+            className={cn(
+              "mt-auto grid gap-3 [@media(min-height:761px)]:mt-2",
+              tiles.length === 2 ? "grid-cols-2" : "grid-cols-3",
+            )}
           >
-            <FighterArt
-              fighterKey="kuroki"
-              variant="card"
-              fade="corner"
-              className="absolute inset-y-0 right-0 -z-10 w-[62%]"
-            />
-            <Trophy className="size-5 text-accent" />
-            <span className="font-display mt-2 text-[1.625rem] leading-none text-text">King of the Hill</span>
-            <span className="mt-1.5 text-[13px] text-muted">The standings, by volume lifted</span>
-          </Link>
-
-          <div className={cn("grid gap-3", tiles.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
             {tiles.map((item, i) => {
               const active = isActive(item.href);
               return (
@@ -197,13 +163,15 @@ export function MenuOverlay({
                   onClick={onClose}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "hb-hero-rise flex h-[7.5rem] flex-col justify-between rounded-3xl p-3.5 transition-colors",
-                    active ? "bg-text/[0.12]" : "bg-text/[0.07] active:bg-text/[0.1]",
+                    "hb-hero-rise cy-frame flex h-[7.5rem] flex-col justify-between p-3.5 [--cut:12px]",
+                    active
+                      ? "[--frame-fill:var(--color-surface-2)] [--frame:rgb(var(--signal-rgb)/0.5)]"
+                      : "active:[--frame-fill:var(--color-surface-2)]",
                   )}
                   style={rise(5 + i)}
                 >
-                  <span className="flex size-10 items-center justify-center rounded-full bg-text/[0.08]">
-                    <item.icon className="size-5 text-text" />
+                  <span className="flex size-10 items-center justify-center rounded-[2px] bg-signal/[0.08]">
+                    <item.icon className="size-5 text-signal" />
                   </span>
                   <span>
                     <span className="block text-[15px] font-semibold tracking-[-0.01em] text-text">{item.label}</span>
@@ -218,7 +186,7 @@ export function MenuOverlay({
             <Link
               href={live ? `/log/${live}` : "/log"}
               onClick={onClose}
-              className="hb-hero-rise hb-glow mt-1 flex h-14 items-center justify-center gap-2 rounded-2xl bg-accent text-[16px] font-semibold text-black"
+              className="hb-hero-rise cy-cut mt-1 flex h-14 items-center justify-center gap-2 bg-accent text-[15px] font-semibold uppercase tracking-[0.06em] text-on-accent [--cut:12px] active:opacity-85"
               style={rise(8)}
             >
               {ipad ? (
@@ -240,7 +208,7 @@ export function MenuOverlay({
             <form action={signOutOfApp}>
               <button
                 type="submit"
-                className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[14px] font-medium text-muted transition-colors hover:text-danger"
+                className="flex shrink-0 items-center gap-1.5 rounded-[3px] px-3 py-2 text-[14px] font-medium text-muted transition-colors hover:text-danger"
               >
                 <LogOut className="size-4" />
                 Sign out

@@ -67,7 +67,7 @@ export function PastWorkoutSheet({ open, onClose }: { open: boolean; onClose: ()
         <div className="divide-y divide-text/[0.06] rounded-2xl bg-surface-2/60">
           {/* Each choice shows as text, with the system's own picker laid
             invisibly over it (16px, so iOS doesn't zoom). */}
-          <label className="relative flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-[15px] text-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-text/25">
+          <label className="relative flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-[15px] text-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal/70">
             Day
             <span className="tnum text-muted">{format(parseISO(date), "EEE d MMM")}</span>
             <input
@@ -86,7 +86,7 @@ export function PastWorkoutSheet({ open, onClose }: { open: boolean; onClose: ()
               className="absolute inset-0 size-full cursor-pointer text-base opacity-0"
             />
           </label>
-          <label className="relative flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-[15px] text-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-text/25">
+          <label className="relative flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-[15px] text-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal/70">
             Started
             <span className="tnum text-muted">{timeLabel}</span>
             <input

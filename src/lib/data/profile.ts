@@ -12,29 +12,21 @@ export async function getProfile(): Promise<Profile | null> {
 }
 
 /**
- * Has the lifter finished the welcome flow? A narrow single-column read, since
- * the (app) layout runs this on every navigation. Missing profile row (a
- * brand-new Google sign-in) counts as not onboarded.
+ * What the app shell needs on every page: whether the welcome flow is done,
+ * and the name to show in the menu. A narrow read, since the (app) layout
+ * runs it on every navigation. A missing profile row (a brand-new sign-in)
+ * counts as not onboarded.
  */
-/** What the app shell needs on every page: whether first-run setup is done,
- *  and who to show in the menu. One small read. */
 export type ShellProfile = {
   onboarded: boolean;
   displayName: string | null;
-  ringName: string | null;
-  tier: string | null;
 };
 
 export async function getShellProfile(): Promise<ShellProfile> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("profile")
-    .select("onboarded_at, display_name, username, tier")
-    .maybeSingle();
+  const { data } = await supabase.from("profile").select("onboarded_at, display_name").maybeSingle();
   return {
     onboarded: Boolean(data?.onboarded_at),
     displayName: data?.display_name ?? null,
-    ringName: data?.username ?? null,
-    tier: data?.tier ?? null,
   };
 }

@@ -228,6 +228,8 @@ export function NotificationsManager({
           ? `Test sent to this ${deviceName()}: check your notifications.`
           : r.error === "no_subscription"
             ? `Enable notifications on this ${deviceName()} first.`
+            : r.error === "lookup_failed"
+              ? "Couldn't check this device's notifications. Try again in a moment."
             : r.error === "not_configured"
               ? "Push isn't configured on the server yet."
               : `Couldn't reach this ${deviceName()}. Try again, or turn notifications off and on.`,
@@ -303,7 +305,7 @@ export function NotificationsManager({
       ) : (
         <>
           <div className="flex items-center gap-2 text-sm text-text">
-            <span className="flex size-6 items-center justify-center rounded-full bg-text/[0.08] text-text">
+            <span className="flex size-6 items-center justify-center rounded-[3px] bg-text/[0.08] text-text">
               <Bell className="size-3.5" />
             </span>
             Notifications are on for this device.

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="19 October 2026">
+    <LegalPage title="Privacy" updated="17 December 2026">
       <p className="text-text">
         Fatty keeps your training data so it can show it back to you. It isn&apos;t sold, used for
         advertising, or used to track you across other apps and sites.
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Your training:</strong> workouts, exercises, sets, programs, templates, notes and
-            bodyweight, plus any profile details you add: birthday, sex, height and ring name.
+            bodyweight, plus any profile details you add: birthday, sex and height.
           </li>
           <li>
             <strong>Notifications:</strong> if you turn them on, a push token for your browser,
@@ -40,16 +40,13 @@ export default function PrivacyPage() {
         <h2>Who else sees it</h2>
         <ul>
           <li>
-            <strong>Other signed-in lifters</strong> see your ring name, your rank and the total
-            weight you&apos;ve lifted on King of the Hill, and only if you set a ring name. Your
-            name, email, measurements and workouts are never shown to anyone else.
+            <strong>Other lifters</strong> never see anything of yours: your name, email,
+            measurements, workouts and levels are yours alone. A share card is made only when you
+            share it.
           </li>
           <li>
-            <strong>The strength judge:</strong> when you ask for a rank, a summary of your training is
-            sent to DeepSeek&apos;s AI, which decides the rank: each lift&apos;s name and best numbers,
-            how often and how much you train, your program&apos;s name and week, and the profile
-            details you&apos;ve added (sex, age, height, bodyweight). Never your name or email.
-            Nothing is sent unless you ask.
+            <strong>Your strength levels</strong> are worked out by Fatty itself, from your sets and
+            the profile details you add. Nothing you log is sent to an AI service.
           </li>
           <li>
             <strong>The services that run Fatty:</strong> Supabase (database and sign-in, hosted in
@@ -78,7 +75,7 @@ export default function PrivacyPage() {
         <h2>Cookies and tracking</h2>
         <p>
           Fatty&apos;s cookies keep you signed in and remember your own settings on this device: your
-          units, accent colour, light or dark, and time zone (so &quot;today&quot; is your today). The
+          units, accent colour and time zone (so &quot;today&quot; is your today). The
           logger also keeps unsaved sets on your device until they reach the server. There are no
           ads, no analytics services and no tracking. When something in the app fails, it tells the
           server what kind of failure and on which page, so a bug can be found and fixed; never who

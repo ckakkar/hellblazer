@@ -62,8 +62,10 @@ export function ProgramProgressCard({
             <span
               key={i}
               className={cn(
-                "h-1 flex-1 rounded-full",
-                status === "done" ? "bg-text" : status === "skipped" ? "bg-text/35" : "bg-text/[0.1]",
+                // Done days in the signal: history is cyan, the accent is
+                // only for what's live.
+                "h-1 flex-1",
+                status === "done" ? "bg-signal" : status === "skipped" ? "bg-signal/35" : "bg-text/[0.1]",
               )}
             />
           ))}
@@ -93,9 +95,14 @@ export function ProgramProgressCard({
     // shows the workout under way (globals.css hides the banner).
     <section
       data-live-card={live && !isCompleted && !isPaused ? "" : undefined}
-      className={cn("rounded-3xl bg-surface p-5 sm:p-6", className)}
+      className={cn(
+        "cy-frame p-5 [--cut:14px] sm:p-6",
+        // A workout under way lights the frame: the one live thing on the page.
+        live && !isCompleted && !isPaused && "[--frame:rgb(var(--accent-rgb)/0.55)]",
+        className,
+      )}
     >
-      <div className="flex items-center justify-between gap-3 text-[13px]">
+      <div className="cy-label flex items-center justify-between gap-3">
         {href ? (
           <Link
             href={href}
@@ -107,7 +114,7 @@ export function ProgramProgressCard({
         ) : (
           <span className="min-w-0 truncate text-muted">{program.name}</span>
         )}
-        <span className="tnum shrink-0 text-muted">{status}</span>
+        <span className="shrink-0 text-muted">{status}</span>
       </div>
 
       {isCompleted ? (
@@ -145,7 +152,7 @@ export function ProgramProgressCard({
             href={`/log/${live.id}`}
             prefetch
             transitionTypes={["nav-forward"]}
-            className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hb-glow mt-5 w-full")}
+            className={cn(buttonVariants({ variant: "accent", size: "lg" }), "mt-5 w-full")}
           >
             {ipad ? <Radio className="size-4" /> : <Play className="size-4" />}
             {ipad ? "Watch live" : "Resume"}
@@ -180,7 +187,7 @@ export function ProgramProgressCard({
               label="Start workout"
               variant="accent"
               size="lg"
-              className="hb-glow flex-1"
+              className="flex-1"
             />
             <SkipWorkoutButton programDayId={nextDay.id} size="lg" />
           </div>

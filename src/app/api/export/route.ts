@@ -23,6 +23,7 @@ function text(v: string | null | undefined): string {
 }
 
 type ExportRow = {
+  id: string;
   set_number: number | null;
   weight_kg: number | null;
   reps: number | null;
@@ -50,26 +51,31 @@ export async function GET() {
 
   // Paged: PostgREST caps a single response (1,000 rows by default), and one
   // unpaged read silently exported only the oldest sets once a lifter had
-  // more. Steps by the rows actually returned, so a lower server cap still
-  // walks the whole log; id breaks created_at ties so pages never overlap.
+  // more. Each page starts after the last id the one before ended on
+  // (keyset), never at a row count: a set deleted on another device mid-export
+  // would shift every later offset by one and drop a set that's still there.
+  // Sorted by when each set was logged once all are in.
   const rows: ExportRow[] = [];
   for (;;) {
-    const { data, error } = await supabase
+    let page = supabase
       .from("set")
       .select(
-        `set_number, weight_kg, reps, rpe, is_warmup, kind, created_at,
+        `id, set_number, weight_kg, reps, rpe, is_warmup, kind, created_at,
          session_exercise:session_exercise_id (
            exercise:exercise_id ( name, primary_muscle ),
            session:session_id ( date, title )
          )`,
       )
-      .order("created_at", { ascending: true })
       .order("id", { ascending: true })
-      .range(rows.length, rows.length + EXPORT_PAGE - 1);
+      .limit(EXPORT_PAGE);
+    const last = rows.at(-1);
+    if (last) page = page.gt("id", last.id);
+    const { data, error } = await page;
     if (error) return new NextResponse("Export failed", { status: 500 });
     if (!data || data.length === 0) break;
     rows.push(...(data as unknown as ExportRow[]));
   }
+  rows.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const header = [
     "date",
     "session",

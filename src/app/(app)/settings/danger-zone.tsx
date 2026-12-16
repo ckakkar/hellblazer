@@ -102,8 +102,8 @@ export function DangerZone({
         <div>
           <div className="text-[15px] font-medium text-danger">Delete account</div>
           <p className="mt-0.5 text-[13px] leading-5 text-muted">
-            Deletes your account and everything in it: sessions, programs, bodyweight,
-            rank and settings. Cannot be undone.
+            Deletes your account and everything in it: sessions, programs, bodyweight
+            and settings. Cannot be undone.
           </p>
           {deleteError && !signInAgain && (
             <p role="alert" className="mt-1 text-[13px] leading-5 text-danger">

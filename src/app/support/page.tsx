@@ -45,7 +45,7 @@ export default function SupportPage() {
       <section>
         <h2>On iPad</h2>
         <p>
-          The iPad app is for looking back and planning: your rank, progress and history, and
+          The iPad app is for looking back and planning: your strength level, progress and history, and
           building programs, templates and exercises. Workouts are started and logged on your
           iPhone or Apple Watch. While one is under way, the iPad shows it live, set by set.
         </p>

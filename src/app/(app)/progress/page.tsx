@@ -15,8 +15,8 @@ import { LiftTrends } from "@/components/charts/lift-trends";
 import { RecentRecords } from "@/components/charts/recent-records";
 import { RepRangeChart } from "@/components/charts/rep-range-chart";
 import { getUnit } from "@/lib/settings";
-import { getProfile } from "@/lib/data/profile";
-import { LadderStanding } from "@/components/tier/ladder-standing";
+import { getStrengthLevels } from "@/lib/data/strength";
+import { LevelLedger } from "@/components/levels/level-ledger";
 import { OneRepMaxBoard } from "@/components/one-rep-max-board";
 import { PageHeader, EmptyState, SectionLabel } from "@/components/ui/page-header";
 import { ChartCard } from "@/components/ui/chart-card";
@@ -46,10 +46,10 @@ export default async function ProgressPage({
 }) {
   const sp = await searchParams;
   const tab = sp.tab === "muscle" ? "muscle" : "exercise";
-  const [loggedExercises, unit, profile, oneRepMaxes, trends] = await Promise.all([
+  const [loggedExercises, unit, levels, oneRepMaxes, trends] = await Promise.all([
     getLoggedExercises(),
     getUnit(),
-    getProfile(),
+    getStrengthLevels(),
     getAllExercise1RMs(),
     getTopLiftTrends(4, 12),
   ]);
@@ -86,9 +86,9 @@ export default async function ProgressPage({
       >
         <ProgressBody>
           {/* On a desktop the page splits: the open lift (or muscle) on the left,
-              the latest records and the ladder beside it, and every lift below in
-              two columns. On a phone the right column dissolves back into the
-              single stack, in the order it always had. */}
+              every lift's level heading the column beside it, then the latest
+              records, and every lift below in two columns. On a phone the right
+              column dissolves back into the single stack, the levels last. */}
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start lg:gap-x-8 lg:gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)]">
             <div className="min-w-0">
               {tab === "exercise" ? (
@@ -130,8 +130,8 @@ export default async function ProgressPage({
                   </div>
                 </>
               )}
-              <div className="order-1 min-w-0 lg:order-none">
-                <LadderStanding tierKey={profile?.tier ?? null} />
+              <div className="order-1 min-w-0 lg:-order-1">
+                <LevelLedger levels={levels} unit={unit} />
               </div>
             </aside>
 
@@ -189,9 +189,9 @@ async function ExerciseTab({
         </Link>
       </section>
 
-      {/* A lift's personal records are a tale of the tape by any other name, so
-          they're set as one: the lift is named, and the records read down a
-          column instead of sitting in four equal boxes. */}
+      {/* A lift's personal records read as one record sheet: the lift is
+          named, and the records read down a column instead of sitting in four
+          equal boxes. */}
       <Tape title={`${exerciseName} records`}>
         <TapeRow
           label="Best 1RM"
@@ -264,7 +264,7 @@ function LiftLead({
       <p className="mt-3 max-w-md text-[15px] leading-6 text-text/80">
         {line}{" "}
         <span className="whitespace-nowrap text-muted">
-          <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full bg-accent align-middle" />
+          <span aria-hidden className="mr-1.5 inline-block size-2 rounded-[3px] bg-accent align-middle" />
           {recordIsLatest && story.sessions > 1
             ? `A record, ${format(parseISO(story.record.date), "d MMM")}.`
             : `Record ${w(story.record.value)} ${unit}, ${format(parseISO(story.record.date), "d MMM")}.`}

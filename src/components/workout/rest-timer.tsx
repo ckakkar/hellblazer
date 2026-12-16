@@ -292,8 +292,10 @@ function useRestRemaining(t: RestTimerControls): number {
   return t.finished ? 0 : t.duration;
 }
 
+// Cut, so .hb-hit can't widen its touch area (the clip takes it): on a touch
+// screen the button itself is 44pt instead.
 const roundButton =
-  "tnum flex size-10 items-center justify-center rounded-full bg-text/[0.06] text-[13px] text-muted transition-colors hover:text-text active:bg-text/[0.1]";
+  "tnum cy-cut flex size-10 pointer-coarse:size-11 items-center justify-center bg-text/[0.06] text-[13px] text-muted transition-colors [--cut:6px] hover:text-text active:bg-text/[0.1]";
 
 /** Ticks on the rest timer's scale; every fifth is long. */
 const TICKS = 40;
@@ -314,13 +316,18 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
     <section
       aria-label="Rest timer"
       className={cn(
-        "rounded-3xl px-4 pb-3 pt-3.5 ring-1 ring-inset transition-colors duration-200",
-        finished ? "bg-accent/[0.08] ring-accent/40" : "ring-text/[0.12]",
+        // An instrument's outline, not a card: the frame's fill is the
+        // ground. Rest over lights it (the fill stays opaque, or the edge
+        // colour would show through it).
+        "cy-frame px-4 pb-3 pt-3.5 [--cut:12px]",
+        finished
+          ? "[--frame-fill:color-mix(in_srgb,rgb(var(--accent-rgb))_7%,var(--color-bg))] [--frame:rgb(var(--accent-rgb)/0.5)]"
+          : "[--frame-fill:var(--color-bg)] [--frame:rgb(var(--signal-rgb)/0.22)]",
       )}
     >
       <div className="flex items-end gap-2 min-[360px]:gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-[13px] text-muted">
+          <div className="cy-label flex items-center gap-1.5 text-muted">
             <TimerReset className={cn("size-3.5", finished && "text-accent")} />
             {finished ? "Rest's over" : running ? "Resting" : timer.pausedRemaining !== null ? "Paused" : "Rest"}
           </div>
@@ -335,7 +342,7 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
             {finished ? "Go" : formatRestClock(remaining)}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1 pb-0.5 min-[360px]:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 pb-0.5 pointer-coarse:gap-0.5 min-[360px]:gap-1.5 min-[360px]:pointer-coarse:gap-1">
           <button
             type="button"
             onClick={() => timer.adjust(-15)}
@@ -347,7 +354,7 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
           <button
             type="button"
             onClick={timer.toggle}
-            className="flex size-11 items-center justify-center rounded-full bg-accent text-black active:opacity-80"
+            className="cy-cut flex size-11 items-center justify-center bg-accent text-on-accent [--cut:7px] active:opacity-80"
             aria-label={running ? "Pause rest timer" : "Start rest timer"}
           >
             {running ? <Pause className="size-4" /> : <Play className="size-4 fill-current" />}
@@ -363,7 +370,7 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
           <button
             type="button"
             onClick={timer.skip}
-            className="-mr-1.5 flex size-10 items-center justify-center rounded-full text-muted transition-colors hover:text-text"
+            className="hb-hit -mr-1.5 flex size-10 items-center justify-center text-muted transition-colors hover:text-text"
             aria-label="Reset rest timer"
           >
             <RotateCcw className="size-3.5" />
@@ -381,7 +388,7 @@ export function RestTimerCard({ timer }: { timer: RestTimerControls }) {
               i < lit || (finished && i <= lit)
                 ? finished
                   ? "bg-accent"
-                  : "bg-text"
+                  : "bg-signal"
                 : "bg-text/[0.18]",
             )}
           />
@@ -405,8 +412,10 @@ export function RestTimerBar({ timer }: { timer: RestTimerControls }) {
   const paused = timer.pausedRemaining !== null;
   const { finished } = timer;
   const progress = timer.total > 0 ? ((timer.total - remaining) / timer.total) * 100 : 0;
+  // Cut, so no .hb-hit: on a touch screen each control is 44pt itself (the
+  // bar is 48pt tall, so it still fits).
   const pill =
-    "tnum flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full bg-text/[0.07] px-2 text-[13px] text-text active:bg-text/[0.12] min-[360px]:px-2.5";
+    "tnum cy-cut flex h-9 min-w-9 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center bg-text/[0.07] px-2 text-[13px] text-text [--cut:5px] active:bg-text/[0.12] min-[360px]:px-2.5";
 
   return (
     <div

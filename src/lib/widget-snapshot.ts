@@ -6,7 +6,8 @@ import { dateInTimeZone } from "@/lib/local-date";
 import { CHART_HIDDEN_MUSCLES, isWeakPoint, MUSCLE_CHART_ORDER, MUSCLE_LABEL, type Muscle } from "@/lib/muscles";
 import type { WidgetSnapshot } from "@/lib/native-plugins";
 import { toDisplayWeight, type Unit } from "@/lib/units";
-import { getTier, MAX_RANK, TIERS } from "@/lib/tiers";
+import { levelsFor } from "@/lib/levels-for";
+import { snapshotLevel } from "@/lib/level-copy";
 import { latestRecord, streakPlan, trainingDays, weekStreak } from "@/lib/widget-moments";
 
 /** The most-trained lifts Siri, Spotlight and the Lift Trend widget know about. */
@@ -37,7 +38,7 @@ export async function buildWidgetSnapshot(
   // A year of workouts: this week's numbers, and the streak and calendar.
   const yearStart = format(subWeeks(parseISO(weekStart), 52), "yyyy-MM-dd");
 
-  const [year, program, muscles, stats, trendRows, profile, recordRows, plans] = await Promise.all([
+  const [year, program, muscles, stats, trendRows, levels, recordRows, plans] = await Promise.all([
     db
       .from("v_session_summary")
       .select("session_date, working_sets, program_id, planned_per_week")
@@ -79,15 +80,13 @@ export async function buildWidgetSnapshot(
         if (error) throw error;
         return data ?? [];
       }),
-    db
-      .from("profile")
-      .select("tier")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) throw error;
-        return data;
-      }),
+    // The level is one widget's: a failed read leaves it out (the phone keeps
+    // the last one it had) rather than holding back the start options and
+    // the week's numbers with it.
+    levelsFor(db, userId, today).catch((err: unknown) => {
+      console.error("widget snapshot levels", err);
+      return undefined;
+    }),
     // When each best was first reached, from the whole history (Last PR).
     db.rpc("lift_record_dates", { p_user: userId }).then(({ data, error }) => {
       if (error) throw error;
@@ -106,7 +105,6 @@ export async function buildWidgetSnapshot(
   ]);
   const dates = year.map((s) => s.session_date).filter((d): d is string => Boolean(d));
   const week = year.filter((s) => (s.session_date ?? "") >= weekStart);
-  const tier = getTier(profile?.tier);
 
   const progress = program ? await getProgramProgress(program, { supabase: db, timeZone }) : null;
   // Nothing's due from a paused block or one that hasn't started yet.
@@ -182,17 +180,8 @@ export async function buildWidgetSnapshot(
     })),
     // Most-trained first: the Lift Trend widget shows the first until one's picked.
     trends: trendList,
-    fighter: tier
-      ? {
-          key: tier.key,
-          name: tier.name,
-          epithet: tier.epithet,
-          rank: tier.rank,
-          of: MAX_RANK,
-          next: TIERS.find((t) => t.rank === tier.rank + 1)?.name ?? null,
-          image: `/art/fighters/${tier.key}.webp`,
-        }
-      : null,
+    ...(levels ? { level: snapshotLevel(levels.overall, unit) } : {}),
+    fighter: null,
     streak: {
       weeks: weekStreak(
         year.flatMap((s) =>

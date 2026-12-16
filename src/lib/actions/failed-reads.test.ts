@@ -19,8 +19,9 @@ const ID = "40000000-0000-4000-8000-000000000001";
 const failure = { code: "57014", message: "statement timeout" };
 
 beforeEach(() => {
-  // Every read fails; of the deletes, only program_skip's does.
+  // Every read fails; of the deletes, only program_skip's does; the wipe fails.
   fake.client = {
+    rpc: async (name: string) => ({ data: null, error: name === "clear_history" ? failure : null }),
     from: (table: string) => {
       const q = {
         select: () => q,
@@ -43,6 +44,8 @@ it("doesn't report a resume after its read of the program failed", async () => {
   await expect(resumeProgram({ id: ID })).rejects.toMatchObject(failure);
 });
 
-it("doesn't report the history wiped when the program's skips weren't", async () => {
+// The wipe is one transaction now (clear_history, F3-A1-04): history,
+// Recently deleted and skips go together, and a failure reports itself.
+it("doesn't report the history wiped when the wipe failed", async () => {
   await expect(clearHistory()).rejects.toMatchObject(failure);
 });

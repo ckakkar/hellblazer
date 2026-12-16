@@ -136,7 +136,7 @@ struct WeekSummaryIntent: AppIntent {
             let count = Int(weakest.sets.rounded())
             parts.append("\(weakest.label) is lowest at \(count) \(count == 1 ? "set" : "sets").")
         }
-        if let next = snapshot.nextBout {
+        if let next = snapshot.nextWorkout {
             parts.append("Next up: \(next).")
         }
         return .result(dialog: "\(parts.joined(separator: " "))")

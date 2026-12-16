@@ -102,9 +102,9 @@ export function SessionStarter({
     <button
       disabled={pending}
       onClick={() => begin(null)}
-      className="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-4 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.05] disabled:opacity-60"
+      className="flex w-full items-center gap-3 cy-frame px-4 py-4 text-left transition-colors hover:[--frame-fill:var(--color-surface-2)] active:[--frame-fill:var(--color-surface-3)] disabled:opacity-60"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[3px] bg-surface-2 text-muted">
         {pending && chosen === "freeform" ? (
           <Loader2 className="size-[18px] animate-spin" />
         ) : (
@@ -128,9 +128,9 @@ export function SessionStarter({
         setPast((k) => k + 1);
         setPastOpen(true);
       }}
-      className="flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-4 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.05] disabled:opacity-60"
+      className="flex w-full items-center gap-3 cy-frame px-4 py-4 text-left transition-colors hover:[--frame-fill:var(--color-surface-2)] active:[--frame-fill:var(--color-surface-3)] disabled:opacity-60"
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-muted">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[3px] bg-surface-2 text-muted">
         <CalendarClock className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
@@ -145,7 +145,7 @@ export function SessionStarter({
       {recent.length > 0 && (
         <section>
           <h2 className="mb-3 px-1 text-[19px] font-semibold tracking-[-0.02em] text-text">Recent workouts</h2>
-          <div className="divide-y divide-text/[0.06] overflow-hidden rounded-2xl bg-surface">
+          <div className="divide-y divide-text/[0.06] overflow-hidden cy-frame">
             {recent.map((w) => {
               const key = `again:${w.id}`;
               const expanded = openId === key;
@@ -215,7 +215,7 @@ export function SessionStarter({
             </h2>
             {countsLabel && <span className="text-[13px] text-muted">{countsLabel}</span>}
           </div>
-          <div className="divide-y divide-text/[0.06] overflow-hidden rounded-2xl bg-surface">
+          <div className="divide-y divide-text/[0.06] overflow-hidden cy-frame">
             {templates.map((t) => {
               const expanded = openId === t.key;
               const starting = pending && chosen === t.key;

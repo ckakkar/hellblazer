@@ -27,11 +27,13 @@ export async function GET(request: Request) {
       // Send a first-time lifter straight into the welcome flow. The (app)
       // layout enforces this too; doing it here just avoids a bounce through
       // /dashboard on the very first sign-in.
-      const { data: profile } = await supabase
+      // A read that failed decides nothing: the signed-in lifter goes where
+      // they were headed and the layout sends them on if they need to.
+      const { data: profile, error: readError } = await supabase
         .from("profile")
         .select("onboarded_at")
         .maybeSingle();
-      if (!profile?.onboarded_at) {
+      if (!readError && !profile?.onboarded_at) {
         return NextResponse.redirect(`${origin}/welcome`);
       }
       return NextResponse.redirect(`${origin}${safeNext}`);

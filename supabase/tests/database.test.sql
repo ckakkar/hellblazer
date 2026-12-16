@@ -5,7 +5,7 @@
 -- in one transaction that's rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(76);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -201,8 +201,8 @@ select set_config(
   true
 );
 select throws_ok(
-  $$update public.profile set tier = 'king'$$, '42501', null,
-  'rank columns are written by the server only'
+  $$update public.profile set recap_sent_on = current_date$$, '42501', null,
+  'the weekly recap''s stamp is written by the server only'
 );
 select throws_ok(
   $$select * from public.watch_last_performances('00000000-0000-0000-0000-00000000000a', '{}')$$, '42501', null,
@@ -305,6 +305,52 @@ select throws_ok(
   'nor keep it as a template'
 );
 
+-- Discarding, wiping and push endpoints are one transaction each (Fatty 3 A1).
+select is(public.discard_session(current_setting('test.session')::uuid), 'gone', 'B can''t discard A''s workout');
+insert into public.session (user_id, title, finished_at)
+values ('00000000-0000-0000-0000-00000000000b', 'B empty', now());
+select set_config('test.b_empty', (select id::text from public.session where title = 'B empty'), true);
+select is(public.discard_session(current_setting('test.b_empty')::uuid), 'deleted', 'an empty workout is just deleted');
+select is((select count(*) from public.session where id = current_setting('test.b_empty')::uuid)::int, 0, 'and is gone');
+insert into public.session (user_id, title, finished_at)
+values ('00000000-0000-0000-0000-00000000000b', 'B lifted', now());
+select set_config('test.b_lifted', (select id::text from public.session where title = 'B lifted'), true);
+insert into public.session_exercise (user_id, session_id, exercise_id, position)
+values ('00000000-0000-0000-0000-00000000000b', current_setting('test.b_lifted')::uuid,
+  (select id from public.exercise where user_id is null order by name limit 1), 0);
+insert into public."set" (user_id, session_exercise_id, set_number, weight_kg, reps)
+values ('00000000-0000-0000-0000-00000000000b',
+  (select id from public.session_exercise where session_id = current_setting('test.b_lifted')::uuid), 1, 60, 5);
+select is(public.discard_session(current_setting('test.b_lifted')::uuid), 'trashed', 'a workout with a set goes to Recently deleted');
+select is((select count(*) from public.deleted_session where session_id = current_setting('test.b_lifted')::uuid)::int, 1,
+  'and can come back from there');
+select lives_ok($$select public.clear_history()$$, 'clear_history wipes in one go');
+select is((select count(*) from public.session)::int, 0, 'no workouts left');
+select is((select count(*) from public.deleted_session)::int, 0, 'and nothing in Recently deleted');
+insert into public.workout_template (user_id, name, position) values ('00000000-0000-0000-0000-00000000000b', 'B next', -1);
+insert into public.workout_template (user_id, name, position) values ('00000000-0000-0000-0000-00000000000b', 'B last', -1);
+select is(
+  (select string_agg(name, ',' order by position) from public.workout_template),
+  'B day,B next,B last',
+  'a template added at -1 goes after the last one'
+);
+select throws_ok(
+  $$select public.claim_push_subscription('http://push.test/x', 'k', 'a')$$, 'P0001', 'invalid endpoint',
+  'a push endpoint must be https'
+);
+select lives_ok(
+  $$select public.claim_push_subscription('https://push.test/shared', 'k', 'a')$$,
+  'B saves this browser''s push subscription'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select lives_ok(
+  $$select public.claim_push_subscription('https://push.test/shared', 'k2', 'a2')$$,
+  'then A signs in on the same browser and saves it'
+);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+select is((select count(*) from public.push_subscription where endpoint = 'https://push.test/shared')::int, 0,
+  'the browser is off B''s account');
+
 -- Signed out ----------------------------------------------------------------
 set local role anon;
 select throws_ok($$select public.start_watch_session()$$, '42501', null, 'anonymous callers cannot call the watch start wrapper');
@@ -326,6 +372,11 @@ select ok(
 select is(
   (select title from public.session where id = current_setting('test.session')::uuid), 'Day 1: Upper',
   'B''s update didn''t touch A''s session'
+);
+select is(
+  (select string_agg(user_id::text, ',') from public.push_subscription where endpoint = 'https://push.test/shared'),
+  '00000000-0000-0000-0000-00000000000a',
+  'and on A''s alone'
 );
 
 -- The service-role watch start shares the web start's lock. A phone start

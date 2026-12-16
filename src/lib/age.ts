@@ -42,7 +42,16 @@ export function birthdayBounds(today: string): { min: string; max: string } {
 }
 
 /** Whether a yyyy-MM-dd birthday gives an age the app accepts, as of `today`. */
+/** A yyyy-MM-dd that names a real day (no 29 February 1995, no 31 April). */
+export function isCalendarDate(day: string): boolean {
+  const m = ISO_DATE.exec(day);
+  if (!m) return false;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+}
+
 export function isAcceptedBirthday(birthDate: string, today: string): boolean {
+  if (!isCalendarDate(birthDate)) return false;
   const age = ageOn(birthDate, today);
   return age !== null && age >= MIN_AGE && age <= MAX_AGE;
 }

@@ -10,7 +10,7 @@ struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Streak", provider: StreakProvider()) { entry in
             StreakView(entry: entry)
-                .fightCard()
+                .implantWidget()
                 .widgetURL(URL(string: "https://hellblazer.vercel.app/history"))
         }
         .configurationDisplayName("Streak")
@@ -22,10 +22,6 @@ struct StreakWidget: Widget {
 struct StreakEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot?
-
-    /// The lifter's fighter, for behind the card: in ink, and see-through.
-    var ink: UIImage? { snapshot?.fighter.flatMap { FighterArt.loadInk(for: $0.key) } }
-    var clear: UIImage? { snapshot?.fighter.flatMap { FighterArt.loadClear(for: $0.key) } }
 
     /// A streak on the line rises in the Smart Stack: the week's last days
     /// with the plan not yet met. Otherwise it waits its turn.
@@ -99,8 +95,7 @@ struct StreakView: View {
                         Image(systemName: "flame.fill")
                             .font(.caption)
                         Text("\(weeks)")
-                            .font(.system(.title3, design: .rounded).weight(.bold))
-                            .monospacedDigit()
+                            .font(.title3.monospaced().weight(.bold))
                     }
                 }
                 .widgetAccentable()
@@ -125,15 +120,15 @@ struct StreakView: View {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text("\(weeks)")
                                     .font(WidgetStyle.figure(54))
-                                    .monospacedDigit()
+                                    .monospaced()
                                     .contentTransition(.numericText(value: Double(weeks)))
                                     .lineLimit(1)
                                 Text(weeks == 1 ? "week" : "weeks")
                                     .font(WidgetStyle.title(17))
-                                    .foregroundStyle(.secondary)
-                                Text(weeks == 0 ? "Hit your plan to start one" : "unbeaten, on plan")
+                                    .foregroundStyle(Brand.muted)
+                                Text(weeks == 0 ? "Hit your plan to start one" : "on plan")
                                     .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Brand.muted)
                                     .lineLimit(1)
                                     .padding(.leading, 6)
                             }
@@ -143,14 +138,14 @@ struct StreakView: View {
                         VStack(alignment: .trailing, spacing: 6) {
                             Text(thisWeek(snapshot))
                                 .font(.subheadline.weight(.semibold))
-                                .monospacedDigit()
+                                .monospaced()
                                 .lineLimit(1)
                             Text("\(trained(snapshot)) days in 26 weeks")
                                 .font(.caption.weight(.medium))
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
+                                .foregroundStyle(Brand.muted)
+                                .monospaced()
                                 .lineLimit(1)
-                            CapsuleBar(value: weekFraction(snapshot), height: 5)
+                            TrackBar(value: weekFraction(snapshot), height: 5)
                                 .frame(width: 150)
                         }
                     }
@@ -166,12 +161,8 @@ struct StreakView: View {
                         .frame(maxHeight: .infinity)
                 }
             default:
-                ZStack {
-                    InkBackdrop(ink: entry.ink, clear: entry.clear, strength: 0.4, width: 0.7)
-                        .padding(-16)
-                    count(weeks, snapshot)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                count(weeks, snapshot)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         } else {
             WidgetEmpty(title: "Streak", symbol: "flame.fill", message: "Open Fatty to start your streak.")
@@ -185,24 +176,24 @@ struct StreakView: View {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text("\(weeks)")
                     .font(WidgetStyle.figure(46))
-                    .monospacedDigit()
+                    .monospaced()
                     .contentTransition(.numericText(value: Double(weeks)))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Text(weeks == 1 ? "week" : "weeks")
                     .font(WidgetStyle.title(15))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Brand.muted)
             }
-            Text(weeks == 0 ? "Hit your plan to start one" : "unbeaten, on plan")
+            Text(weeks == 0 ? "Hit your plan to start one" : "on plan")
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Brand.muted)
                 .lineLimit(1)
             Spacer(minLength: 6)
             Text(thisWeek(snapshot))
                 .font(.caption.weight(.medium))
-                .monospacedDigit()
+                .monospaced()
                 .lineLimit(1)
-            CapsuleBar(value: weekFraction(snapshot), height: 5)
+            TrackBar(value: weekFraction(snapshot), height: 5)
                 .padding(.top, 4)
         }
         .frame(maxHeight: .infinity, alignment: .topLeading)
@@ -271,7 +262,7 @@ private struct TrainingCalendar: View {
                             let opens = calendar.component(.day, from: sunday) <= 7
                             Text(opens ? Self.monthFormat.string(from: sunday) : "")
                                 .font(.system(size: 10, weight: .medium))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Brand.muted)
                                 .fixedSize()
                                 .frame(width: cell, height: label, alignment: .topLeading)
                         }
@@ -286,8 +277,7 @@ private struct TrainingCalendar: View {
                                 let key = RecoveryCache.dayKey(day)
                                 let trained = days.contains(key)
                                 RoundedRectangle(cornerRadius: cell * 0.28, style: .continuous)
-                                    .fill(trained ? AnyShapeStyle(Brand.flame) : AnyShapeStyle(day > today ? Color.clear : WidgetStyle.track))
-                                    .glow(trained, radius: 3)
+                                    .fill(trained ? AnyShapeStyle(Brand.signal) : AnyShapeStyle(day > today ? Color.clear : WidgetStyle.track))
                                     .widgetAccentable(trained)
                                     .overlay {
                                         if key == todayKey {

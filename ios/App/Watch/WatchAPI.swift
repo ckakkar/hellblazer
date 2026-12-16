@@ -26,7 +26,8 @@ struct WatchState: Codable, Equatable {
     var you: You?
 
     struct You: Codable, Equatable {
-        var rank: Rank?
+        /// Absent in older responses. Unknown response fields are ignored.
+        var level: StrengthLevel?
         /// Weeks in a row on plan.
         var streakWeeks: Int
         /// Working sets a week, the last eight weeks, oldest first: this week last.
@@ -34,12 +35,6 @@ struct WatchState: Codable, Equatable {
         /// Whether each day of this week has a workout, Monday first.
         var days: [Bool]
         var last: Last?
-
-        struct Rank: Codable, Equatable {
-            var name: String
-            var rank: Int
-            var of: Int
-        }
 
         struct Last: Codable, Equatable {
             var title: String

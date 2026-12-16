@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /* Small sentence-case tags. The one place a pill shape belongs. */
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium leading-4",
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] px-2 py-0.5 text-[11px] font-medium leading-4",
   {
     variants: {
       variant: {

@@ -30,14 +30,15 @@ export function Switch({
         onChange(!checked);
       }}
       className={cn(
-        "hb-hit relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-60",
-        checked ? "bg-accent" : "bg-text/[0.16]",
+        // A machined toggle: a squared track, a square key that slides.
+        "hb-hit relative h-[31px] w-[51px] shrink-0 rounded-[3px] transition-colors duration-200 disabled:opacity-60",
+        checked ? "bg-accent" : "bg-text/[0.12] shadow-[inset_0_0_0_1px_var(--color-border)]",
       )}
     >
       <span
         className={cn(
-          "absolute left-0 top-[2px] size-[27px] rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-transform duration-200 ease-out",
-          checked ? "translate-x-[22px]" : "translate-x-[2px]",
+          "absolute left-0 top-[3px] size-[25px] rounded-[2px] transition-transform duration-200 ease-out",
+          checked ? "translate-x-[23px] bg-on-accent" : "translate-x-[3px] bg-text/80",
         )}
       />
     </button>

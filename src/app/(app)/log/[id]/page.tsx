@@ -11,9 +11,8 @@ import { getExercises, getUsualExerciseIds } from "@/lib/data/exercises";
 import { getLiftNotes } from "@/lib/data/lift-notes";
 import { UsualLiftsProvider } from "@/components/usual-lifts";
 import { getShowRpe, getUnit } from "@/lib/settings";
-import { getProfile } from "@/lib/data/profile";
-import { getTier } from "@/lib/tiers";
 import { SessionLogger } from "./session-logger";
+import { getLevelBaseline } from "@/lib/data/strength";
 import { LiveView } from "./live-view";
 import { isIPadApp } from "@/lib/surface";
 import { boardIsOver, liveBoard } from "@/lib/live-board";
@@ -30,12 +29,11 @@ export default async function LoggerPage({
   searchParams: Promise<{ edit?: string }>;
 }) {
   const [{ id }, { edit }] = await Promise.all([params, searchParams]);
-  const [session, exerciseLibrary, unit, exercisePRs, profile, ipad, usual, showRpe] = await Promise.all([
+  const [session, exerciseLibrary, unit, exercisePRs, ipad, usual, showRpe] = await Promise.all([
     getSessionDetail(id),
     getExercises(),
     getUnit(),
     getExercisePRs(id),
-    getProfile(),
     isIPadApp(),
     getUsualExerciseIds(),
     getShowRpe(),
@@ -47,7 +45,6 @@ export default async function LoggerPage({
   // The iPad watches a workout; it doesn't log one. A finished workout is
   // edited from its session page (`?edit`), as on the phone; one still under
   // way is only watched, `?edit` or not.
-  const fighter = getTier(profile?.tier)?.key ?? "ohma";
   if (ipad && (edit === undefined || !session.finished_at)) {
     if (boardIsOver(session.finished_at)) redirect(`/history/${id}`);
     const exerciseIds = [...new Set(session.session_exercise.map((se) => se.exercise_id))];
@@ -63,7 +60,6 @@ export default async function LoggerPage({
         board={liveBoard(session, sessionTargets(session), exercisePRs)}
         last={last}
         unit={unit}
-        fighter={fighter}
         liftNotes={liftNotes}
       />
     );
@@ -72,10 +68,11 @@ export default async function LoggerPage({
   const exerciseIds = [
     ...new Set(session.session_exercise.map((se) => se.exercise_id)),
   ];
-  const [lastPerformances, lastWorkoutDate, liftNotes] = await Promise.all([
+  const [lastPerformances, lastWorkoutDate, liftNotes, levels] = await Promise.all([
     getLastPerformances(exerciseIds, id),
     session.finished_at ? null : getLastWorkoutDate(session),
     getLiftNotes(),
+    getLevelBaseline(id, session.date, exerciseLibrary),
   ]);
   const targets = sessionTargets(session);
 
@@ -88,7 +85,7 @@ export default async function LoggerPage({
         targets={targets}
         exercisePRs={exercisePRs}
         unit={unit}
-        fighter={fighter}
+        levels={levels}
         showRpe={showRpe}
         lastWorkoutDate={lastWorkoutDate}
         liftNotes={liftNotes}

@@ -8,7 +8,7 @@ export function Card({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-2xl bg-surface", className)} {...props} />;
+  return <div className={cn("cy-frame", className)} {...props} />;
 }
 
 export function CardHeader({

@@ -50,11 +50,10 @@ import { ExercisePicker } from "@/components/exercise-picker";
 import { CountUp } from "@/components/reactbits/count-up";
 import { RestTimerBar, RestTimerCard, useRestTimer, type RestTimerControls } from "@/components/workout/rest-timer";
 import { SaySets } from "@/components/workout/say-sets";
-import { VictoryScreen } from "@/components/workout/victory-screen";
+import { FinishScreen } from "@/components/workout/finish-screen";
 import SlideCommit from "@/components/reactbits/slide-commit";
-import type { TierKey } from "@/lib/tiers";
+import { LEVEL_NAMES, isBodyweightLift, levelAt, levelUp, setScore, type LevelBaseline, type LevelKey } from "@/lib/strength-levels";
 import { cn, fitFigure, selectAllOnFocus } from "@/lib/utils";
-import { randomVictory } from "@/lib/hype";
 import { coachLine, notebookSets } from "@/lib/coach";
 import { isLogged, isStraight, isWork } from "@/lib/set-kinds";
 import { matchesExercise } from "@/lib/exercise-search";
@@ -157,7 +156,7 @@ function storedKg(set: LocalSet, unit: Unit): number {
   return fromDisplayWeight(shown, unit);
 }
 
-// Running personal-best tracker per exercise. `hadHistory` gates the Removal
+// Running personal-best tracker per exercise. `hadHistory` gates the New best
 // callout to exercises with prior-session data, so a brand-new lift never fires.
 type PrBest = { weight: number; est1rm: number; hadHistory: boolean };
 
@@ -225,7 +224,7 @@ export function SessionLogger({
   targets: sessionTargets,
   exercisePRs,
   unit,
-  fighter,
+  levels = null,
   showRpe = false,
   lastWorkoutDate = null,
   liftNotes = {},
@@ -237,8 +236,9 @@ export function SessionLogger({
   targets: Record<string, SessionTarget>;
   exercisePRs: Record<string, ExercisePR>;
   unit: Unit;
-  /** The lifter's rank fighter, who stars in the finish screen. */
-  fighter: TierKey;
+  /** Where each lift with a level stood before this workout (by exercise
+   *  id), to say when a set takes one up. Null: no level-ups called. */
+  levels?: LevelBaseline | null;
   /** Ask for each set's RPE (Settings; off by default). A set with one shows it anyway. */
   showRpe?: boolean;
   /** The last workout with sets before this one (yyyy-MM-dd), for "first in N weeks". */
@@ -261,7 +261,11 @@ export function SessionLogger({
   const [flashId, setFlashId] = useState<string | null>(null);
   // A superset just made from the sheet: its line snaps in, once.
   const [linkedId, setLinkedId] = useState<string | null>(null);
-  const [victory, setVictory] = useState<string | null>(null);
+  // The finish screen, once the workout's finished (or a past one's saved).
+  const [victory, setVictory] = useState<"done" | "saved" | null>(null);
+  // What the finish screen counts: the workout as the server has it. Null
+  // when nothing was lost (the page's own sets are the server's).
+  const [finishedAs, setFinishedAs] = useState<{ exercises: LocalExercise[]; lost: Set<string> } | null>(null);
   const [activeSeId, setActiveSeId] = useState<string | null>(null);
   const [duration, setDuration] = useState<number | null>(
     session.duration_min ?? null,
@@ -300,14 +304,17 @@ export function SessionLogger({
   const [title, setTitle] = useState(session.title ?? "Workout");
   // Exercises added mid-session via "Advance", bonus work, tagged in the queue.
   const [advanceIds, setAdvanceIds] = useState<Set<string>>(new Set());
-  // Sets that broke a personal best this session, and the active Removal toast.
+  // Sets that broke a personal best this session, and the banner showing the
+  // latest record or level reached.
   const [prSets, setPrSets] = useState<Set<string>>(new Set());
-  const [removal, setRemoval] = useState<{
+  const [banner, setBanner] = useState<{
+    /** "New best", or the level reached. */
+    word: string;
     name: string;
     label: string;
     value: string;
   } | null>(null);
-  const removalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set once this session is in Apple Health, so a retried finish doesn't add it twice.
   const savedToHealth = useRef(false);
   // A change that needs the server and couldn't reach it (add, swap, remove,
@@ -405,7 +412,7 @@ export function SessionLogger({
     );
   });
 
-  // Prior all-time working-set bests per exercise, for the Removal PR callout.
+  // Prior all-time working-set bests per exercise, for the New best callout.
   // Seeded from previous sessions (DB), then folded with any sets already logged
   // in this one so a resumed session won't re-fire on numbers you already hit.
   const prBest = useRef<Map<string, PrBest> | null>(null);
@@ -437,6 +444,32 @@ export function SessionLogger({
     }
     prBest.current = m;
   }
+
+  // Levels are worked out from the workout's sets as they stand, against
+  // where each lift stood before it (the baseline leaves this workout out),
+  // the way Progress will read them: a deleted set stops counting, a set
+  // logged before the page was reloaded still does, and a weight shown
+  // rounded counts at what's stored. Only lifts trained this year before
+  // this workout: a lift's first sets are where it starts, not a step up.
+  // A set loaded unfinished doesn't count (Progress leaves it out) until
+  // it's saved here.
+  const uncompleted = useRef<Set<string> | null>(null);
+  if (uncompleted.current === null) {
+    uncompleted.current = new Set(
+      session.session_exercise.flatMap((se) => se.set.filter((x) => x.is_completed === false).map((x) => x.id)),
+    );
+  }
+  const levelOf = useCallback(
+    (exerciseId: string, x: LocalSet): number | null => {
+      const lift = levels?.lifts[exerciseId];
+      if (!levels || !lift || lift.score == null) return null;
+      if (!countsForLevel(x.isWarmup, x.kind) || !(Number(x.reps) > 0) || uncompleted.current?.has(x.id)) return null;
+      return setScore(lift, storedKg(x, unit), Number(x.reps), levels.bodyweightKg);
+    },
+    [levels, unit],
+  );
+  // The level each set last announced, so an edit that stays there doesn't say it again.
+  const announced = useRef(new Map<string, LevelKey>());
 
   // Mirror of state for debounced saves to read the latest values.
   const ref = useRef(exercises);
@@ -532,6 +565,15 @@ export function SessionLogger({
   const onServer = useRef<Set<string>>(
     new Set(session.session_exercise.flatMap((se) => se.set.map((s) => s.id))),
   );
+  // Each set as the server last took it, for the finish screen: a workout
+  // finished with a save that failed shows what was kept, never the typed
+  // set that was lost. Filled from the page's own sets once they're built.
+  const confirmed = useRef<Map<string, LocalSet> | null>(null);
+  if (confirmed.current === null) {
+    confirmed.current = new Map(
+      exercises.flatMap((e) => e.sets.filter((st) => onServer.current.has(st.id)).map((st) => [st.id, st] as const)),
+    );
+  }
   const deleteRef = useRef<(seId: string, setId: string) => Promise<boolean>>(async () => true);
   const resendEndsRef = useRef<() => void>(() => {});
   // Each set's latest operation (a save queued or sent, a delete), counted,
@@ -585,6 +627,7 @@ export function SessionLogger({
           // meanwhile stays on the device until its own upload lands.
           await removeQueuedSet(set.id, write.updatedAt).catch(() => undefined);
           onServer.current.add(set.id);
+          confirmed.current?.set(set.id, set);
           clearFailed(set.id);
           // The server's reachable: anything "done with this one" still owed goes too.
           resendEndsRef.current();
@@ -633,6 +676,9 @@ export function SessionLogger({
         .catch(() => undefined)
         .then(() => deleteSetNow(setId))
         .then(async () => {
+          // The server no longer has it: nothing of it to show at the finish
+          // (a save of it typed again afterwards puts it back when it lands).
+          confirmed.current?.delete(setId);
           await removeQueuedSet(setId, tombstone.updatedAt).catch(
             () => undefined,
           );
@@ -1046,7 +1092,7 @@ export function SessionLogger({
 
   useEffect(
     () => () => {
-      if (removalTimer.current) clearTimeout(removalTimer.current);
+      if (bannerTimer.current) clearTimeout(bannerTimer.current);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
     },
     [],
@@ -1093,18 +1139,63 @@ export function SessionLogger({
     return () => clearInterval(id);
   }, [startedAt, isEditing]);
 
-  // Evaluate a just-committed working set against the running PR. Fires the
-  // Removal callout only when it beats the prior all-time best (heaviest load,
-  // else best est. 1RM), and always folds the value into the running best so it
-  // won't re-fire on equal or lighter follow-up sets.
+  // Evaluate a just-committed working set against the running PR and the
+  // lift's level. A set that takes the lift up a level says so; otherwise the
+  // New best callout fires only when it beats the prior all-time best
+  // (heaviest load, else best est. 1RM). Both fold the set into the running
+  // figures, so an equal or lighter follow-up set doesn't fire again.
   const checkPR = useCallback(
     (exerciseId: string, name: string, set: LocalSet) => {
       if (set.isWarmup) return;
       const reps = Number(set.reps ?? 0);
       const wDisp = Number(set.weight ?? 0);
-      if (!(reps > 0) || !(wDisp > 0)) return;
+      if (!(reps > 0)) return;
+      const ring = () => {
+        // A short buzz: the Taptic Engine in the iOS app, vibration on Android.
+        haptic("record");
+        if (bannerTimer.current) clearTimeout(bannerTimer.current);
+        bannerTimer.current = setTimeout(() => setBanner(null), 2600);
+      };
 
-      const wKg = fromDisplayWeight(wDisp, unit);
+      // Weighed once it's done, so saved here as completed.
+      uncompleted.current?.delete(set.id);
+      // A level: pull-ups and dips count at bodyweight too, so before the
+      // weight check below. Up from the best of where the lift stood and
+      // every other set of it in this workout.
+      let reached: { level: LevelKey; from: LevelKey } | null = null;
+      const baseline = levels?.lifts[exerciseId]?.score;
+      const after = levelOf(exerciseId, set);
+      if (baseline != null && after != null) {
+        let before = baseline;
+        for (const e of ref.current) {
+          if (e.exerciseId !== exerciseId) continue;
+          for (const other of e.sets) {
+            if (other.id === set.id) continue;
+            const score = levelOf(exerciseId, other);
+            if (score != null && score > before) before = score;
+          }
+        }
+        const level = levelUp(before, after);
+        if (level && announced.current.get(set.id) !== level) {
+          announced.current.set(set.id, level);
+          reached = { level, from: levelAt(before) };
+        }
+      }
+      if (reached) {
+        const { level, from } = reached;
+        const value = isBodyweightLift(name)
+          ? wDisp === 0
+            ? `Bodyweight × ${reps}`
+            : `${wDisp > 0 ? "+" : "−"}${trimNum(Math.abs(wDisp))} ${unit} × ${reps}`
+          : `${trimNum(wDisp)} ${unit} × ${reps}`;
+        setBanner({ word: LEVEL_NAMES[level], name, label: `Up from ${LEVEL_NAMES[from]}`, value });
+      }
+      if (!(wDisp > 0)) {
+        if (reached) ring();
+        return;
+      }
+
+      const wKg = storedKg(set, unit);
       const e1rm = wKg * (1 + reps / 30);
       const cur = prBest.current?.get(exerciseId) ?? {
         weight: 0,
@@ -1124,27 +1215,27 @@ export function SessionLogger({
         hadHistory: cur.hadHistory,
       });
 
-      if (!kind) return;
-      setPrSets((prev) => new Set(prev).add(set.id));
-      setRemoval(
-        kind === "weight"
-          ? { name, label: "New heaviest", value: `${trimNum(wDisp)} ${unit} × ${reps}` }
-          : {
-              name,
-              label: "New best estimated 1RM",
-              value: `${Math.round(toDisplayWeight(e1rm, unit))} ${unit}`,
-            },
-      );
-      // A short buzz: the Taptic Engine in the iOS app, vibration on Android.
-      haptic("record");
-      if (removalTimer.current) clearTimeout(removalTimer.current);
-      removalTimer.current = setTimeout(() => setRemoval(null), 2600);
+      if (kind) setPrSets((prev) => new Set(prev).add(set.id));
+      // A level up says more than the record it usually also is.
+      if (kind && !reached) {
+        setBanner(
+          kind === "weight"
+            ? { word: "New best", name, label: "New heaviest", value: `${trimNum(wDisp)} ${unit} × ${reps}` }
+            : {
+                word: "New best",
+                name,
+                label: "New best estimated 1RM",
+                value: `${Math.round(toDisplayWeight(e1rm, unit))} ${unit}`,
+              },
+        );
+      }
+      if (kind || reached) ring();
     },
-    [unit],
+    [unit, levels, levelOf],
   );
 
   // Sets logged or changed since they were last held against the bests. A
-  // set counts for Removal once it's done (the next set added, another one
+  // set counts for a New best once it's done (the next set added, another one
   // opened, the exercise closed, the workout finished), not while its numbers
   // are still being typed in: 1 on the way to 100 kg isn't a record, and
   // neither is 100 kg on the way to 10.
@@ -1386,6 +1477,13 @@ export function SessionLogger({
     // failure, so the warning only stays up if the delete itself doesn't land.
     clearFailed(setId);
     void persistDelete(seId, setId);
+    // A record it set goes with it: the finish counts what's still there.
+    setPrSets((prev) => {
+      if (!prev.has(setId)) return prev;
+      const kept = new Set(prev);
+      kept.delete(setId);
+      return kept;
+    });
 
     // Renumber the survivors after it. Computed out here, not inside the
     // state updater: updaters must be pure, and React may invoke them more
@@ -1701,7 +1799,7 @@ export function SessionLogger({
   /**
    * Returns whether finishing actually started (the slider resets if not).
    * The order matters: every set saved, then the server marks the workout
-   * finished, and only then the victory, the haptic and Apple Health. A
+   * finished, and only then the finish screen, the haptic and Apple Health. A
    * finish that fails leaves the workout as it was, with nothing celebrated
    * and nothing in Health.
    */
@@ -1802,9 +1900,37 @@ export function SessionLogger({
       rest.skip();
       pendingEnds.current.clear();
       storeEnds();
-      // The time it took, to the second, for the victory screen.
+      // The time it took, to the second, for the finish screen.
       if (!isEditing) setElapsed(Date.now() - startedAt);
-      setVictory(isEditing ? "Saved" : randomVictory());
+      // Finished with a change that didn't reach the server: count what the
+      // server kept. A failed save shows the set as last accepted (or not at
+      // all); a failed delete leaves the set the server still has.
+      const lost = new Set(failedRef.current);
+      if (lost.size > 0) {
+        const kept = confirmed.current;
+        // A delete that failed for a set no longer on the page (a row
+        // removed): the server still has it. One still on the page (its reps
+        // cleared) is already swapped for its accepted copy above.
+        const onPage = new Set(ref.current.flatMap((e) => e.sets.map((st) => st.id)));
+        const undeleted = [...pendingDeletes.current].filter(
+          ([id]) => lost.has(id) && kept?.has(id) && !onPage.has(id),
+        );
+        setFinishedAs({
+          lost,
+          exercises: ref.current.map((e) => ({
+            ...e,
+            sets: [
+              ...e.sets.flatMap((st) => {
+                if (!lost.has(st.id)) return [st];
+                const was = kept?.get(st.id);
+                return was ? [was] : [];
+              }),
+              ...undeleted.filter(([, seId]) => seId === e.seId).map(([id]) => kept!.get(id)!),
+            ],
+          })),
+        });
+      }
+      setVictory(isEditing ? "saved" : "done");
       haptic("success");
       saveToHealth(minutes, endedAt ?? null);
       await new Promise((resolve) => setTimeout(resolve, 1700));
@@ -1830,24 +1956,10 @@ export function SessionLogger({
     });
   }
 
-  const totalSets = exercises.reduce(
-    (n, e) => n + e.sets.filter(work).length,
-    0,
-  );
+  const { sets: totalSets, volume: totalForce } = workTotals(exercises);
   // The nav's count of this workout's sets (the sidebar, and the phone's
   // resume banner on the next page) is this one: saves don't reach the layout.
   useReportLiveSets(session.id, totalSets, !isEditing);
-  const totalForce = exercises.reduce(
-    (n, e) =>
-      n +
-      e.sets
-        .filter(work)
-        .reduce(
-          (m, s) => m + (Number(s.weight) || 0) * (Number(s.reps) || 0),
-          0,
-        ),
-    0,
-  );
 
   const currentIndex = exercises.findIndex((e) => !completed.has(e.seId));
   const active = exercises.find((e) => e.seId === activeSeId) ?? null;
@@ -1971,10 +2083,10 @@ export function SessionLogger({
       <header className="mb-8">
         <div className="flex items-center justify-between gap-3">
           {isEditing ? (
-            <span className="text-[13px] font-medium text-muted">Editing</span>
+            <span className="cy-label text-muted">Editing</span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-ink">
-              <span className="size-1.5 rounded-full bg-accent" />
+            <span className="cy-label inline-flex items-center gap-1.5 text-accent-ink">
+              <span className="size-1.5 bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb)/0.9)]" />
               Live
               {heartRate !== null && (
                 <span className="tnum ml-2 inline-flex items-center gap-1 text-text">
@@ -2005,7 +2117,7 @@ export function SessionLogger({
               title: value.trim() || null,
             }).catch(() => showNotice("Couldn't save the session title."));
           }}
-          className="mt-1 text-[2rem] font-bold leading-tight tracking-[-0.03em] text-text sm:text-[2.5rem]"
+          className="mt-1 text-[2rem] font-bold uppercase leading-tight tracking-[-0.01em] text-text sm:text-[2.5rem]"
         />
         <p className="tnum mt-0.5 text-[13px] text-muted">
           {exercises.length > 0
@@ -2016,14 +2128,14 @@ export function SessionLogger({
         {/* The workout's figures, ruled off like a scoreboard strip rather
             than boxed: glanced at mid-set, not read. Time first, as it's the
             one that moves (and the one accent). */}
-        <dl className="mt-5 grid grid-cols-[1.05fr_0.75fr_1.2fr] border-y border-text/[0.1] py-3">
+        <dl className="mt-5 grid grid-cols-[1.05fr_0.75fr_1.2fr] border-y border-signal/25 py-3">
           <div
             className="@container min-w-0 pr-3"
             title="Workout time"
             aria-label={`Time ${clockLive && !victory ? `${elapsedMin} min` : timeLabel}`}
             suppressHydrationWarning
           >
-            <dt className="text-[12px] text-muted">Time</dt>
+            <dt className="cy-label text-muted">Time</dt>
             <dd className="mt-1 flex h-[1.5rem] items-end whitespace-nowrap leading-none">
               {clockLive && !victory ? (
                 <LiveClock startedAt={startedAt} />
@@ -2040,7 +2152,7 @@ export function SessionLogger({
             </dd>
           </div>
           <div className="@container min-w-0 border-l border-text/[0.08] px-3">
-            <dt className="text-[12px] text-muted">Sets</dt>
+            <dt className="cy-label text-muted">Sets</dt>
             <dd className="mt-1 flex h-[1.5rem] items-end leading-none">
               <span className="font-display hb-fit text-text" style={fitFigure(String(totalSets), STAT_SIZE)}>
                 <CountUp to={totalSets} animateOnMount={false} duration={0.5} />
@@ -2048,7 +2160,7 @@ export function SessionLogger({
             </dd>
           </div>
           <div className="@container min-w-0 border-l border-text/[0.08] pl-3">
-            <dt className="text-[12px] text-muted">Volume</dt>
+            <dt className="cy-label text-muted">Volume</dt>
             <dd className="mt-1 flex h-[1.5rem] items-end leading-none">
               <span className="whitespace-nowrap">
                 {/* Animates only when it changes, which here means a set just
@@ -2070,7 +2182,7 @@ export function SessionLogger({
         {changedElsewhere && failed.size === 0 && (
           <div
             role="status"
-            className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-surface px-4 py-3"
+            className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 cy-frame px-4 py-3"
           >
             <RefreshCw className="size-4 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 text-[13px] leading-5 text-text">
@@ -2189,15 +2301,18 @@ export function SessionLogger({
               const target = ex.sets.length === 0 ? targetFor(ex) : null;
               const today = ex.sets.filter(work);
               return (
-                <div className="rounded-3xl bg-surface p-5">
-                  <div className="flex items-baseline justify-between gap-2 text-[13px] text-muted">
+                // The lift on the bar, in a targeting frame: the one panel
+                // with the signal's edge and the corner ticks.
+                <div className="cy-frame p-5 [--cut:14px] [--frame:rgb(var(--signal-rgb)/0.35)]">
+                  <span aria-hidden className="cy-brackets pointer-events-none absolute inset-2" />
+                  <div className="cy-label flex items-baseline justify-between gap-2 text-muted">
                     <span>{MUSCLE_LABEL[ex.primaryMuscle]}</span>
-                    <span className="tnum">
-                      {i + 1} of {exercises.length}
+                    <span>
+                      Lift {i + 1} of {exercises.length}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-2">
-                    <h2 className="text-[1.5rem] font-bold leading-tight tracking-[-0.025em] text-text">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <h2 className="text-[1.5rem] font-bold uppercase leading-tight tracking-[-0.01em] text-text">
                       {ex.name}
                     </h2>
                     {addedTag(ex.seId)}
@@ -2250,7 +2365,7 @@ export function SessionLogger({
             )}
 
             {exercises.length === 0 && (
-              <div className="rounded-2xl bg-surface px-6 py-10 text-center text-[15px] text-muted">
+              <div className="cy-frame px-6 py-10 text-center text-[15px] text-muted">
                 No exercises yet. Add your first one below.
               </div>
             )}
@@ -2270,7 +2385,7 @@ export function SessionLogger({
               onClick={() => setPicker(true)}
               className="flex w-full items-center gap-3 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.05]"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text/[0.07] text-text">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-[3px] bg-text/[0.07] text-text">
                 <Plus className="size-4" />
               </span>
               <span className="min-w-0">
@@ -2283,7 +2398,7 @@ export function SessionLogger({
       })()}
 
       {/* Finish */}
-      <section className="mt-10 rounded-2xl bg-surface p-4">
+      <section className="mt-10 cy-frame p-4">
         <label className="flex items-center justify-between gap-3 px-1 pb-4 text-[15px] text-text">
           Duration
           <span className="flex items-center gap-2">
@@ -2387,6 +2502,7 @@ export function SessionLogger({
             errorLabel="Not finished"
             successTextColor="#000000"
             height={56}
+            radius={3}
             holdMs={0}
             disabled={finishing}
             onConfirm={() =>
@@ -2404,7 +2520,7 @@ export function SessionLogger({
       {(!isEditing || !exercises.some((e) => e.sets.some((s) => isLogged(s.reps)))) && (
         <div className="mt-3 flex min-h-11 justify-center">
           {confirmDiscard ? (
-            <div className="flex w-full items-center gap-2 rounded-2xl bg-surface py-2 pl-4 pr-2">
+            <div className="flex w-full items-center gap-2 cy-frame py-2 pl-4 pr-2">
               <p className="min-w-0 flex-1 text-[13px] leading-5 text-text">
                 {totalSets > 0
                   ? `Discard this workout and its ${totalSets} ${totalSets === 1 ? "set" : "sets"}?`
@@ -2487,15 +2603,16 @@ export function SessionLogger({
         />
       )}
 
-      {/* Toasts above the exercise sheet: a sync notice, and the REMOVAL
-          callout when a PR breaks. Stacked so both can show at once. */}
-      {(notice || removal) && (
+      {/* Toasts above the exercise sheet: a sync notice, and the New best
+          callout when a PR breaks (or the level, when a set takes a lift up
+          one). Stacked so both can show at once. */}
+      {(notice || banner) && (
         <Portal>
           {/* A PR rings the screen once in the accent: the record is the
               one thing worth interrupting a set for. */}
-          {removal && (
+          {banner && (
             <div
-              key={removal.value + removal.name}
+              key={banner.word + banner.value + banner.name}
               aria-hidden
               className="hb-pr-edge pointer-events-none fixed inset-0 z-[54]"
             />
@@ -2520,20 +2637,23 @@ export function SessionLogger({
                 </button>
               </div>
             )}
-            {removal && (
+            {banner && (
               <div role="status" aria-live="polite" className="w-full max-w-md">
-                <div className="hb-plate hb-pr-banner pointer-events-auto relative overflow-hidden rounded-2xl bg-elevated/95 py-3.5 pl-5 pr-4 shadow-raised backdrop-blur">
+                {/* A record breaks through: a cut frame edged in the accent,
+                    the word glitching in once. */}
+                <div className="hb-plate hb-pr-banner cy-frame pointer-events-auto py-3.5 pl-5 pr-4 [--cut:12px] [--frame:rgb(var(--accent-rgb)/0.75)]">
                   <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-accent" />
-                  <span
-                    aria-hidden
-                    className="hb-pr-sheen absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-text/[0.12] to-transparent"
-                  />
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="hb-pr-word font-display text-[1.375rem] leading-none text-accent">Removal</span>
-                    <span className="truncate text-[13px] text-muted">{removal.name}</span>
+                    <span
+                      data-text={banner.word}
+                      className="hb-pr-word cy-glitch font-display shrink-0 text-[1.375rem] uppercase leading-none text-accent"
+                    >
+                      {banner.word}
+                    </span>
+                    <span className="truncate text-[13px] text-muted">{banner.name}</span>
                   </div>
-                  <p className="mt-3 text-[13px] text-muted">{removal.label}</p>
-                  <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{removal.value}</p>
+                  <p className="cy-label mt-3 text-muted">{banner.label}</p>
+                  <p className="font-display mt-1 text-[1.75rem] leading-none text-text">{banner.value}</p>
                 </div>
               </div>
             )}
@@ -2541,21 +2661,70 @@ export function SessionLogger({
         </Portal>
       )}
 
-      {victory && (
-        <VictoryScreen
-          word={victory}
-          fighter={fighter}
-          records={prSets.size}
-          stats={[
-            { label: "Volume", value: Math.round(totalForce).toLocaleString(), unit },
-            { label: "Sets", value: String(totalSets) },
-            { label: "Time", value: timeLabel },
-          ]}
-        />
-      )}
+      {victory && (() => {
+        const shown = finishedAs?.exercises ?? exercises;
+        const totals = workTotals(shown);
+        return (
+          <FinishScreen
+            saved={victory === "saved"}
+            levelUps={finishLevels(shown, levels, levelOf)}
+            records={[...prSets].filter((id) => !finishedAs?.lost.has(id) && shown.some((e) => e.sets.some((st) => st.id === id))).length}
+            stats={[
+              { label: "Volume", value: Math.round(totals.volume).toLocaleString(), unit },
+              { label: "Sets", value: String(totals.sets) },
+              { label: "Time", value: timeLabel },
+            ]}
+          />
+        );
+      })()}
     </div>
   );
 }
+
+/** The work in a workout: its sets and their volume, in the unit typed. */
+function workTotals(exercises: LocalExercise[]): { sets: number; volume: number } {
+  let sets = 0;
+  let volume = 0;
+  for (const e of exercises) {
+    for (const s of e.sets) {
+      if (!work(s)) continue;
+      sets += 1;
+      volume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+    }
+  }
+  return { sets, volume };
+}
+
+/** Whether a set can count toward a level: work, not a warm-up, drop or rest-pause set. */
+function countsForLevel(warmup: boolean | null, kind: string | null | undefined): boolean {
+  return !warmup && kind !== "drop" && kind !== "rest_pause";
+}
+
+/**
+ * Each lift this workout took up a level, at the level its best set reached,
+ * top level first: from the sets as they stand at the finish.
+ */
+function finishLevels(
+  exercises: readonly LocalExercise[],
+  levels: LevelBaseline | null | undefined,
+  levelOf: (exerciseId: string, set: LocalSet) => number | null,
+): { name: string; level: LevelKey }[] {
+  const best = new Map<string, { name: string; score: number }>();
+  for (const e of exercises) {
+    for (const x of e.sets) {
+      const score = levelOf(e.exerciseId, x);
+      const cur = best.get(e.exerciseId);
+      if (score != null && (!cur || score > cur.score)) best.set(e.exerciseId, { name: e.name, score });
+    }
+  }
+  const ups: { name: string; level: LevelKey }[] = [];
+  for (const [id, { name, score }] of best) {
+    const level = levelUp(levels?.lifts[id]?.score ?? null, score);
+    if (level) ups.push({ name, level });
+  }
+  return ups.sort((a, b) => LEVEL_ORDER[b.level] - LEVEL_ORDER[a.level] || a.name.localeCompare(b.name));
+}
+const LEVEL_ORDER: Record<LevelKey, number> = { beginner: 0, novice: 1, intermediate: 2, advanced: 3, elite: 4 };
 
 /** The workout clock's figure, ticking once a second on its own (useNow). */
 function LiveClock({ startedAt }: { startedAt: number }) {
@@ -2619,7 +2788,7 @@ function ActiveExerciseModal({
   flashId: string | null;
   prSets: Set<string>;
   onClose: () => void;
-  /** The set in the editor is done with: it counts for Removal now. */
+  /** The set in the editor is done with: it counts for a New best now. */
   onSettle: () => void;
   onEnd: () => void;
   onAddSet: () => void;
@@ -2748,7 +2917,7 @@ function ActiveExerciseModal({
             <Badge variant="muted">{MUSCLE_LABEL[exercise.primaryMuscle]}</Badge>
             <button
               onClick={() => setSwapping(true)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-text/[0.07] px-3 text-[13px] text-text transition-colors active:bg-text/[0.1]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-text/[0.07] px-3 text-[13px] text-text transition-colors active:bg-text/[0.1]"
             >
               <Repeat2 className="size-3.5" />
               Swap movement
@@ -3152,7 +3321,7 @@ function SetRow({
             // the delete button past the panel on a 320pt phone.
             <span
               className={cn(
-                "relative -mx-1.5 inline-flex items-center rounded-full py-0.5 pl-1.5 pr-6 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-text/30",
+                "relative -mx-1.5 inline-flex items-center rounded-[3px] py-0.5 pl-1.5 pr-6 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal/70",
                 set.kind && "bg-text/[0.07]",
               )}
             >
@@ -3175,7 +3344,7 @@ function SetRow({
             </span>
           )}
           {isPR && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-black">
+            <span className="inline-flex items-center gap-1 rounded-[3px] bg-accent px-2 py-0.5 text-[11px] font-semibold text-black">
               <Zap className="size-2.5" />
               PR
             </span>
@@ -3216,7 +3385,7 @@ function SetRow({
             aria-pressed={set.isWarmup}
             onClick={() => onChange({ isWarmup: !set.isWarmup })}
             className={cn(
-              "hb-hit flex size-10 items-center justify-center rounded-full transition-colors",
+              "hb-hit flex size-10 items-center justify-center rounded-[3px] transition-colors",
               set.isWarmup ? "bg-warn/15 text-warn" : "bg-text/[0.06] text-muted hover:text-text",
             )}
           >
@@ -3228,7 +3397,7 @@ function SetRow({
           <button
             aria-label="Delete set"
             onClick={onRemove}
-            className="hb-hit ml-2 flex size-10 items-center justify-center rounded-full bg-text/[0.06] text-muted transition-colors hover:text-danger"
+            className="hb-hit ml-2 flex size-10 items-center justify-center rounded-[3px] bg-text/[0.06] text-muted transition-colors hover:text-danger"
           >
             <X className="size-4" />
           </button>

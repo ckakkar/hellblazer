@@ -93,7 +93,7 @@ export function ProgramsManager({
         ) : (
           <section className={cn("mb-10", activeProgress && "lg:mb-0")}>
             <SectionLabel>Your programs</SectionLabel>
-            <div className="divide-y divide-text/[0.06] overflow-hidden rounded-2xl bg-surface">
+            <div className="divide-y divide-text/[0.06] overflow-hidden cy-frame">
               {programs.map((p) => (
                 // The whole row opens the program (a stretched link); Make
                 // active sits above it. Deleting is on the program's page.
@@ -223,7 +223,7 @@ function CreateProgramSheet({
                 key={w}
                 onClick={() => setWeeks(w)}
                 className={cn(
-                  "tnum h-9 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                  "tnum h-9 rounded-[3px] px-3.5 text-[13px] font-medium transition-colors",
                   weeks === w ? "bg-text text-bg" : "bg-surface-2 text-muted hover:text-text",
                 )}
               >
@@ -277,7 +277,7 @@ function CreateProgramSheet({
                 >
                   <span
                     className={cn(
-                      "tnum flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
+                      "tnum flex size-6 shrink-0 items-center justify-center rounded-[3px] text-[12px] font-semibold",
                       active ? "bg-text text-bg" : "shadow-[inset_0_0_0_1.5px_var(--color-border)]",
                     )}
                   >

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { FRESH_SIGN_IN_MS, getUser, signedInWithin } from "@/lib/auth";
 import { format, parseISO } from "date-fns";
-import { getUnit, getAccent, getAppearance, getShowRpe, getTimeZone, getToday } from "@/lib/settings";
-import { dateInTimeZone } from "@/lib/local-date";
+import { getUnit, getAccent, getShowRpe, getToday } from "@/lib/settings";
 import { getBodyweightLog } from "@/lib/data/bodyweight";
 import { getSessionSummaries } from "@/lib/data/sessions";
 import { profileAge } from "@/lib/age";
@@ -10,26 +9,21 @@ import { formatVolume, toDisplayBodyweight, trimNum, type Unit } from "@/lib/uni
 import { SectionLabel } from "@/components/ui/page-header";
 import { cn, fitFigure } from "@/lib/utils";
 import { getProfile } from "@/lib/data/profile";
-import { getEvalGate } from "@/lib/data/evaluation";
 import { getActiveProgramProgress } from "@/lib/data/programs";
 import { getNotificationState } from "@/lib/data/push";
-import { getTier } from "@/lib/tiers";
+import { getStrengthLevels } from "@/lib/data/strength";
 import { accentSwatch } from "@/lib/accents";
-import { ProfileIdentity, type TapeFigure } from "@/components/tier/profile-identity";
+import { ProfileHeader, type TapeFigure } from "@/components/profile/profile-header";
 import {
   SettingsGroup,
   SettingsRow,
 } from "@/components/ui/settings-list";
 import { UnitToggle } from "./unit-toggle";
-import { AppearanceToggle } from "./appearance-toggle";
-import { appearanceIsLocked } from "@/lib/surface";
 import { ThemeSelector } from "./theme-selector";
 import { ProfileDetails } from "./profile-details";
-import { UsernameField } from "./username-field";
 import { BodyweightManager } from "./bodyweight-manager";
 import { BodyweightChart } from "@/components/charts/bodyweight-chart";
 import { NotificationsManager } from "./notifications-manager";
-import { TierEvaluator } from "./tier-evaluator";
 import { DangerZone } from "./danger-zone";
 import { AppleHealthSettings } from "./apple-health";
 import { AppleWatchSettings } from "./apple-watch";
@@ -80,7 +74,7 @@ export default async function ProfilePage({
   searchParams: Promise<{ link_error?: string }>;
 }) {
   const { link_error: linkError } = await searchParams;
-  const [user, unit, accent, logs, profile, active, notifications, evalGate, tz, today, appearance, appearanceLocked, summaries, showRpe] =
+  const [user, unit, accent, logs, profile, active, notifications, levels, today, summaries, showRpe] =
     await Promise.all([
       getUser(),
       getUnit(),
@@ -89,21 +83,12 @@ export default async function ProfilePage({
       getProfile(),
       getActiveProgramProgress(),
       getNotificationState(),
-      getEvalGate(),
-      getTimeZone(),
+      getStrengthLevels(),
       getToday(),
-      getAppearance(),
-      appearanceIsLocked(),
       getSessionSummaries(),
       getShowRpe(),
     ]);
   const freshSignIn = await signedInWithin(FRESH_SIGN_IN_MS);
-
-  // Formatted here, in the lifter's timezone: a client component formatting
-  // the timestamp itself renders differently on the server and the phone.
-  const evaluatedLabel = profile?.tier_evaluated_at
-    ? format(parseISO(dateInTimeZone(new Date(profile.tier_evaluated_at), tz)), "d MMM yyyy")
-    : null;
 
   // Which ways into this account exist: Google, Apple, or both.
   const method = (provider: "google" | "apple"): SignInMethod => {
@@ -155,12 +140,11 @@ export default async function ProfilePage({
 
   return (
     <div>
-      <ProfileIdentity
+      <ProfileHeader
         name={profile?.display_name ?? googleName}
-        ringName={profile?.username ?? null}
         email={user?.email ?? null}
         avatarUrl={avatarUrl}
-        tier={getTier(profile?.tier)}
+        level={levels.overall}
         tape={tape}
         className="mb-10 lg:mb-14"
       />
@@ -199,17 +183,7 @@ export default async function ProfilePage({
             </section>
           )}
 
-          <section>
-            <SectionLabel>Strength rank</SectionLabel>
-            <TierEvaluator
-              currentTierKey={profile?.tier ?? null}
-              rationale={profile?.tier_rationale ?? null}
-              evaluatedLabel={evaluatedLabel}
-              gate={evalGate}
-            />
-          </section>
-
-          <section>
+          <section id="bodyweight" className="scroll-mt-24">
             <SectionLabel
               action={
                 latest ? (
@@ -232,18 +206,15 @@ export default async function ProfilePage({
               <BodyweightManager logs={logs} unit={unit} today={today} />
             </div>
             <p className="px-1 pt-3 text-[13px] leading-5 text-muted">
-              The judge ranks you relative to your size.
+              Your lifts&apos; levels are measured against your bodyweight on the day.
             </p>
           </section>
 
           <SettingsGroup
             id="about-you"
             label="About you"
-            caption="Your ring name shows on King of the Hill. The rest is the tale of the tape above, and calibrates your strength rank."
+            caption="Your sex and age set the standards your levels are measured against. Height is for the record above."
           >
-            <SettingsRow label="Ring name">
-              <UsernameField current={profile?.username ?? null} />
-            </SettingsRow>
             <SettingsRow label="Details">
               <ProfileDetails
                 displayName={profile?.display_name ?? null}
@@ -263,15 +234,8 @@ export default async function ProfilePage({
             label="Preferences"
             caption="Weights are always stored in kg and converted for display."
           >
-            {/* An app build that can only be dark doesn't offer the choice. */}
-            {!appearanceLocked && (
-              <SettingsRow label="Appearance" control={<AppearanceToggle current={appearance} />} />
-            )}
             <SettingsRow label="Units" control={<UnitToggle current={unit} />} />
-            <SettingsRow
-              label="Accent"
-              hint="Named after the Kengan Association companies."
-            >
+            <SettingsRow label="Accent">
               <ThemeSelector current={accent} />
             </SettingsRow>
             <KeepAwakeRow />
@@ -321,7 +285,7 @@ export default async function ProfilePage({
 
           <section id="reset" className="scroll-mt-6">
             <h2 className="px-4 pb-2 text-[13px] font-medium text-muted">Reset</h2>
-            <div className="rounded-2xl bg-surface p-4">
+            <div className="cy-frame p-4">
               <DangerZone activeProgram={activeProgram} signInAgain={!freshSignIn} />
             </div>
           </section>

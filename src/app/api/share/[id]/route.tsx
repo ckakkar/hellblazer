@@ -1,24 +1,15 @@
 import { ImageResponse } from "next/og";
 import { format, parseISO } from "date-fns";
 import { getSessionDetail } from "@/lib/data/sessions";
-import { getProfile } from "@/lib/data/profile";
-import { MAX_RANK, getTier } from "@/lib/tiers";
+import { getStrengthLevels } from "@/lib/data/strength";
+import { ShareLevel } from "@/lib/share-card-level";
 import { getUnit, getAccent } from "@/lib/settings";
 import { ACCENTS } from "@/lib/accents";
 import { kgToLb } from "@/lib/units";
-import { loadFonts } from "@/lib/share-card-fonts";
+import { cardFontList, loadFonts } from "@/lib/share-card-fonts";
+import { CARD, CardLabel, CardMark, CardPanel } from "@/lib/share-card-style";
 
 export const dynamic = "force-dynamic";
-
-// The app's palette (globals.css): true black, graphite surface, bone text.
-const BG = "#000000";
-const SURFACE = "#121214";
-const LINE = "rgba(255,255,255,0.07)";
-const TEXT = "#f4f2ee";
-const MUTED = "#8e8c88";
-// lucide "flame", the app's mark
-const FLAME =
-  "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z";
 
 export async function GET(
   _req: Request,
@@ -28,9 +19,10 @@ export async function GET(
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return new Response("Not found", { status: 404 });
   }
-  const [session, profile, unit, accentKey, cardFonts] = await Promise.all([
+  const [session, levels, unit, accentKey, cardFonts] = await Promise.all([
     getSessionDetail(id),
-    getProfile(),
+    // The level is a footnote: a failed read leaves it off, not the card.
+    getStrengthLevels().catch(() => null),
     getUnit(),
     getAccent(),
     loadFonts(),
@@ -38,8 +30,6 @@ export async function GET(
   if (!session) return new Response("Not found", { status: 404 });
 
   const accent = ACCENTS.find((a) => a.key === accentKey)?.swatch ?? ACCENTS[0].swatch;
-  const tier = getTier(profile?.tier);
-  const display = cardFonts.display ? "Archivo Expanded" : undefined;
 
   // Aggregate working sets → volume, count, and the best set per exercise.
   let volumeKg = 0;
@@ -81,15 +71,14 @@ export async function GET(
     ["Duration", durationStr],
   ];
 
+  // One lifter's workout, never kept by a shared cache (the weekly card's URL
+  // is the same for everyone with the same Monday).
   const options: ConstructorParameters<typeof ImageResponse>[1] = {
+    headers: { "Cache-Control": "private, no-store" },
     width: 1080,
     height: 1350,
   };
-  const loaded = [
-    cardFonts.text && { name: "Archivo", data: cardFonts.text, weight: 500 as const, style: "normal" as const },
-    cardFonts.display && { name: "Archivo Expanded", data: cardFonts.display, weight: 700 as const, style: "normal" as const },
-  ].filter((f): f is NonNullable<typeof f> => Boolean(f));
-  if (loaded.length > 0) options.fonts = loaded;
+  options.fonts = cardFontList(cardFonts);
 
   return new ImageResponse(
     (
@@ -99,85 +88,68 @@ export async function GET(
           height: 1350,
           display: "flex",
           flexDirection: "column",
-          backgroundColor: BG,
-          color: TEXT,
+          backgroundColor: CARD.ground,
+          color: CARD.text,
           padding: 76,
-          fontFamily: cardFonts.text ? "Archivo" : undefined,
+          fontFamily: "Chakra",
         }}
       >
-        {/* header */}
+        {/* header: the mark, and the workout's date as a readout */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={accent} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-              <path d={FLAME} />
-            </svg>
-            <div style={{ fontSize: 32, color: TEXT }}>Fatty</div>
+            <CardMark size={38} color={accent} />
+            <div style={{ fontSize: 34, fontWeight: 700 }}>Fatty</div>
           </div>
-          <div style={{ fontSize: 28, color: MUTED }}>
-            {tier ? `Rank ${tier.rank} of ${MAX_RANK}` : "Unranked"}
-          </div>
+          <CardLabel>{dateStr}</CardLabel>
         </div>
 
         {/* title */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 88 }}>
-          <div style={{ color: MUTED, fontSize: 30 }}>{dateStr}</div>
-          <div
-            style={{
-              color: TEXT,
-              fontSize: 80,
-              lineHeight: 1.04,
-              marginTop: 14,
-              fontFamily: display,
-              letterSpacing: -2,
-            }}
-          >
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 64 }}>
+          <CardLabel color={CARD.signal}>Workout logged</CardLabel>
+          <div style={{ fontSize: 84, lineHeight: 1.1, marginTop: 10, fontWeight: 700, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {session.title ?? "Session"}
           </div>
         </div>
 
         {/* hero volume */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 64 }}>
-          <div style={{ color: MUTED, fontSize: 30 }}>Volume</div>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 18, marginTop: 8 }}>
-            <div style={{ color: TEXT, fontSize: 168, lineHeight: 0.9, fontFamily: display, letterSpacing: -6 }}>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 44 }}>
+          <CardLabel>Volume</CardLabel>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 18, marginTop: 10 }}>
+            <div style={{ fontFamily: "Mono", fontSize: 160, lineHeight: 0.9, letterSpacing: -6 }}>
               {displayVolume.toLocaleString()}
             </div>
-            <div style={{ color: MUTED, fontSize: 44, marginBottom: 18 }}>{unit}</div>
+            <div style={{ color: CARD.muted, fontSize: 44, marginBottom: 16 }}>{unit}</div>
           </div>
         </div>
 
         {/* stats */}
-        <div
-          style={{
-            display: "flex",
-            marginTop: 56,
-            backgroundColor: SURFACE,
-            borderRadius: 32,
-            padding: "30px 0",
-          }}
-        >
-          {tiles.map(([label, value], i) => (
-            <div
-              key={label}
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                flex: 1,
-                padding: "0 34px",
-                borderLeft: i === 0 ? "none" : `2px solid ${LINE}`,
-              }}
-            >
-              <div style={{ color: MUTED, fontSize: 26 }}>{label}</div>
-              <div style={{ color: TEXT, fontSize: 56, lineHeight: 1, marginTop: 12, fontFamily: display, letterSpacing: -2 }}>
-                {value}
+        <CardPanel style={{ marginTop: 40 }}>
+          <div style={{ display: "flex", flex: 1, padding: "30px 0" }}>
+            {tiles.map(([label, value], i) => (
+              <div
+                key={label}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  flex: 1,
+                  padding: "0 34px",
+                  borderLeft: i === 0 ? "none" : `2px solid ${CARD.border}`,
+                }}
+              >
+                <CardLabel>{label}</CardLabel>
+                <div style={{ fontFamily: "Mono", fontSize: 54, lineHeight: 1, marginTop: 14 }}>{value}</div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </CardPanel>
 
-        {/* top lifts */}
-        <div style={{ display: "flex", flexDirection: "column", marginTop: 44, flexGrow: 1 }}>
-          <div style={{ color: MUTED, fontSize: 26, marginBottom: 4 }}>Top lifts</div>
+        {/* top lifts: a ruled ledger. Every row is one line, so five lifts and
+            the level footer always fit the card; if anything ever doesn't,
+            the ledger gives up rows, never the footer. */}
+        <div style={{ display: "flex", flexDirection: "column", marginTop: 36, flexGrow: 1, minHeight: 0, overflow: "hidden" }}>
+          <div style={{ display: "flex", paddingBottom: 10, borderBottom: `2px solid ${CARD.rule}` }}>
+            <CardLabel>Top lifts</CardLabel>
+          </div>
           {topLifts.map((l, i) => (
             <div
               key={i}
@@ -185,14 +157,14 @@ export async function GET(
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                borderTop: i === 0 ? "none" : `2px solid ${LINE}`,
-                // Sized so five lifts still leave room for the rank footer.
-                padding: "14px 0",
+                gap: 28,
+                borderTop: i === 0 ? "none" : `2px solid ${CARD.border}`,
+                padding: "10px 0",
               }}
             >
-              <div style={{ color: TEXT, fontSize: 34, flex: 1, minWidth: 0 }}>{l.name}</div>
-              <div style={{ color: TEXT, fontSize: 32, flexShrink: 0, fontFamily: display }}>
-                {`${trim(toDisp(l.weight))}${unit} × ${l.reps}`}
+              <div style={{ fontSize: 34, lineHeight: 1.2, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.name}</div>
+              <div style={{ fontFamily: "Mono", fontSize: 32, flexShrink: 0 }}>
+                {`${trim(toDisp(l.weight))} ${unit} × ${l.reps}`}
               </div>
             </div>
           ))}
@@ -200,13 +172,8 @@ export async function GET(
 
         {/* footer */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", paddingTop: 28 }}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ color: tier ? accent : MUTED, fontSize: 34, fontFamily: display, letterSpacing: -1 }}>
-              {tier ? tier.name : "Unranked"}
-            </div>
-            {tier ? <div style={{ color: MUTED, fontSize: 26, marginTop: 6 }}>{tier.epithet}</div> : null}
-          </div>
-          <div style={{ color: MUTED, fontSize: 26 }}>hellblazer.vercel.app</div>
+          <ShareLevel level={levels?.overall ?? null} accent={accent} />
+          <CardLabel>hellblazer.vercel.app</CardLabel>
         </div>
       </div>
     ),

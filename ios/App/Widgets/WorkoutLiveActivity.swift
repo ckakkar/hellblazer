@@ -16,8 +16,8 @@ struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             LockScreenView(context: context)
-                .activityBackgroundTint(Brand.background.opacity(0.9))
-                .activitySystemActionForegroundColor(Brand.bone)
+                .activityBackgroundTint(Brand.ground)
+                .activitySystemActionForegroundColor(Brand.text)
                 .widgetURL(sessionURL(context))
         } dynamicIsland: { context in
             DynamicIsland {
@@ -25,18 +25,17 @@ struct WorkoutLiveActivity: Widget {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(phase(context).title)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(phase(context) == .restOver ? Brand.flame : Brand.muted)
+                            .foregroundStyle(phase(context) == .restOver ? liveAccent : Brand.muted)
                         Text(context.state.exercise ?? context.state.title)
                             .font(.headline)
-                            .foregroundStyle(Brand.bone)
+                            .foregroundStyle(Brand.text)
                             .lineLimit(1)
                     }
                     .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
-                        MainClock(context: context)
-                            .font(.system(.title2, design: .rounded).weight(.semibold))
+                        MainClock(context: context, size: 22)
                         if let bpm = context.state.heartRate {
                             HeartRateLabel(bpm: bpm)
                                 .font(.caption.weight(.semibold))
@@ -56,20 +55,21 @@ struct WorkoutLiveActivity: Widget {
                 }
             } compactLeading: {
                 Image(systemName: context.state.hasRest ? "timer" : "figure.strengthtraining.traditional")
-                    .foregroundStyle(Brand.flame)
+                    .foregroundStyle(liveAccent)
             } compactTrailing: {
-                MainClock(context: context)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                MainClock(context: context, size: 17)
                     .frame(maxWidth: 56)
             } minimal: {
-                Image(systemName: phase(context) == .restOver ? "flame.fill" : context.state.hasRest ? "timer" : "figure.strengthtraining.traditional")
-                    .foregroundStyle(Brand.flame)
+                Image(systemName: phase(context) == .restOver ? "bolt.fill" : context.state.hasRest ? "timer" : "figure.strengthtraining.traditional")
+                    .foregroundStyle(liveAccent)
             }
             .widgetURL(sessionURL(context))
-            .keylineTint(Brand.flame)
+            .keylineTint(liveAccent)
         }
     }
 }
+
+private var liveAccent: Color { Brand.accent(WidgetSnapshot.accentHex) }
 
 private func sessionURL(_ context: ActivityViewContext<WorkoutActivityAttributes>) -> URL? {
     URL(string: "https://hellblazer.vercel.app/log/\(context.attributes.sessionId)")
@@ -97,6 +97,9 @@ private func phase(_ context: ActivityViewContext<WorkoutActivityAttributes>) ->
 /// valid range, so an end in the past never reaches it.
 private struct MainClock: View {
     let context: ActivityViewContext<WorkoutActivityAttributes>
+    let size: CGFloat
+
+    private var clockFont: Font { .system(size: size, weight: .semibold, design: .monospaced) }
 
     var body: some View {
         let now = Date()
@@ -104,17 +107,18 @@ private struct MainClock: View {
         case .resting:
             // max() keeps the range valid if the rest ends between the two reads.
             Text(timerInterval: now...max(now, context.state.restEndsAt ?? now), countsDown: true)
-                .monospacedDigit()
+                .font(clockFont)
                 .multilineTextAlignment(.trailing)
-                .foregroundStyle(Brand.bone)
+                .foregroundStyle(Brand.signal)
         case .restOver:
             Text("Go")
-                .foregroundStyle(Brand.flame)
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(liveAccent)
         case .training:
             Text(context.attributes.startedAt, style: .timer)
-                .monospacedDigit()
+                .font(clockFont)
                 .multilineTextAlignment(.trailing)
-                .foregroundStyle(Brand.bone)
+                .foregroundStyle(Brand.signal)
         }
     }
 }
@@ -136,10 +140,10 @@ private struct HeartRateLabel: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "heart.fill")
-                .foregroundStyle(Brand.flame)
+                .foregroundStyle(Brand.danger)
             Text("\(bpm)")
-                .monospacedDigit()
-                .foregroundStyle(Brand.bone)
+                .monospaced()
+                .foregroundStyle(Brand.signal)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(bpm) beats per minute")
@@ -157,10 +161,10 @@ private struct RestBar: View {
             } currentValueLabel: {
                 EmptyView()
             }
-            .tint(Brand.bone)
+            .tint(Brand.signal)
         } else {
             ProgressView(value: 1)
-                .tint(Brand.flame)
+                .tint(liveAccent)
         }
     }
 }
@@ -172,9 +176,9 @@ private struct Totals: View {
 
     var body: some View {
         HStack(alignment: .center) {
-            Text("\(context.state.sets) \(context.state.sets == 1 ? "set" : "sets"), \(context.state.volume)")
+            Text("\(Text(String(context.state.sets)).monospaced()) \(context.state.sets == 1 ? "set" : "sets"), \(Text(context.state.volume).monospaced())")
                 .font(.subheadline)
-                .foregroundStyle(Brand.muted)
+                .foregroundStyle(Brand.signal)
                 .lineLimit(1)
             Spacer(minLength: 8)
             if context.state.hasRest {
@@ -196,10 +200,10 @@ private struct LogSetButton: View {
         Button(intent: LogShownSetIntent(sessionId: context.attributes.sessionId, set: next)) {
             Label("Log Set", systemImage: "checkmark")
                 .labelStyle(.titleAndIcon)
-                .foregroundStyle(Brand.bone)
+                .foregroundStyle(Brand.ground)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
-                .background(Brand.flame, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(liveAccent, in: ChamferedPanel(cut: 5))
         }
         .buttonStyle(.plain)
         .font(.subheadline.weight(.semibold))
@@ -227,19 +231,19 @@ private struct RestButtons: View {
             Button(intent: ExtendRestIntent(sessionId: context.attributes.sessionId)) {
                 Label("30s", systemImage: "plus")
                     .labelStyle(.titleAndIcon)
-                    .foregroundStyle(Brand.bone)
+                    .foregroundStyle(Brand.text)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(Brand.bone.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(Brand.surface2, in: ChamferedPanel(cut: 5))
             }
             Button(intent: SkipRestIntent(sessionId: context.attributes.sessionId)) {
                 Text(phase(context) == .restOver ? "Done" : "Skip")
-                    .foregroundStyle(phase(context) == .restOver ? Brand.bone : Brand.muted)
+                    .foregroundStyle(phase(context) == .restOver ? Brand.ground : Brand.text)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
                     .background(
-                        (phase(context) == .restOver ? Brand.flame : Brand.bone.opacity(0.08)),
-                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        (phase(context) == .restOver ? liveAccent : Brand.surface2),
+                        in: ChamferedPanel(cut: 5)
                     )
             }
         }
@@ -257,13 +261,13 @@ private struct LockScreenView: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Label(phase(context) == .training ? context.state.title : phase(context).title,
-                          systemImage: context.state.hasRest ? "timer" : "flame.fill")
+                          systemImage: context.state.hasRest ? "timer" : "bolt.fill")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(phase(context) == .restOver ? Brand.flame : Brand.muted)
+                        .foregroundStyle(phase(context) == .restOver ? liveAccent : Brand.muted)
                         .lineLimit(1)
                     Text(context.state.exercise ?? "Warming up")
                         .font(.headline)
-                        .foregroundStyle(Brand.bone)
+                        .foregroundStyle(Brand.text)
                         .lineLimit(1)
                     if !context.state.hasRest || phase(context) == .restOver,
                        let line = detailLine(context.state) {
@@ -275,8 +279,7 @@ private struct LockScreenView: View {
                 }
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 2) {
-                    MainClock(context: context)
-                        .font(.system(size: 40, weight: .semibold, design: .rounded))
+                    MainClock(context: context, size: 38)
                     if let bpm = context.state.heartRate {
                         HeartRateLabel(bpm: bpm)
                             .font(.subheadline.weight(.semibold))
@@ -289,6 +292,8 @@ private struct LockScreenView: View {
             }
             Totals(context: context)
         }
-        .padding(context.state.hasRest ? 14 : 16)
+        .padding(12)
+        .background { ImplantPanel() }
+        .padding(4)
     }
 }

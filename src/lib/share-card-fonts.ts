@@ -1,35 +1,47 @@
-/** Fonts for the share cards (/api/share/*). */
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
-/** One static TTF cut of Archivo from Google (the image renderer reads
- *  neither the app's woff2 nor variable fonts). A bare UA gets TTF; a browser
- *  UA would get woff2. Null on any failure so the card still renders. */
-async function fetchFont(query: string): Promise<ArrayBuffer | null> {
-  try {
-    const css = await fetch(`https://fonts.googleapis.com/css2?family=${query}`, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" },
-    }).then((r) => r.text());
-    const url = css.match(/src:\s*url\(([^)]+)\)/)?.[1];
-    if (!url) return null;
-    const res = await fetch(url);
-    return res.ok ? await res.arrayBuffer() : null;
-  } catch {
-    return null;
-  }
-}
+/** Fonts for the share cards (/api/share/*) and the link preview. */
 
-export type CardFonts = { text: ArrayBuffer | null; display: ArrayBuffer | null };
+/** Static TTF cuts kept in the repo (assets/fonts): the image renderer reads
+ *  neither the app's woff2 nor variable fonts. Read from disk, not fetched,
+ *  so a card never goes out in the renderer's fallback face because a font
+ *  server was slow. Chakra Petch carries the words (500, and 700 for the
+ *  display words), JetBrains Mono the figures. */
+export type CardFonts = { text: ArrayBuffer; display: ArrayBuffer; mono: ArrayBuffer };
 
-// Fetched once per warm instance rather than on every card. A failed load
-// isn't kept, so the next render retries.
+const read = (file: string) =>
+  readFile(join(process.cwd(), "assets/fonts", file)).then((b) =>
+    b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
+  );
+
+// Read once per warm instance. A failed read isn't kept, so the next card retries.
 let fonts: Promise<CardFonts> | null = null;
 export function loadFonts(): Promise<CardFonts> {
   fonts ??= Promise.all([
-    fetchFont("Archivo:wght@500"),
-    fetchFont("Archivo:wdth,wght@125,700"),
-  ]).then(([text, display]) => {
-    if (!text || !display) fonts = null;
-    return { text, display };
-  });
+    read("ChakraPetch-Medium.ttf"),
+    read("ChakraPetch-Bold.ttf"),
+    read("JetBrainsMono-SemiBold.ttf"),
+  ]).then(
+    ([text, display, mono]) => ({ text, display, mono }),
+    (error: unknown) => {
+      fonts = null;
+      throw error;
+    },
+  );
   return fonts;
 }
 
+/** The families a card names: words in "Chakra" (700 for display words),
+ *  figures in "Mono". */
+export const CARD_TEXT = "Chakra";
+export const CARD_MONO = "Mono";
+
+/** The fonts option for an ImageResponse. */
+export function cardFontList(f: CardFonts) {
+  return [
+    { name: CARD_TEXT, data: f.text, weight: 500 as const, style: "normal" as const },
+    { name: CARD_TEXT, data: f.display, weight: 700 as const, style: "normal" as const },
+    { name: CARD_MONO, data: f.mono, weight: 600 as const, style: "normal" as const },
+  ];
+}

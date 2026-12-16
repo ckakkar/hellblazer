@@ -3,11 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, Ellipsis, Flame, Play, Plus, Radio, X } from "lucide-react";
+import { ChevronLeft, Ellipsis, Play, Plus, Radio, X } from "lucide-react";
+import { FattyMark } from "@/components/ui/fatty-mark";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmIconButton } from "@/components/ui/confirm-icon-button";
-import { FighterArt } from "@/components/tier/fighter-art";
 import { useElapsed } from "@/components/resume-banner";
 import { discardSession } from "@/lib/actions/sessions";
 import { NAV_SECTIONS, BOTTOM_NAV, IPAD_BOTTOM_NAV, type NavItem } from "./nav-items";
@@ -27,7 +27,6 @@ const TITLES: [prefix: string, title: string][] = [
   ["/progress", "Progress"],
   ["/history/", "Session"],
   ["/history", "History"],
-  ["/leaderboard", "King of the Hill"],
   ["/templates", "Templates"],
   ["/exercises", "Exercises"],
   ["/settings", "Profile"],
@@ -66,7 +65,7 @@ function ActiveHighlight() {
   return (
     <span
       aria-hidden
-      className="absolute inset-0 rounded-xl bg-text/[0.07]"
+      className="absolute inset-0 rounded-[2px] bg-text/[0.05] shadow-[inset_2px_0_0_rgb(var(--accent-rgb)),-6px_0_14px_-8px_rgb(var(--accent-rgb)/0.9)]"
       style={{ viewTransitionName: "hb-side-active" }}
     />
   );
@@ -83,7 +82,7 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] font-medium tracking-[-0.01em] transition-colors pointer-coarse:py-2.5",
-        active ? "text-text" : "text-muted hover:text-text",
+        active ? "text-accent-ink" : "text-muted hover:text-text active:text-text",
       )}
     >
       {active && <ActiveHighlight />}
@@ -108,7 +107,7 @@ function SidebarWorkout() {
       <Link
         href="/log"
         aria-current={pathname === "/log" ? "page" : undefined}
-        className={cn(buttonVariants({ variant: "accent", size: "lg" }), "hb-glow w-full")}
+        className={cn(buttonVariants({ variant: "accent", size: "lg" }), "w-full")}
       >
         <Plus className="size-[18px]" strokeWidth={2.5} />
         Start workout
@@ -123,9 +122,9 @@ function SidebarLiveCard({ live, here }: { live: LiveWorkout; here: boolean }) {
   const [pending, start] = useAction("discard the workout");
   const sets = `${live.workingSets} ${live.workingSets === 1 ? "set" : "sets"}`;
   return (
-    <div className="rounded-2xl bg-surface p-3" aria-current={here ? "page" : undefined}>
+    <div className="cy-frame p-3" aria-current={here ? "page" : undefined}>
       <div className="flex items-start gap-2.5 pl-0.5">
-        <span className="mt-[7px] size-2 shrink-0 rounded-full bg-accent" aria-hidden />
+        <span className="mt-[7px] size-2 shrink-0 rounded-[3px] bg-accent" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-medium text-text">{live.title ?? "Workout"}</p>
           <p className="tnum truncate text-[13px] text-muted">
@@ -145,7 +144,7 @@ function SidebarLiveCard({ live, here }: { live: LiveWorkout; here: boolean }) {
             confirmLabel="Tap again to discard the workout"
             disabled={pending}
             onConfirm={() => start(async () => void (await discardSession({ id: live.id })))}
-            className="-mr-1 -mt-1 rounded-full"
+            className="-mr-1 -mt-1 rounded-[3px]"
           />
         )}
       </div>
@@ -154,7 +153,7 @@ function SidebarLiveCard({ live, here }: { live: LiveWorkout; here: boolean }) {
           href={`/log/${live.id}`}
           prefetch
           transitionTypes={["nav-forward"]}
-          className={cn(buttonVariants({ variant: "accent" }), "hb-glow mt-3 w-full")}
+          className={cn(buttonVariants({ variant: "accent" }), "mt-3 w-full")}
         >
           <Play className="size-4" />
           Resume
@@ -173,9 +172,9 @@ function SidebarWatchLive({ live, here }: { live: LiveWorkout; here: boolean }) 
   const elapsed = useElapsed(live.startedAt);
   const sets = `${live.workingSets} ${live.workingSets === 1 ? "set" : "sets"}`;
   return (
-    <div className="rounded-2xl bg-surface p-3" aria-current={here ? "page" : undefined}>
+    <div className="cy-frame p-3" aria-current={here ? "page" : undefined}>
       <div className="flex items-start gap-2.5 pl-0.5">
-        <span className="mt-[7px] size-2 shrink-0 rounded-full bg-accent" aria-hidden />
+        <span className="mt-[7px] size-2 shrink-0 rounded-[3px] bg-accent" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-medium text-text">{live.title ?? "Workout"}</p>
           <p className="tnum truncate text-[13px] text-muted">
@@ -192,7 +191,7 @@ function SidebarWatchLive({ live, here }: { live: LiveWorkout; here: boolean }) 
           href={`/log/${live.id}`}
           prefetch
           transitionTypes={["nav-forward"]}
-          className={cn(buttonVariants({ variant: "accent" }), "hb-glow mt-3 w-full")}
+          className={cn(buttonVariants({ variant: "accent" }), "mt-3 w-full")}
         >
           <Radio className="size-4" />
           Watch live
@@ -202,7 +201,7 @@ function SidebarWatchLive({ live, here }: { live: LiveWorkout; here: boolean }) 
   );
 }
 
-/** The lifter at the foot of the sidebar: their fighter, name and rank. */
+/** The lifter at the foot of the sidebar: their initial and name. */
 function SidebarYou({ identity, active }: { identity: NavIdentity; active: boolean }) {
   return (
     <Link
@@ -214,26 +213,12 @@ function SidebarYou({ identity, active }: { identity: NavIdentity; active: boole
       )}
     >
       {active && <ActiveHighlight />}
-      {identity.tierKey ? (
-        <FighterArt
-          fighterKey={identity.tierKey}
-          variant="thumbnail"
-          className="relative size-10 shrink-0 rounded-[0.625rem] bg-surface-2"
-        />
-      ) : (
-        <span className="font-display relative flex size-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-surface-2 text-[17px] text-muted">
-          {identity.name.charAt(0).toUpperCase()}
-        </span>
-      )}
+      <span className="font-display relative flex size-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-surface-2 text-[17px] text-muted">
+        {identity.name.charAt(0).toUpperCase()}
+      </span>
       <span className="relative min-w-0 flex-1">
         <span className="block truncate text-[14px] font-medium text-text">{identity.name}</span>
-        <span className="block truncate text-[12px] text-muted">
-          {identity.tierName
-            ? `Rank ${identity.rank}, ${identity.tierName}`
-            : identity.ringName
-              ? `@${identity.ringName}`
-              : "Profile and settings"}
-        </span>
+        <span className="block truncate text-[12px] text-muted">Profile and settings</span>
       </span>
     </Link>
   );
@@ -268,7 +253,7 @@ export function AppNav({
         style={{ viewTransitionName: "hb-sidebar" }}
       >
         <Link href="/dashboard" className="flex items-center gap-2 self-start px-3">
-          <Flame className="size-[22px] text-accent" strokeWidth={2.25} />
+          <FattyMark className="size-[18px] text-accent" />
           <span className="font-display text-[1.375rem] leading-none text-text">Fatty</span>
         </Link>
         {(!ipad || live) && (
@@ -292,10 +277,10 @@ export function AppNav({
 
       <MobileTopBar identity={identity} email={userEmail} />
 
-      {/* Mobile tab bar: a floating capsule of black glass, a phone's width
-          at most (an iPad's narrow Split View window gets a phone layout). */}
+      {/* Mobile dock: a cut bar with a signal edge, a phone's width at most
+          (an iPad's narrow Split View window gets a phone layout). */}
       <nav
-        className="hb-glass fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid h-16 max-w-[27.5rem] grid-cols-5 rounded-[1.75rem] px-1.5 min-[400px]:inset-x-5 md:hidden"
+        className="cy-frame cy-dock fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid h-16 max-w-[27.5rem] grid-cols-5 px-1 min-[400px]:inset-x-4 md:hidden"
         style={{ viewTransitionName: "hb-tabbar" }}
       >
         {tabs.map((item) => {
@@ -311,7 +296,7 @@ export function AppNav({
                 aria-label={target.label}
                 className="flex items-center justify-center"
               >
-                <span className="hb-glow flex size-11 items-center justify-center rounded-full bg-accent text-black">
+                <span className="cy-cut flex size-11 items-center justify-center bg-accent text-on-accent [--cut:9px]">
                   {live ? (
                     <Play className="size-5 fill-current" strokeWidth={2.5} />
                   ) : (
@@ -329,19 +314,22 @@ export function AppNav({
               onClick={(e) => scrollToTopIfHere(e, item.href, pathname)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center justify-center gap-0.5 transition-colors",
-                active ? "text-text" : "text-muted",
+                "relative flex flex-col items-center justify-center gap-1 pb-1 transition-colors",
+                active ? "text-accent-ink" : "text-muted active:text-text",
               )}
             >
+              {/* The active tab's underline, in the accent's light. It
+                  carries a view-transition name, so it travels to the tab
+                  you went to. */}
               {active && (
                 <span
                   aria-hidden
-                  className="absolute inset-x-0.5 inset-y-1.5 rounded-[1.375rem] bg-text/[0.09]"
+                  className="absolute bottom-1.5 left-1/2 h-0.5 w-5 -translate-x-1/2 bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb)/0.9)]"
                   style={{ viewTransitionName: "hb-tab-active" }}
                 />
               )}
-              <item.icon className="relative size-[21px]" strokeWidth={active ? 2.25 : 1.75} />
-              <span className="relative text-[10.5px] font-medium">{item.label}</span>
+              <item.icon className="relative size-[20px]" strokeWidth={active ? 2 : 1.6} />
+              <span className="cy-label relative text-[9px] leading-3 tracking-[0.04em] min-[400px]:text-[9.5px] min-[400px]:tracking-[0.1em]">{item.label}</span>
             </Link>
           );
         })}
@@ -380,9 +368,9 @@ function MobileTopBar({ identity, email }: { identity: NavIdentity; email?: stri
             <Link
               href="/dashboard"
               aria-label="Home"
-              className="flex size-11 items-center justify-center rounded-full"
+              className="flex size-11 items-center justify-center rounded-[3px]"
             >
-              <Flame className="size-[22px] text-accent" strokeWidth={2.25} />
+              <FattyMark className="size-[18px] text-accent" />
             </Link>
           )}
           <span
@@ -397,7 +385,7 @@ function MobileTopBar({ identity, email }: { identity: NavIdentity; email?: stri
             aria-label="Menu"
             aria-haspopup="dialog"
             aria-expanded={more}
-            className="flex size-11 items-center justify-center rounded-full text-text"
+            className="flex size-11 items-center justify-center rounded-[3px] text-text"
           >
             <Ellipsis className="size-[22px]" />
           </button>

@@ -10,9 +10,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        // The lifter's light/dark choice, if they made one, before anything
-        // paints (the launch cover and the web view's ground follow it).
-        window?.overrideUserInterfaceStyle = Appearance.stored
+        // Dark before anything paints (the launch cover and the web view's
+        // ground follow it): Fatty is dark only.
+        window?.overrideUserInterfaceStyle = Appearance.style
         window?.rootViewController = HellBlazerViewController()
         window?.makeKeyAndVisible()
 
@@ -38,8 +38,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if let path = IntentRouter.takePending() {
             NativeRouter.shared.open(path: path)
         }
-        // The fighter's portrait and ink for the widgets, if either's missing.
-        FighterArt.update(for: WidgetSnapshot.load()?.fighter)
         if HKHealthStore.isHealthDataAvailable() {
             let store = HKHealthStore()
             WorkoutEffort.retryPending(store: store)

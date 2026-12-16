@@ -42,7 +42,7 @@ export function MuscleTrendChart({
     return <ChartEmpty message="No sets logged for this muscle in this window." />;
   }
 
-  const barColor = accent ? "var(--color-text)" : "var(--color-surface-2)";
+  const barColor = accent ? "rgb(var(--signal-rgb))" : "var(--color-surface-2)";
 
   return (
     <DeferredChart height={280}>

@@ -180,7 +180,7 @@ export function VolumeTrendCard({
                 <div
                   key={i}
                   className={cn(
-                    "flex h-full flex-1 items-end justify-center rounded-md transition-colors duration-150",
+                    "flex h-full flex-1 items-end justify-center rounded-[2px] transition-colors duration-150",
                     active === i && "bg-text/[0.04]",
                   )}
                   onPointerEnter={() => setActive(i)}
@@ -190,8 +190,8 @@ export function VolumeTrendCard({
                     <div
                       className={cn(
                         "hb-rise w-full transition-opacity duration-150",
-                        range === "7d" ? "max-w-7 rounded-md" : "rounded-[3px]",
-                        active == null || active === i ? "bg-text/85" : "bg-text/40",
+                        range === "7d" ? "max-w-7 rounded-[2px]" : "rounded-[1px]",
+                        active == null || active === i ? "bg-signal/85" : "bg-signal/35",
                       )}
                       style={{
                         height: `max(3px, ${(p.volume / top) * 100}%)`,

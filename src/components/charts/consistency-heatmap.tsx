@@ -17,14 +17,14 @@ const WEEKS = 52;
 const MOBILE_WEEKS = 26;
 const OLD = WEEKS - MOBILE_WEEKS; // columns hidden on mobile
 
-// A bone ramp rather than the accent: consistency is a record, not a live
-// event, so it reads in the neutral ink like the rest of the history.
+// A signal ramp rather than the accent: consistency is a record, not a live
+// event, so it reads in the history's cyan. A day off stays neutral.
 const LEVELS = [
   "color-mix(in oklab, var(--color-text) 7%, transparent)",
-  "color-mix(in oklab, var(--color-text) 24%, transparent)",
-  "color-mix(in oklab, var(--color-text) 45%, transparent)",
-  "color-mix(in oklab, var(--color-text) 70%, transparent)",
-  "color-mix(in oklab, var(--color-text) 95%, transparent)",
+  "color-mix(in oklab, rgb(var(--signal-rgb)) 26%, transparent)",
+  "color-mix(in oklab, rgb(var(--signal-rgb)) 48%, transparent)",
+  "color-mix(in oklab, rgb(var(--signal-rgb)) 72%, transparent)",
+  "color-mix(in oklab, rgb(var(--signal-rgb)) 100%, transparent)",
 ];
 
 function level(sets: number): number {
@@ -207,7 +207,7 @@ export function ConsistencyHeatmap({
         <div className="flex items-center gap-1 text-[12px] text-muted">
           Less
           {LEVELS.map((bg, i) => (
-            <span key={i} className="size-3 rounded-[3px]" style={{ backgroundColor: bg }} />
+            <span key={i} className="size-3 rounded-[1px]" style={{ backgroundColor: bg }} />
           ))}
           More
         </div>

@@ -234,7 +234,7 @@ function CleanupButton({
         })
       }
       title="Remove starter copies you never changed or trained. Your own templates are always kept."
-      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[13px] text-muted transition-colors hover:text-text disabled:opacity-45"
+      className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-surface-2 px-3 text-[13px] text-muted transition-colors hover:text-text disabled:opacity-45"
     >
       <Eraser className="size-3.5" />
       Clean up
@@ -510,7 +510,7 @@ function TemplateExercises({
                     aria-label={`Swap ${row.exercise?.name ?? "exercise"} for another`}
                     title="Swap for another movement"
                     onClick={() => setSwapping(row)}
-                    className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-text"
+                    className="flex size-11 items-center justify-center rounded-[3px] text-muted transition-colors hover:text-text"
                   >
                     <ArrowLeftRight className="size-[18px]" />
                   </button>
@@ -518,7 +518,7 @@ function TemplateExercises({
                     disabled={i === 0}
                     aria-label={`Move ${row.exercise?.name ?? "exercise"} up`}
                     onClick={() => move(row, "up")}
-                    className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:opacity-30"
+                    className="flex size-11 items-center justify-center rounded-[3px] text-muted transition-colors hover:text-text disabled:opacity-30"
                   >
                     <ChevronUp className="size-5" />
                   </button>
@@ -526,14 +526,14 @@ function TemplateExercises({
                     disabled={i === rows.length - 1}
                     aria-label={`Move ${row.exercise?.name ?? "exercise"} down`}
                     onClick={() => move(row, "down")}
-                    className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-text disabled:opacity-30"
+                    className="flex size-11 items-center justify-center rounded-[3px] text-muted transition-colors hover:text-text disabled:opacity-30"
                   >
                     <ChevronDown className="size-5" />
                   </button>
                   <button
                     aria-label={`Remove ${row.exercise?.name ?? "exercise"}`}
                     onClick={() => remove(row)}
-                    className="flex size-11 items-center justify-center rounded-full text-muted transition-colors hover:text-danger active:text-danger"
+                    className="flex size-11 items-center justify-center rounded-[3px] text-muted transition-colors hover:text-danger active:text-danger"
                   >
                     <X className="size-5" />
                   </button>
@@ -561,7 +561,7 @@ function TemplateExercises({
                     className="tnum h-11 w-20 rounded-xl bg-surface-2 text-center text-[17px] text-text placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-text/25"
                   />
                 </span>
-                <label className="flex h-11 items-center gap-1.5 rounded-full bg-surface-2 pl-3.5 pr-1 text-[13px] text-muted">
+                <label className="flex h-11 items-center gap-1.5 rounded-[3px] bg-surface-2 pl-3.5 pr-1 text-[13px] text-muted">
                   <Timer aria-hidden className="size-3.5 shrink-0" />
                   <RestPicker
                     saved={row.rest_seconds}
@@ -577,7 +577,7 @@ function TemplateExercises({
                     type="button"
                     disabled={pending}
                     onClick={() => toggleSuperset(row, i)}
-                    className="flex h-11 min-w-0 max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] text-muted transition-colors hover:text-text disabled:opacity-50"
+                    className="flex h-11 min-w-0 max-w-full items-center gap-1.5 rounded-[3px] bg-surface-2 px-3.5 text-[13px] text-muted transition-colors hover:text-text disabled:opacity-50"
                   >
                     {slots[i] ? <Unlink aria-hidden className="size-3.5 shrink-0" /> : <Link2 aria-hidden className="size-3.5 shrink-0" />}
                     <span className="truncate">{supersetLabel(i)}</span>
@@ -787,7 +787,7 @@ function RestPicker({
   return (
     <span
       className={cn(
-        "relative inline-flex min-w-0 items-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-text/25",
+        "relative inline-flex min-w-0 items-center has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal/70",
         className,
       )}
     >

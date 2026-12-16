@@ -33,7 +33,7 @@ export type WatchState = {
   started?: WatchWorkout;
   /**
    * With no workout on: the lifter at a glance, for the watch's home (2.9
-   * on): rank, streak, the last eight weeks and this week's days.
+   * on): level, streak, the last eight weeks and this week's days.
    */
   you?: WatchYou;
   /**
@@ -45,8 +45,10 @@ export type WatchState = {
 };
 
 export type WatchYou = {
-  /** The rank fighter's name and place, or null before the first verdict. */
+  /** 2.9's rank line: always null now (ranks are gone), so it's left off. */
   rank: { name: string; rank: number; of: number } | null;
+  /** The overall strength level (3.0 on), or null until a lift has one. */
+  level?: { name: string; score: number; next: string | null } | null;
   /** Weeks in a row on plan (weekStreak), this one counting once it's met. */
   streakWeeks: number;
   /** Working sets a week, the last eight ISO weeks, oldest first: this week last. */

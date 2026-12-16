@@ -54,7 +54,7 @@ export function displayEm(text: string): number {
 /**
  * Style for text in the display face that shrinks to fit its column instead
  * of spilling out of it (the `.hb-fit` utility): a stat strip's five-figure
- * volume, a fighter's name, on a 320pt phone. Full size (`max`) whenever it
+ * volume, a level's name, on a 320pt phone. Full size (`max`) whenever it
  * fits. Given several pieces (the words of a name that wraps), it fits the
  * widest. The column must be an inline-size container (`@container`);
  * `reserve` is room kept beside the text, for a unit.

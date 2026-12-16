@@ -137,7 +137,7 @@ export function Sheet({
           data-state={state}
           tabIndex={-1}
           className={cn(
-            "hb-sheet hb-sheet-panel relative z-10 flex max-h-[88%] w-full max-w-lg flex-col rounded-t-[1.75rem] focus:outline-none sm:rounded-[1.75rem] sm:pb-0",
+            "hb-sheet hb-sheet-panel relative z-10 flex max-h-[88%] w-full max-w-lg flex-col rounded-t-[6px] focus:outline-none sm:rounded-[6px] sm:pb-0",
             // The keyboard covers the home bar, so no room is kept for it.
             boxHeight === null && "pb-[env(safe-area-inset-bottom)]",
             fill && "max-sm:h-[88%]",
@@ -150,7 +150,7 @@ export function Sheet({
             onPointerUp={onPointerEnd}
             onPointerCancel={onPointerEnd}
           >
-            <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-text/20 sm:hidden" />
+            <div className="mx-auto mt-2.5 h-1 w-9 rounded-[3px] bg-text/20 sm:hidden" />
             <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3 sm:pt-4">
               <h2 className="truncate text-[17px] font-semibold tracking-[-0.015em] text-text">
                 {title}
@@ -160,7 +160,7 @@ export function Sheet({
                 onClick={onClose}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Close"
-                className="hb-hit -mr-1.5 flex size-9 items-center justify-center rounded-full bg-text/[0.07] text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text/40"
+                className="hb-hit -mr-1.5 flex size-9 items-center justify-center rounded-[3px] bg-text/[0.07] text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/70"
               >
                 <X className="size-4" />
               </button>

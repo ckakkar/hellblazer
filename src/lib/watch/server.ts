@@ -10,7 +10,8 @@ import {
   type ProgramWithDays,
 } from "@/lib/data/programs";
 import { addDays, format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
-import { getTier, MAX_RANK } from "@/lib/tiers";
+import { levelsFor } from "@/lib/levels-for";
+import { LEVELS, LEVEL_NAMES } from "@/lib/strength-levels";
 import { streakPlan, weekStreak } from "@/lib/widget-moments";
 import { dateInTimeZone, isValidTimeZone } from "@/lib/local-date";
 import { fromDisplayWeight, toDisplayWeight, type Unit } from "@/lib/units";
@@ -167,7 +168,7 @@ export async function watchState(ctx: WatchContext): Promise<WatchState> {
 }
 
 /**
- * The lifter at a glance for the watch's home: rank, streak, eight weeks of
+ * The lifter at a glance for the watch's home: level, streak, eight weeks of
  * sets and this week's days. Only with no workout on (the watch polls far
  * more often mid-workout, and shows the workout then).
  */
@@ -176,7 +177,7 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
   const today = dateInTimeZone(new Date(), ctx.timeZone);
   const weekStart = startOfISOWeek(parseISO(today));
   const yearStart = format(subWeeks(weekStart, 52), "yyyy-MM-dd");
-  const [rows, profile, programs] = await Promise.all([
+  const [rows, levels, programs] = await Promise.all([
     db
       .from("v_session_summary")
       .select("session_date, title, working_sets, program_id, planned_per_week, created_at")
@@ -188,15 +189,7 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
         if (error) throw error;
         return data ?? [];
       }),
-    db
-      .from("profile")
-      .select("tier")
-      .eq("user_id", userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (error) throw error;
-        return data;
-      }),
+    levelsFor(db, userId, today),
     db
       .from("program")
       .select("id, is_active, paused_at, pauses, program_day(id)")
@@ -206,7 +199,8 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
         return data ?? [];
       }),
   ]);
-  const tier = getTier(profile?.tier);
+  const overall = levels.overall;
+  const nextKey = overall ? LEVELS[LEVELS.indexOf(overall.level) + 1] : undefined;
   const plans = new Map(programs.map((p) => [p.id, streakPlan(p, today)]));
   const current = programs.find((p) => p.is_active)?.id ?? null;
 
@@ -222,7 +216,10 @@ async function watchYou(ctx: WatchContext): Promise<WatchYou> {
   const last = rows[0];
 
   return {
-    rank: tier ? { name: tier.name, rank: tier.rank, of: MAX_RANK } : null,
+    rank: null,
+    level: overall
+      ? { name: LEVEL_NAMES[overall.level], score: overall.score, next: nextKey ? LEVEL_NAMES[nextKey] : null }
+      : null,
     streakWeeks: weekStreak(
       rows.flatMap((r) =>
         r.session_date ? [{ date: r.session_date, programId: r.program_id, planned: r.planned_per_week }] : [],
@@ -657,9 +654,20 @@ export async function saveWatchSet(ctx: WatchContext, body: unknown): Promise<{ 
     const { error: insertError } = await db
       .from("set")
       .insert({ id: v.id, user_id: userId, ...row, ...(loggedAt ? { created_at: loggedAt } : {}) });
-    // 23505: that id exists but isn't the caller's to change.
+    // 23505: that id exists. Either a retry of this same save got there
+    // first (both found nothing to update, then both inserted): it's the
+    // caller's, so it's updated and the save stands. Or it isn't the
+    // caller's to change: a 409.
     if (insertError) {
-      throw insertError.code === "23505" ? new WatchError(409, "conflict") : insertError;
+      if (insertError.code !== "23505") throw insertError;
+      const { data: raced, error: raceError } = await db
+        .from("set")
+        .update(row)
+        .eq("id", v.id)
+        .eq("user_id", userId)
+        .select("id");
+      if (raceError) throw raceError;
+      if (!raced || raced.length === 0) throw new WatchError(409, "conflict");
     }
   }
   return { ok: true };
@@ -706,7 +714,12 @@ const finishSchema = z.object({
  * workout left running past six hours), it ended at its last set.
  */
 export async function finishWatchWorkout(ctx: WatchContext, body: unknown): Promise<WatchState> {
-  const v = finishSchema.parse(body);
+  await recordFinish(ctx, finishSchema.parse(body));
+  return watchState(ctx);
+}
+
+/** The finish itself: written once (a later one only changes the duration). */
+async function recordFinish(ctx: WatchContext, v: z.infer<typeof finishSchema>): Promise<void> {
   const { db, userId } = ctx;
   const { data: current, error: readError } = await db
     .from("session")
@@ -732,7 +745,6 @@ export async function finishWatchWorkout(ctx: WatchContext, body: unknown): Prom
   // The iPhone's widgets catch up on their own (a silent push).
   const devices = await widgetDevices(db, userId).catch(() => []);
   after(() => refreshWidgets(devices));
-  return watchState(ctx);
 }
 
 const voiceSetSchema = z
@@ -1095,7 +1107,10 @@ export async function finishVoiceWorkout(ctx: WatchContext): Promise<VoiceFinish
     ? Math.min(10, Math.max(1, Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length)))
     : null;
 
-  await finishWatchWorkout(ctx, { sessionId: workout.id, durationMin });
+  // Only the finish: once it's written the reply is "finished" whatever else
+  // happens, since a retry would find no workout under way, and the phone
+  // only closes the Live Activity and saves to Health on "finished".
+  await recordFinish(ctx, { sessionId: workout.id, durationMin });
   const sets = workout.exercises.flatMap((e) => e.sets.filter((s) => !s.warmup));
   const volume = sets.reduce((n, s) => n + s.weight * s.reps, 0);
   return {

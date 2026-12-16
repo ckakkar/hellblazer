@@ -5,27 +5,51 @@ import { PwaRegister } from "@/components/pwa-register";
 import { BootSplash } from "@/components/boot-splash";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { NativeShell } from "@/components/native/native-shell";
-import { getAccent, getAppearance, getTimeZone } from "@/lib/settings";
+import { getAccent, getTimeZone } from "@/lib/settings";
 import { NoticeToast } from "@/components/notice-toast";
 import { InAppProvider } from "@/components/in-app";
 import { isNativeAppRequest } from "@/lib/surface";
 
-/* One family, two widths. Archivo is variable on width as well as weight, so
-   the expanded cut that carries titles and numbers (a broadcast-scoreboard
-   width) and the text face are a single file. Replaces a three-face stack
-   (Archivo, IBM Plex Mono, Big Shoulders) and about 90 KB of font. The file
-   is in the repo (Latin, both axes; Archivo is under the OFL, licence beside
-   it), so a build doesn't depend on reaching Google Fonts. */
-const archivo = localFont({
-  src: "./fonts/archivo-latin.woff2",
-  variable: "--font-archivo",
-  weight: "100 900",
+/* The house face and the readout face (see --font-display in globals.css).
+   Chakra Petch, squared with cut corners, carries every word; JetBrains Mono
+   carries every figure: the whole face for labels and code-like readouts,
+   and a figures-only cut (digits and the marks numbers travel with) that
+   sits in front of Chakra in display type, so a number is always a mono
+   readout and the name beside it isn't. Latin subsets, in the repo with
+   their OFL licences, so a build doesn't depend on reaching Google Fonts. */
+const chakra = localFont({
+  src: [
+    { path: "./fonts/chakra-petch-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/chakra-petch-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/chakra-petch-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/chakra-petch-700.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-chakra",
   display: "swap",
-  declarations: [{ prop: "font-stretch", value: "62% 125%" }],
+});
+const mono = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
+  variable: "--font-mono-face",
+  weight: "100 800",
+  display: "swap",
+});
+const figures = localFont({
+  src: "./fonts/jetbrains-mono-figures.woff2",
+  variable: "--font-figures",
+  weight: "100 800",
+  display: "swap",
+  // Only the figures: a letter falls through to Chakra (no adjusted Arial
+  // in between, which would catch the letters first).
+  adjustFontFallback: false,
+  fallback: [],
+  preload: true,
+  declarations: [
+    { prop: "unicode-range", value: "U+0030-0039, U+00D7" },
+  ],
 });
 
 const DESCRIPTION =
-  "Train like a Kengan fighter. Programs, savage-fast set logging, and power analytics that climb with every rep.";
+  "A strength log for the gym floor. Fast set logging, programs, and a level for every lift, measured against the standards for your bodyweight, age and sex.";
 
 export const metadata: Metadata = {
   // Absolute URLs for the link preview (WhatsApp, iMessage, X), whichever
@@ -39,7 +63,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Fatty",
-    title: "Fatty: Earn your rank.",
+    title: "Fatty: Every lift has a level.",
     description: DESCRIPTION,
     url: "/",
   },
@@ -66,21 +90,11 @@ export const metadata: Metadata = {
   },
 };
 
-/** The browser's and the status bar's colour: the paper's, light or night. */
-const THEME_COLOR = { light: "#f2f1ed", dark: "#000000" } as const;
+/** The browser's and the status bar's colour: the one ground, black. */
+const THEME_COLOR = "#000000";
 
 export async function generateViewport(): Promise<Viewport> {
-  const appearance = await getAppearance();
-  return {
-    ...viewport,
-    themeColor:
-      appearance === "system"
-        ? [
-            { media: "(prefers-color-scheme: light)", color: THEME_COLOR.light },
-            { media: "(prefers-color-scheme: dark)", color: THEME_COLOR.dark },
-          ]
-        : THEME_COLOR[appearance],
-  };
+  return { ...viewport, themeColor: THEME_COLOR };
 }
 
 const viewport: Viewport = {
@@ -101,19 +115,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [accent, timeZone, appearance, inApp] = await Promise.all([
+  const [accent, timeZone, inApp] = await Promise.all([
     getAccent(),
     getTimeZone(),
-    getAppearance(),
     isNativeAppRequest(),
   ]);
   return (
     <html
       lang="en"
       data-accent={accent}
-      // Unset follows the device (the CSS asks the system); set, it's fixed.
-      data-theme={appearance === "system" ? undefined : appearance}
-      className={`${archivo.variable} h-full antialiased`}
+      className={`${chakra.variable} ${mono.variable} ${figures.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-bg text-text">
         <PwaRegister />

@@ -1,0 +1,33 @@
+Fatty is a strength log that tells you where every lift stands.
+
+Each main lift gets a level, Beginner to Elite: its best set of the last year against the standards for your bodyweight, age and sex. The next level is always a set you can go and lift ("105 kg × 5 for Advanced"), and the moment you lift it, the level moves. Your overall level is the middle of your lifts, so one standout lift can't carry it and one you've neglected can't sink it.
+
+A LOGGER FOR MID-SET
+- Every new set copies the last one forward, with last time's numbers beside today's.
+- Big steppers for a sweaty thumb, and a rest timer that starts itself.
+- A new best is called the moment the set is done.
+- No signal in the gym? Sets are kept on your phone and sent when you're back.
+
+PROGRAMS THAT RUN YOUR WEEK
+- Load a starter program or build your own split, and see each week before you start it.
+- Skip, pause or roll back a day. Swap a movement for one workout, or for good.
+- Supersets, drop sets and next-time targets that add weight when you've earned it.
+- Do any past workout again, or log one you did without the app.
+
+PROGRESS AGAINST YOURSELF
+- Each lift's estimated max over time, its records, and how far it's moved.
+- Weekly sets per muscle, volume trends, and a year of consistency at a glance.
+- Weeks in a row on your plan, each week held to the plan you trained under.
+
+ON YOUR IPHONE AND YOUR WRIST
+- Apple Watch: start a workout, log sets with the Digital Crown, rest with a countdown that taps your wrist, and record it to Apple Health with your heart rate. It works without your phone.
+- The workout on your Lock Screen and in the Dynamic Island, with the rest countdown and buttons to add 30 seconds or skip.
+- Widgets for your next workout, your strength level, your streak, sets per muscle, a lift's trend, your latest record and Recovery.
+- Siri: "Same again in Fatty" logs your next set hands-free.
+- Recovery reads your sleep, heart rate variability and resting heart rate from Apple Health against your own usual, on your phone only.
+- On iPad, Fatty is for planning and looking back: edit templates and programs with room to work, and watch a workout on your iPhone or Watch live. Workouts are started and logged on the iPhone and Apple Watch.
+
+YOUR DATA
+No ads, no analytics, no tracking. Other lifters never see anything of yours. Export every set as a spreadsheet, and delete your account and everything in it from Settings.
+
+Sign in with Apple or Google. Weights in kg or lb.

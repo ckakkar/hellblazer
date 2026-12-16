@@ -279,12 +279,12 @@ function StepIndicator({
           },
         }}
         transition={reduce ? INSTANT : { duration: 0.3 }}
-        className="tnum flex size-8 items-center justify-center rounded-full text-[13px] font-semibold"
+        className="tnum flex size-8 items-center justify-center rounded-[3px] text-[13px] font-semibold"
       >
         {status === "complete" ? (
           <CheckIcon className="size-4 text-bg" />
         ) : status === "active" ? (
-          <div className="size-2.5 rounded-full bg-bg" />
+          <div className="size-2.5 rounded-[3px] bg-bg" />
         ) : (
           <span>{step}</span>
         )}
@@ -301,7 +301,7 @@ function StepConnector({ isComplete }: { isComplete: boolean }) {
   };
 
   return (
-    <div className="relative mx-2 h-0.5 flex-1 overflow-hidden rounded-full bg-text/[0.08]">
+    <div className="relative mx-2 h-0.5 flex-1 overflow-hidden rounded-[3px] bg-text/[0.08]">
       <motion.div
         className="absolute left-0 top-0 h-full bg-text"
         variants={lineVariants}

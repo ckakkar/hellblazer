@@ -122,11 +122,12 @@ export async function skipWorkout(input: { programDayId: string }) {
     .object({ programDayId: z.string().uuid() })
     .parse(input);
   const { supabase, user } = await getAuthedContext();
-  const { data: pd } = await supabase
+  const { data: pd, error: readError } = await supabase
     .from("program_day")
     .select("program_id")
     .eq("id", programDayId)
     .maybeSingle();
+  if (readError) throw readError;
   if (!pd) throw new Error("Program day not found");
   const { error } = await supabase.from("program_skip").insert({
     user_id: user.id,

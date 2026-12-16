@@ -22,9 +22,9 @@ export function MuscleSetBars({
       {rows.map((r, i) => (
         <li key={r.muscle} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.25rem] items-center gap-3">
           <span className="truncate text-[13px] text-text/85">{MUSCLE_LABEL[r.muscle]}</span>
-          <span aria-hidden className="h-2 overflow-hidden rounded-full bg-text/[0.06]">
+          <span aria-hidden className="h-2 overflow-hidden rounded-[1px] bg-signal/[0.08]">
             <span
-              className="hb-grow-x block h-full rounded-full bg-text/70"
+              className="hb-grow-x block h-full rounded-[1px] bg-signal/80"
               style={{ width: `${Math.max(4, (r.sets / max) * 100)}%`, "--i": i } as CSSProperties}
             />
           </span>

@@ -40,11 +40,11 @@ export function MuscleBalanceRadar({ data }: { data: Row[] }) {
         <Radar
           isAnimationActive={false}
           dataKey="sets"
-          stroke="var(--color-text)"
+          stroke="rgb(var(--signal-rgb))"
           strokeWidth={2}
-          fill="var(--color-text)"
+          fill="rgb(var(--signal-rgb))"
           fillOpacity={0.3}
-          dot={{ r: 2, fill: "var(--color-text)", strokeWidth: 0 }}
+          dot={{ r: 2, fill: "rgb(var(--signal-rgb))", strokeWidth: 0 }}
         />
         <Tooltip
           content={({ active, payload }) =>

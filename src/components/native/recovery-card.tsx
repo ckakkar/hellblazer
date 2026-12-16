@@ -189,7 +189,7 @@ export function RecoveryPanel({
     return (
       <section>
         <SectionLabel>Recovery</SectionLabel>
-        <div className="rounded-2xl bg-surface p-5">
+        <div className="cy-frame p-5">
           <p className="text-[17px] font-semibold tracking-[-0.01em] text-text">
             {view.kind === "ask" ? "Know when to push" : "Nothing to read yet"}
           </p>
@@ -225,7 +225,7 @@ export function RecoveryPanel({
       <SectionLabel action={<span className="tnum text-[13px] text-muted">Updated {updated}</span>}>
         Recovery
       </SectionLabel>
-      <div className="overflow-hidden rounded-2xl bg-surface">
+      <div className="overflow-hidden cy-frame">
         <div className="flex items-start gap-3 px-4 pt-4">
           <Icon
             aria-hidden
@@ -274,7 +274,7 @@ function ToneMark({ tone }: { tone: Tone }) {
   return (
     <span
       className={cn(
-        "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full",
+        "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-[3px]",
         tone === "good" ? "bg-text/[0.06] text-muted" : tone === "fair" ? "bg-text/[0.1] text-text" : "bg-text text-bg",
       )}
     >

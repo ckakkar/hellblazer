@@ -1,5 +1,5 @@
 /**
- * Re-skins the page (appearance, accent) as one crossfade of the whole
+ * Re-skins the page (the accent) as one crossfade of the whole
  * screen, the anchored chrome included (`html[data-theming]` in
  * globals.css), instead of flipping in a frame. Straight away where there
  * are no view transitions, or with reduced motion.

@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import Capacitor
+import WidgetKit
 
 /// The app's root screen: Capacitor's web view showing the live site, tuned
 /// to behave like an iOS app rather than a web page, plus the app's own
@@ -15,6 +16,10 @@ class HellBlazerViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(HellBlazerNativePlugin())
         configureWebView()
+        if let cookies = webView?.configuration.websiteDataStore.httpCookieStore {
+            cookies.add(self)
+            cookiesDidChange(in: cookies)
+        }
         // Safari's Web Inspector attaches to a debug or TestFlight build, for
         // finding what went wrong on a phone; never to the App Store's.
         webView?.isInspectable = Self.inspectable
@@ -161,6 +166,21 @@ class HellBlazerViewController: CAPBridgeViewController {
         webView.evaluateJavaScript("window.__hbNavigate ? window.__hbNavigate(\(literal)) : false") { result, _ in
             if (result as? Bool) != true {
                 webView.load(URLRequest(url: url))
+            }
+        }
+    }
+}
+
+extension HellBlazerViewController: WKHTTPCookieStoreObserver {
+    /// Mirror the first-party accent preference for the phone widgets and
+    /// the Live Activity, including on phones without a paired watch.
+    func cookiesDidChange(in cookieStore: WKHTTPCookieStore) {
+        cookieStore.getAllCookies { cookies in
+            let accent = cookies.first {
+                $0.domain == NativeRouter.host && $0.path == "/" && $0.name == "hb_accent"
+            }
+            if WidgetSnapshot.setAccent(accent?.value) {
+                WidgetCenter.shared.reloadAllTimelines()
             }
         }
     }

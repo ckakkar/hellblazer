@@ -3,16 +3,17 @@ import { ViewTransition } from "react";
 import Link from "next/link";
 import { WeekCardShare } from "@/components/week-card-share";
 import { format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
-import { getCurrentWeekSetsPerMuscle, getLatestWorkoutSets } from "@/lib/data/analytics";
+import { getCurrentWeekSetsPerMuscle, getLatestWorkoutSets, getTopLiftTrends } from "@/lib/data/analytics";
+import { LiftTrends } from "@/components/charts/lift-trends";
+import { streakPlan, weekStreak } from "@/lib/widget-moments";
 import { getActiveSession, getSessionSummaries, hasAnySession } from "@/lib/data/sessions";
 import { getActiveProgramProgress, getPrograms } from "@/lib/data/programs";
-import { getProfile } from "@/lib/data/profile";
 import { ProgramProgressCard } from "@/components/program/program-progress-card";
 import { isIPadApp } from "@/lib/surface";
 import { OnboardingHero } from "./onboarding-hero";
 import { PRESETS } from "@/lib/presets";
-import { FightCardHero } from "@/components/tier/fight-card-hero";
-import { getTier } from "@/lib/tiers";
+import { LevelHero } from "@/components/levels/level-hero";
+import { getStrengthLevels } from "@/lib/data/strength";
 import { getToday, getUnit } from "@/lib/settings";
 import { SectionLabel } from "@/components/ui/page-header";
 import { Delta, type DeltaTone } from "@/components/ui/tape";
@@ -50,10 +51,11 @@ export default async function DashboardPage({
     anySession,
     activeProgress,
     programs,
-    profile,
+    levels,
     unit,
     activeSession,
     ipad,
+    trends,
   ] = await Promise.all([
     getCurrentWeekSetsPerMuscle(),
     getLatestWorkoutSets(),
@@ -63,12 +65,12 @@ export default async function DashboardPage({
     hasAnySession(),
     getActiveProgramProgress(),
     getPrograms(),
-    getProfile(),
+    getStrengthLevels(),
     getUnit(),
     getActiveSession(),
     isIPadApp(),
+    getTopLiftTrends(3, 12),
   ]);
-  const tier = getTier(profile?.tier);
 
   // A brand-new lifter (no history, no programs) gets pushed straight at a split.
   const isNewUser = !anySession && programs.length === 0;
@@ -86,7 +88,7 @@ export default async function DashboardPage({
   const weekStart = startOfISOWeek(parseISO(today));
   const prevWeekStart = subWeeks(weekStart, 1);
 
-  // A tale of the tape is a comparison by definition, so every figure is
+  // A figure means more beside the one before it, so every figure is
   // measured against the same window one week back. The old dashboard showed
   // three bare totals with nothing to read them against.
   const inWeek = (from: Date, to?: Date) =>
@@ -133,6 +135,27 @@ export default async function DashboardPage({
     : "flat";
 
   const recent = summaries.slice(0, 6);
+
+  // Weeks in a row with the plan hit, as the Streak widget and the week card
+  // count them: each week held to the plan it was trained under.
+  const activeProgram = programs.find((p) => p.is_active) ?? null;
+  const streak = weekStreak(
+    summaries.flatMap((s) =>
+      s.session_date && Number(s.working_sets ?? 0) > 0
+        ? [{ date: s.session_date, programId: s.program_id, planned: s.planned_per_week }]
+        : [],
+    ),
+    today,
+    new Map(programs.map((p) => [p.id, streakPlan(p, today)])),
+    activeProgram?.id ?? null,
+  );
+  const weeks = (n: number) => (n === 1 ? "1 week" : `${n} weeks`);
+  const streakLine =
+    streak === 0
+      ? null
+      : activeProgram
+        ? `${weeks(streak)} in a row on plan.`
+        : `${weeks(streak)} in a row with a workout.`;
 
   // Daily lifted tonnage (canonical kg) for the volume-trend windows, the card
   // re-buckets this client-side per selected range (7d / 30d / 1y).
@@ -185,12 +208,11 @@ export default async function DashboardPage({
     <div className="space-y-10">
       <WidgetSync />
       <OutboxNote />
-      {/* The hero, and the next workout overlapping its foot: one screen that
-          says who you are and what to do next. On a phone Start lands in
-          thumb reach; on a desktop the card sits over the poster's lower
-          right, where the portrait has faded out. */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        <FightCardHero tier={tier} className="lg:col-[1/-1] lg:row-start-1" />
+      {/* Where you stand, and what to do next: one screen. On a phone the
+          next workout sits under the level, Start in thumb reach; on a
+          desktop beside it, at the foot of the poster-size level. */}
+      <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-10">
+        <LevelHero levels={levels} unit={unit} className="lg:col-span-7 lg:row-start-1 lg:self-end lg:pb-2" />
         {isNewUser ? (
           // A first program in the next workout's place, over the hero's foot
           // on a phone; under the poster on a desktop, where it's too tall to
@@ -198,7 +220,7 @@ export default async function DashboardPage({
           <OnboardingHero
             featured={presetLite(featuredPreset)}
             others={PRESETS.filter((p) => p.id !== featuredPreset.id).map(presetLite)}
-            className="hb-overlap relative z-10 -mt-14 md:mt-3 lg:col-[1/-1] lg:mt-2"
+            className="lg:col-[1/-1]"
           />
         ) : activeProgress ? (
           <ProgramProgressCard
@@ -206,10 +228,10 @@ export default async function DashboardPage({
             activeSession={activeSession}
             href={`/programs/${activeProgress.program.id}`}
             ipad={ipad}
-            className="hb-overlap relative z-10 -mt-14 md:mt-3 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:mb-10 lg:mt-0 lg:self-end"
+            className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end"
           />
         ) : (
-          <section className="hb-overlap relative z-10 -mt-14 flex flex-col justify-between gap-5 rounded-3xl bg-surface p-5 sm:p-6 md:mt-3 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:mb-10 lg:mt-0 lg:self-end">
+          <section className="flex flex-col justify-between gap-5 cy-frame p-5 [--cut:14px] sm:p-6 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end">
             <div>
               <h2 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-text">
                 Nothing programmed
@@ -231,12 +253,23 @@ export default async function DashboardPage({
       {/* Before the first workout there's nothing to chart: the week, the
           heatmap, the charts and the list would be five empty boxes under the
           one thing to do, so they wait for that first session. */}
+
+      {/* Under the level, the lifter against themselves: the main lifts'
+          estimated max over the last twelve weeks. */}
+      {anySession && trends.length > 0 && (
+        <div className="lg:max-w-[52rem]">
+          <LiftTrends lifts={trends} unit={unit} />
+        </div>
+      )}
+
       {anySession && (
         <section>
           <SectionLabel
             action={
               <span className="flex items-center gap-3">
-                <span className="text-[13px] text-muted">Since {format(weekStart, "EEE d MMM")}</span>
+                <span className="hidden text-[13px] text-muted min-[400px]:inline">
+                  Since {format(weekStart, "EEE d MMM")}
+                </span>
                 <WeekCardShare week={shareWeek} open={openWeekCard} />
               </span>
             }
@@ -246,14 +279,14 @@ export default async function DashboardPage({
           {/* Volume gets the wider column, and the figures shrink to fit, so
               "12.5k kg" still fits a 320pt phone. */}
           {/* On a desktop the figures come out of the box and onto the page at
-              scoreboard size, ruled off like a tale of the tape. */}
-          <div className="grid grid-cols-[1.3fr_1fr_1fr] divide-x divide-text/[0.08] border-y border-text/[0.12] py-4 lg:py-7">
+              scoreboard size, ruled off like a readout. */}
+          <div className="grid grid-cols-[1.3fr_1fr_1fr] divide-x divide-text/[0.08] border-y border-signal/25 py-4 lg:py-7">
             {stats.map((st) => (
               <div
                 key={st.label}
                 className="@container min-w-0 px-3 [--stat-max:1.625rem] first:pl-1 min-[400px]:px-4 min-[400px]:first:pl-1 sm:[--stat-max:2rem] lg:px-8 lg:[--stat-max:4.5rem] lg:first:pl-1"
               >
-                <p className="truncate text-[13px] text-muted lg:text-[15px]">{st.label}</p>
+                <p className="cy-label truncate text-muted">{st.label}</p>
                 <p className="mt-1.5 flex h-[1.625rem] items-end leading-none sm:h-8 lg:mt-3 lg:h-[4.5rem]">
                   <span className="whitespace-nowrap">
                     <span
@@ -280,7 +313,7 @@ export default async function DashboardPage({
           <section className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-10 lg:gap-y-10">
             <ChartCard
               title="Consistency"
-              subtitle="Working sets per day"
+              subtitle={streakLine ? `${streakLine} Working sets per day.` : "Working sets per day"}
               className="lg:col-span-2"
               bodyClassName="px-1 pb-2 pt-4"
             >

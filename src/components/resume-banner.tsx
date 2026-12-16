@@ -71,7 +71,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
   return (
     <div
       className={cn(
-        "hb-resume mb-6 flex items-center gap-3 rounded-2xl max-[359px]:gap-2.5 bg-surface py-3 pl-4 pr-2",
+        "hb-resume cy-frame mb-6 flex items-center gap-3 py-3 pl-4 pr-2 [--cut:12px] [--frame:rgb(var(--accent-rgb)/0.5)] max-[359px]:gap-2.5",
         // From `md` the sidebar carries a workout under way; the banner is left
         // for one forgotten for hours, which the sidebar doesn't show. On a
         // phone it also steps aside for a program card showing the workout
@@ -79,7 +79,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
         !session.stale && "md:hidden",
       )}
     >
-      <span className="size-2 shrink-0 rounded-full bg-accent" aria-hidden />
+      <span className="size-2 shrink-0 bg-accent shadow-[0_0_8px_rgb(var(--accent-rgb)/0.9)]" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[15px] font-medium text-text">
           {session.title ?? "Workout"}
@@ -104,7 +104,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
           <button
             onClick={discard}
             disabled={pending}
-            className="inline-flex h-9 items-center gap-1 rounded-xl bg-danger/10 px-3 text-[14px] font-medium text-danger"
+            className="cy-cut inline-flex h-9 items-center gap-1 bg-danger/10 px-3 text-[14px] font-medium text-danger [--cut:7px]"
           >
             {pending ? <Loader2 className="size-3.5 animate-spin" /> : null}
             Discard
@@ -112,7 +112,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
           <button
             onClick={() => setConfirming(false)}
             aria-label="Keep workout"
-            className="hb-hit flex size-9 items-center justify-center rounded-full text-muted hover:text-text active:text-text"
+            className="hb-hit flex size-9 items-center justify-center rounded-[3px] text-muted hover:text-text active:text-text"
           >
             <X className="size-4" />
           </button>
@@ -125,7 +125,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
             href={`/log/${session.id}`}
             prefetch
             transitionTypes={["nav-forward"]}
-            className="hb-hit inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-[14px] font-semibold text-black active:opacity-80 max-[359px]:w-11 max-[359px]:justify-center max-[359px]:px-0"
+            className="hb-hit inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[2px] bg-accent px-3.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-on-accent active:opacity-80 max-[359px]:w-11 max-[359px]:justify-center max-[359px]:px-0"
           >
             <Play className="size-3.5" />
             {/* On the narrowest phones the title needs the room more. */}
@@ -134,7 +134,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
           <button
             onClick={() => setConfirming(true)}
             aria-label="Discard workout"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:text-danger active:text-danger"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[3px] text-muted hover:text-danger active:text-danger"
           >
             <X className="size-4" />
           </button>

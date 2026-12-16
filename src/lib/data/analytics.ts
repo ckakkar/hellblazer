@@ -242,19 +242,40 @@ export type LiftTrend = {
 
 /**
  * The lifter's most-trained lifts and where their estimated 1RM has gone
- * over the last `weeks`. Picks the lifts from the `exercise_stats()` RPC
- * (cached per request), then reads just those lifts' per-session bests in
- * one query.
+ * over the last `weeks`: only lifts trained in that window (an old best
+ * isn't this block's training). Picks the candidates from the
+ * `exercise_stats()` RPC (cached per request), then reads their
+ * per-session bests in one query.
  */
 export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend[]> {
   const stats = await getExerciseStats();
   if (stats.length === 0) return [];
   const supabase = await createClient();
 
+  // Only lifts trained in the window are candidates (an all-time favourite
+  // last done in May mustn't crowd out this month's squat): one light read
+  // of which lifts have a session since then.
+  const since = format(subWeeks(await lifterNow(), weeks), "yyyy-MM-dd");
+  const recent = await selectAll<{ exercise_id: string | null }>((from, to) =>
+    supabase
+      .from("v_exercise_progression")
+      .select("exercise_id")
+      .gte("session_date", since)
+      .order("exercise_id", { ascending: true })
+      .order("session_date", { ascending: true })
+      .order("session_started_at", { ascending: true })
+      .range(from, to),
+  );
+  const inWindow = new Set(recent.map((r) => r.exercise_id));
+
   // Compounds first: a strength view should lead with the bench, not the
   // lateral raise you happen to do three times a week. Then by how often
   // it's trained, then by how heavy.
-  const candidates = [...stats].sort((a, b) => b.sessions_logged - a.sessions_logged).slice(0, 16);
+  const candidates = stats
+    .filter((s) => inWindow.has(s.exercise_id))
+    .sort((a, b) => b.sessions_logged - a.sessions_logged)
+    .slice(0, 16);
+  if (candidates.length === 0) return [];
   const { data: kinds } = await supabase
     .from("exercise")
     .select("id, mechanic")
@@ -263,42 +284,40 @@ export async function getTopLiftTrends(limit = 4, weeks = 12): Promise<LiftTrend
       candidates.map((c) => c.exercise_id),
     );
   const compound = new Set((kinds ?? []).filter((k) => k.mechanic === "compound").map((k) => k.id));
-  const top = candidates
-    .sort(
-      (a, b) =>
-        Number(compound.has(b.exercise_id)) - Number(compound.has(a.exercise_id)) ||
-        b.sessions_logged - a.sessions_logged ||
-        b.best_est_1rm - a.best_est_1rm,
-    )
-    .slice(0, limit);
+  const ranked = candidates.sort(
+    (a, b) =>
+      Number(compound.has(b.exercise_id)) - Number(compound.has(a.exercise_id)) ||
+      b.sessions_logged - a.sessions_logged ||
+      b.best_est_1rm - a.best_est_1rm,
+  );
 
-  const since = format(subWeeks(await lifterNow(), weeks), "yyyy-MM-dd");
   const { data, error } = await supabase
     .from("v_exercise_progression")
     .select("exercise_id, session_date, best_est_1rm")
     .in(
       "exercise_id",
-      top.map((t) => t.exercise_id),
+      ranked.map((t) => t.exercise_id),
     )
     .gte("session_date", since)
     .order("session_date", { ascending: true })
     .order("session_started_at", { ascending: true });
   if (error) throw error;
 
-  return top.map((t) => {
+  return ranked.flatMap((t) => {
     const points = (data ?? [])
       .filter((r) => r.exercise_id === t.exercise_id && r.session_date)
       .map((r) => ({ date: r.session_date as string, e1rm: Number(r.best_est_1rm ?? 0) }));
-    const first = points[0]?.e1rm ?? 0;
-    const current = points[points.length - 1]?.e1rm ?? Number(t.last_est_1rm ?? 0);
-    return {
+    if (points.length === 0) return [];
+    const first = points[0].e1rm;
+    const current = points[points.length - 1].e1rm;
+    return [{
       exerciseId: t.exercise_id,
       name: t.exercise_name,
       points,
       current,
       changePct: points.length > 1 && first > 0 ? Math.round(((current - first) / first) * 100) : null,
-    };
-  });
+    }];
+  }).slice(0, limit);
 }
 
 export type RepRangeWeek = {

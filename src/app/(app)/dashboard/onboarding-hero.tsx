@@ -47,7 +47,7 @@ export function OnboardingHero({
     // featured program on the right, instead of one page-wide column.
     <section
       className={cn(
-        "rounded-3xl bg-surface p-5 sm:p-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-10 lg:p-8",
+        "cy-frame p-5 [--cut:14px] sm:p-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-10 lg:p-8",
         className,
       )}
     >
@@ -88,7 +88,7 @@ export function OnboardingHero({
                 key={p.id}
                 disabled={pending}
                 onClick={() => load(p.id)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3.5 text-[13px] text-text transition-colors hover:bg-surface-3 active:bg-surface-3 disabled:opacity-45"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[3px] bg-surface-2 px-3.5 text-[13px] text-text transition-colors hover:bg-surface-3 active:bg-surface-3 disabled:opacity-45"
               >
                 {loadingId === p.id ? <Loader2 className="size-3.5 animate-spin" /> : null}
                 {p.name}

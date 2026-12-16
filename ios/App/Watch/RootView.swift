@@ -103,7 +103,7 @@ struct MessageView: View {
 
 /// The home: today's Recovery call, the next workout, the week so far with
 /// the last eight weeks behind it, every other workout, and the lifter's
-/// rank and streak. Starting a workout stays one tap from the top.
+/// level and streak. Starting a workout stays one tap from the top.
 struct StartView: View {
     @EnvironmentObject private var model: WatchModel
     let state: WatchState
@@ -136,7 +136,7 @@ struct StartView: View {
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)
             }
-            if let you = state.you, you.rank != nil || you.streakWeeks > 0 || you.last != nil {
+            if let you = state.you, you.level != nil || you.streakWeeks > 0 || you.last != nil {
                 YouTile(you: you)
             }
             if let problem = model.problem {
@@ -384,20 +384,25 @@ private struct WeekTile: View {
     }
 }
 
-/// The lifter: rank, streak, and the last workout.
+/// The lifter: strength level, streak, and the last workout.
 private struct YouTile: View {
     let you: WatchState.You
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let rank = you.rank {
-                Text("Rank \(rank.rank) of \(rank.of)")
+            if let level = you.level {
+                Text("Strength level")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Text(rank.name)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .foregroundStyle(Brand.muted)
+                Text(level.name)
+                    .font(.body.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
+                StrengthTrack(level: level, height: 4)
+                    .padding(.vertical, 2)
+                Text(level.next.map { "\(level.nextProgress)% to \($0)" } ?? "Top level")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(Brand.muted)
             }
             if you.streakWeeks > 0 {
                 Label("\(you.streakWeeks)-week streak", systemImage: "flame.fill")

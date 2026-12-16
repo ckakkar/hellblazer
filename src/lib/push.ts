@@ -1,5 +1,5 @@
 import "server-only";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { isPushEndpoint } from "@/lib/push-endpoint";
 
 export type PushPayload = {
@@ -19,7 +19,7 @@ export function pushConfigured(): boolean {
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) return false;
   if (!configured) {
-    webpush.setVapidDetails(
+    setVapidDetails(
       process.env.VAPID_SUBJECT || "mailto:admin@hellblazer.app",
       publicKey,
       privateKey,
@@ -42,7 +42,7 @@ export async function sendPush(
   // is dropped like a dead subscription.
   if (!isPushEndpoint(sub.endpoint)) return { ok: false, gone: true };
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(payload),
     );
