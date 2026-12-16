@@ -63,18 +63,37 @@ export type StrengthLevels = {
   unrated: number;
 };
 
+/** The latest weigh-in on or before `day` (kg), or null. */
+export async function getBodyweightOn(day: string): Promise<number | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bodyweight_log")
+    .select("weight_kg")
+    .lte("date", day)
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) throw error;
+  return data?.[0] ? Number(data[0].weight_kg) : null;
+}
+
 /** Every lift's level and the overall one, for the signed-in lifter. Cached per request. */
 export const getStrengthLevels = cache(async (): Promise<StrengthLevels> => {
   const today = await getToday();
-  const [profile, sets] = await Promise.all([
+  const [profile, all, bodyweightKg] = await Promise.all([
     getProfile(),
     getLevelSets(daysBefore(today, LEVEL_WINDOW_DAYS)),
+    getBodyweightOn(today),
   ]);
   const lifter: Lifter = {
     sex: profile?.sex ?? null,
     birthDate: profile?.birth_date ?? null,
     birthYear: profile?.birth_year ?? null,
+    bodyweightKg,
   };
+  // A workout dated after today (another time zone's tomorrow, a mistyped
+  // date) counts for nothing yet, here as in the levels themselves.
+  const sets = all.filter((s) => s.date <= today);
   const lifts = liftLevels(sets, lifter, today);
   const rated = new Set(lifts.map((l) => l.exerciseId));
   const unrated = new Set(sets.filter((s) => !rated.has(s.exerciseId)).map((s) => s.exerciseId)).size;

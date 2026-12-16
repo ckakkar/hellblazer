@@ -144,8 +144,12 @@ describe("levelScore and levelAt", () => {
     expect(levelScore(50, steps)).toBe(0.5);
     expect(levelScore(100, steps)).toBe(1);
     expect(levelScore(250, steps)).toBe(2.5);
-    expect(levelScore(399.99, steps)).toBeLessThan(4);
+    expect(levelScore(399.98, steps)).toBeLessThan(4);
+    // Within a hundredth of a kilo reaches it (REACH_KG): kept weights and
+    // float arithmetic can land that far short of a target lifted as shown.
+    expect(levelScore(399.99, steps)).toBe(4);
     expect(levelScore(400, steps)).toBe(4);
+    expect(levelScore(99.995, steps)).toBe(1);
     expect(levelScore(9000, steps)).toBe(4);
     expect(levelScore(0, steps)).toBe(0);
     expect(levelScore(-3, steps)).toBe(0);

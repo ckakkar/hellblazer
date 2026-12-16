@@ -24,17 +24,20 @@
  *   a few percent a year below 23).
  * - Sex: "other", or none given, uses the midpoint of the two tables.
  *
- * Only barbell lifts and loaded bodyweight lifts get a level: a kilo means
- * the same thing on every barbell, while dumbbells (one or both?), cables
- * and machines differ from gym to gym. Those lifts are measured against the
- * lifter's own best instead.
+ * Only the main barbell lifts, their close variants and loaded bodyweight
+ * lifts get a level: a kilo means the same thing on every barbell, while
+ * dumbbells (one or both?), cables and machines differ from gym to gym, and
+ * accessories (curls, shrugs, hip thrusts) have no standards worth trusting.
+ * Those lifts are measured against the lifter's own best instead.
  *
  * The estimate is Epley's (weight × (1 + reps / 30)), the one the app uses
  * everywhere, with two limits so a level is never earned on a guess: only
  * straight working sets count (a drop or rest-pause set isn't a true set of
  * that many), and reps above 12 count as 12 (a set of 20 proves 12, while
  * Epley's guess from 20 runs high). The best set of the last year counts,
- * each against the bodyweight on the day it was lifted.
+ * each against the bodyweight on the day it was lifted. The next level is a
+ * set to lift now, so it's worked out at today's bodyweight and age. A set
+ * within a hundredth of a kilo of a threshold reaches it (REACH_KG).
  */
 import { ageOn } from "@/lib/age";
 import type { Unit } from "@/lib/units";
@@ -55,6 +58,14 @@ export const LEVEL_NAMES: Record<LevelKey, string> = {
 export const REP_CAP = 12;
 /** How far back a set still counts toward a level. */
 export const LEVEL_WINDOW_DAYS = 365;
+
+/**
+ * A set this close under a threshold (kg, on the estimate) reaches it.
+ * Weights are kept to the hundredth of a kilo, so a target lifted exactly as
+ * shown, in pounds say (90 lb is kept as 40.82 kg), can land a few
+ * thousandths short, and float arithmetic can land it a hair short too.
+ */
+export const REACH_KG = 0.01;
 
 type Anchor = "squat" | "bench" | "deadlift" | "press";
 type Body = "pullup" | "dip";
@@ -106,7 +117,6 @@ export const STANDARDS: Readonly<Record<string, Standard>> = {
   "Incline Barbell Press": { anchor: "bench", share: 0.82 },
   "Close-Grip Bench Press": { anchor: "bench", share: 0.9 },
   Deadlift: { anchor: "deadlift", share: 1 },
-  "Sumo Deadlift": { anchor: "deadlift", share: 1 },
   "Trap Bar Deadlift": { anchor: "deadlift", share: 1.08 },
   "Romanian Deadlift": { anchor: "deadlift", share: 0.72 },
   "Overhead Press": { anchor: "press", share: 1 },
@@ -130,8 +140,7 @@ export function hasLevel(name: string): boolean {
 
 /** Counted on bodyweight plus whatever was added (pull-ups, dips). */
 export function isBodyweightLift(name: string): boolean {
-  const s = STANDARDS[name];
-  return !!s && "body" in s;
+  return hasLevel(name) && "body" in STANDARDS[name];
 }
 
 /**
@@ -168,8 +177,8 @@ export function thresholds(
   sex: string | null | undefined,
   age: number | null,
 ): [number, number, number, number] | null {
+  if (!hasLevel(name) || !(bodyweightKg > 0) || !Number.isFinite(bodyweightKg)) return null;
   const standard = STANDARDS[name];
-  if (!standard || !(bodyweightKg > 0) || !Number.isFinite(bodyweightKg)) return null;
   const ease = ageFactor(age);
   const out = [0, 1, 2, 3].map((i) =>
     mean(
@@ -181,6 +190,8 @@ export function thresholds(
       }),
     ) / ease,
   );
+  // A bodyweight too large to work with gives no thresholds, not Infinity.
+  if (!out.every(Number.isFinite)) return null;
   return out as [number, number, number, number];
 }
 
@@ -198,19 +209,21 @@ export function levelMax(
   if (!Number.isInteger(reps) || reps < 1 || !Number.isFinite(weightKg)) return null;
   const load = isBodyweightLift(name) ? (bodyweightKg != null && bodyweightKg > 0 ? bodyweightKg + weightKg : null) : weightKg;
   if (load == null || load <= 0) return null;
-  return load * (1 + Math.min(reps, REP_CAP) / 30);
+  const max = load * (1 + Math.min(reps, REP_CAP) / 30);
+  return Number.isFinite(max) ? max : null;
 }
 
 /**
  * Where an estimate sits as one number: the level's index plus how far it
  * is toward the next (0.5 = halfway from Intermediate to Advanced is 2.5).
- * Elite is 4 and goes no higher.
+ * Elite is 4 and goes no higher. A threshold is reached within REACH_KG.
  */
 export function levelScore(max: number, steps: readonly number[]): number {
-  if (!(max > 0)) return 0;
-  if (max < steps[0]) return max / steps[0];
+  if (!(max > 0) || !Number.isFinite(max)) return 0;
+  const reached = (t: number) => max >= t - REACH_KG;
+  if (!reached(steps[0])) return max / steps[0];
   for (let i = 0; i < steps.length - 1; i++) {
-    if (max < steps[i + 1]) return i + 1 + (max - steps[i]) / (steps[i + 1] - steps[i]);
+    if (!reached(steps[i + 1])) return i + 1 + Math.max(0, max - steps[i]) / (steps[i + 1] - steps[i]);
   }
   return steps.length;
 }
@@ -236,6 +249,9 @@ export type Lifter = {
   sex: string | null | undefined;
   birthDate?: string | null;
   birthYear?: number | null;
+  /** Today's bodyweight (the latest weigh-in): the next level's target is
+   *  for a set lifted now, so it's worked out at this, not the best set's. */
+  bodyweightKg?: number | null;
 };
 
 export type NextLevel = {
@@ -297,7 +313,8 @@ function nextStep(name: string, steps: readonly number[], score: number, reps: n
  */
 export function liftLevels(sets: readonly LevelSet[], lifter: Lifter, today: string): LiftLevel[] {
   const since = daysBefore(today, LEVEL_WINDOW_DAYS);
-  const best = new Map<string, { set: LevelSet; max: number; score: number; steps: number[] }>();
+  const best = new Map<string, { set: LevelSet; max: number; score: number; past: number }>();
+  let latest: LevelSet | null = null;
   for (const s of sets) {
     if (!hasLevel(s.name) || s.warmup || s.kind === "drop" || s.kind === "rest_pause") continue;
     if (s.date < since || s.date > today) continue;
@@ -306,22 +323,39 @@ export function liftLevels(sets: readonly LevelSet[], lifter: Lifter, today: str
     const max = levelMax(s.name, s.weightKg, s.reps, bw);
     const steps = thresholds(s.name, bw, lifter.sex, ageAt(lifter, s.date));
     if (max == null || !steps) continue;
+    if (!latest || s.date > latest.date) latest = s;
     const score = levelScore(max, steps);
+    // How far past Elite's start, for sets the score can't tell apart (both
+    // Elite): the stronger one is the best, whichever came later.
+    const past = max / steps[steps.length - 1];
     const cur = best.get(s.exerciseId);
-    // Ties keep the later set: the newer bodyweight and date are the truer.
-    if (!cur || score > cur.score || (score === cur.score && s.date > cur.set.date)) {
-      best.set(s.exerciseId, { set: s, max, score, steps });
+    // Exact ties keep the later set: the newer bodyweight and date are the truer.
+    if (
+      !cur ||
+      score > cur.score ||
+      (score === cur.score && (past > cur.past || (past === cur.past && s.date > cur.set.date)))
+    ) {
+      best.set(s.exerciseId, { set: s, max, score, past });
     }
   }
+  // Without a weigh-in to go on, the latest set's bodyweight is the nearest to today's.
+  const nowBw = lifter.bodyweightKg != null && lifter.bodyweightKg > 0 ? lifter.bodyweightKg : latest?.bodyweightKg ?? null;
+  const nowAge = ageAt(lifter, today);
   return [...best.values()]
-    .map(({ set, max, score, steps }) => ({
-      exerciseId: set.exerciseId,
-      name: set.name,
-      level: levelAt(score),
-      score,
-      best: { weightKg: set.weightKg, reps: set.reps, date: set.date, bodyweightKg: set.bodyweightKg, max },
-      next: nextStep(set.name, steps, score, set.reps, set.bodyweightKg),
-    }))
+    .map(({ set, max, score }) => {
+      // The next level is a set to lift now: today's thresholds, at today's
+      // bodyweight and age (the best set's own, without a weigh-in).
+      const bw = nowBw ?? set.bodyweightKg;
+      const steps = bw != null ? thresholds(set.name, bw, lifter.sex, nowAge) : null;
+      return {
+        exerciseId: set.exerciseId,
+        name: set.name,
+        level: levelAt(score),
+        score,
+        best: { weightKg: set.weightKg, reps: set.reps, date: set.date, bodyweightKg: set.bodyweightKg, max },
+        next: steps ? nextStep(set.name, steps, score, set.reps, bw) : null,
+      };
+    })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 }
 
