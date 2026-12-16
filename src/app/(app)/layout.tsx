@@ -7,7 +7,6 @@ import { OfflineOutbox } from "@/components/offline-outbox";
 import { ResumeBanner } from "@/components/resume-banner";
 import { getActiveSession } from "@/lib/data/sessions";
 import { getShellProfile } from "@/lib/data/profile";
-import { getTier } from "@/lib/tiers";
 import { NativeBridge } from "@/components/native/native-bridge";
 import { PullToRefresh } from "@/components/native/pull-to-refresh";
 import { WorkoutActivitySync } from "@/components/native/workout-activity-sync";
@@ -47,7 +46,6 @@ export default async function AppLayout({
       : typeof meta.name === "string"
         ? meta.name
         : null;
-  const tier = getTier(shell.tier);
   const live =
     activeSession && !activeSession.stale
       ? {
@@ -73,16 +71,7 @@ export default async function AppLayout({
       <AppNav
         userEmail={user.email}
         identity={{
-          name:
-            shell.displayName ??
-            googleName ??
-            shell.ringName ??
-            user.email?.split("@")[0] ??
-            "Lifter",
-          ringName: shell.ringName,
-          tierKey: tier?.key ?? null,
-          tierName: tier?.name ?? null,
-          rank: tier?.rank ?? null,
+          name: shell.displayName ?? googleName ?? user.email?.split("@")[0] ?? "Lifter",
         }}
       />
       <div className="md:pl-60">

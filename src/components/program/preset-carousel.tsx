@@ -5,7 +5,6 @@ import { ChevronRight, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { SectionLabel } from "@/components/ui/page-header";
-import { FighterArt } from "@/components/tier/fighter-art";
 import { MuscleSetBars } from "@/components/charts/muscle-set-bars";
 import { loadPreset } from "@/lib/actions/templates";
 import type { Preset } from "@/lib/presets";
@@ -64,7 +63,7 @@ export function PresetCarousel({
         {presets.map((p) => (
           <div
             key={p.id}
-            className="hb-plate flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface [--hb-fade:var(--color-surface)] sm:w-auto"
+            className="flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-surface sm:w-auto"
           >
             <button
               type="button"
@@ -75,21 +74,18 @@ export function PresetCarousel({
               aria-haspopup="dialog"
               className="flex flex-1 flex-col text-left transition-colors hover:bg-text/[0.02] active:bg-text/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-text/30"
             >
-              {/* The style's fighter fronts the card, with the style's name
-                  set over the foot of the portrait. */}
-              <span className="relative block h-40 w-full">
-                <FighterArt fighterKey={p.fighter} variant="card" fade="bottom" className="absolute inset-0" />
-                <span className="font-display absolute bottom-3 left-5 right-5 text-[1.375rem] leading-none text-text">
-                  {p.name.split(" · ")[0]}
+              {/* The week first: how many days, and what each one is. */}
+              <span className="flex flex-1 flex-col px-5 pt-5">
+                <span className="flex items-baseline gap-2">
+                  <span className="font-display text-[2.5rem] leading-none text-text">{p.days.length}</span>
+                  <span className="text-[13px] text-muted">{p.days.length === 1 ? "day" : "days"} a week</span>
                 </span>
-              </span>
-              <span className="flex flex-1 flex-col px-5 pt-3">
-                <span className="text-[17px] font-semibold leading-snug tracking-[-0.015em] text-text">
-                  {p.name.split(" · ")[1] ?? p.name}
+                <span className="mt-2 line-clamp-1 text-[13px] text-muted">{dayNames(p)}</span>
+                <span className="mt-4 text-[17px] font-semibold leading-snug tracking-[-0.015em] text-text">
+                  {p.name}
                 </span>
                 <span className="tnum mt-1 text-[13px] text-muted">
-                  {p.days.length} days a week, {p.weeks ?? 8} weeks,{" "}
-                  {p.days.reduce((n, d) => n + d.exercises.length, 0)} exercises
+                  {p.weeks ?? 8} weeks, {p.days.reduce((n, d) => n + d.exercises.length, 0)} exercises
                 </span>
                 <span className="mt-3 line-clamp-4 text-[14px] leading-[1.45] text-muted">{p.description}</span>
                 <span className="mb-4 mt-3 inline-flex items-center gap-0.5 text-[14px] font-medium text-text">
@@ -106,13 +102,18 @@ export function PresetCarousel({
       <Sheet
         open={openId !== null}
         onClose={() => setOpenId(null)}
-        title={shown ? (shown.name.split(" · ")[1] ?? shown.name) : ""}
+        title={shown ? shown.name : ""}
         footer={shown ? programButton(shown, "w-full", "primary") : null}
       >
         {shown && <PresetPreview preset={shown} breakdown={breakdowns?.[shown.id]} />}
       </Sheet>
     </section>
   );
+}
+
+/** "Upper, Lower, Push, Pull, Legs": each day's name without its "Day 1:". */
+function dayNames(p: Preset): string {
+  return p.days.map((d) => (d.name.includes(":") ? d.name.split(":").slice(1).join(":").trim() : d.name)).join(", ");
 }
 
 const BANDS = [
@@ -126,8 +127,7 @@ function PresetPreview({ preset, breakdown }: { preset: Preset; breakdown?: Pres
   const exercises = preset.days.reduce((n, d) => n + d.exercises.length, 0);
   return (
     <div className="px-5 pb-4">
-      <p className="text-[13px] text-muted">{preset.name.split(" · ")[0]}</p>
-      <p className="tnum mt-0.5 text-[13px] text-muted">
+      <p className="tnum text-[13px] text-muted">
         {preset.days.length} days a week, {preset.weeks ?? 8} weeks, {exercises} exercises
         {breakdown ? `, ${breakdown.sets} sets a week` : ""}
       </p>

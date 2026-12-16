@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AtSign, Check, Flame, Loader2, Ruler, User } from "lucide-react";
+import { Check, Flame, Loader2, Ruler, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Stepper, Step } from "@/components/reactbits/stepper";
@@ -11,13 +11,10 @@ import { todayLocalISO } from "@/lib/local-date";
 import { fromDisplayWeight, type Unit } from "@/lib/units";
 import { completeOnboarding } from "@/lib/actions/profile";
 import { ageOn, birthdayBounds, isAcceptedBirthday } from "@/lib/age";
-import { FighterArt } from "@/components/tier/fighter-art";
+import { LEVELS, LEVEL_NAMES } from "@/lib/strength-levels";
 import { useAction } from "@/lib/use-action";
 
 type Sex = "male" | "female" | "other";
-
-/** What a ring name may be (completeOnboarding checks it again). */
-const RING_NAME = /^[a-zA-Z0-9 _.-]+$/;
 
 const SEXES: { value: Sex; label: string }[] = [
   { value: "male", label: "Male" },
@@ -53,7 +50,6 @@ export function WelcomeFlow({
   const [error, setError] = useState<string | null>(null);
 
   const [name, setName] = useState(suggestedName);
-  const [username, setUsername] = useState("");
   const [sex, setSex] = useState<Sex | null>(null);
   const [birthday, setBirthday] = useState("");
   const bounds = birthdayBounds(today);
@@ -61,12 +57,6 @@ export function WelcomeFlow({
   const [height, setHeight] = useState("");
   const [bodyweight, setBodyweight] = useState("");
 
-  // Checked as it's typed, at its own step, rather than at the end.
-  const ring = username.trim();
-  const ringError =
-    ring && (ring.length < 2 || !RING_NAME.test(ring))
-      ? "2 to 24 letters, numbers, spaces, dots, dashes or underscores."
-      : null;
   const heightCm = numOrNull(height);
   const heightError = heightCm !== null && (heightCm < 80 || heightCm > 260) ? "Between 80 and 260 cm." : null;
   const bwTyped = numOrNull(bodyweight);
@@ -75,15 +65,14 @@ export function WelcomeFlow({
   const birthdayError = birthday && age == null ? "Pick a birthday between 10 and 100 years ago." : null;
 
   /**
-   * Finish, or skip: skipping keeps what's valid and leaves out the rest
-   * (and a ring name someone else has), so it always gets you in.
+   * Finish, or skip: skipping keeps what's valid and leaves out the rest,
+   * so it always gets you in.
    */
   function finish(skip = false) {
     setError(null);
     startSave(async () => {
       const details = {
         displayName: orNull(name),
-        username: skip && ringError ? null : orNull(username),
         sex,
         birthDate: age != null ? birthday : null,
         heightCm: skip && heightError ? null : heightCm,
@@ -91,15 +80,12 @@ export function WelcomeFlow({
         bodyweightKg: skip && bwError ? null : bwKg,
         localDate: todayLocalISO(),
       };
-      let res = await completeOnboarding(details);
-      if (!res.ok && skip) res = await completeOnboarding({ ...details, username: null });
+      const res = await completeOnboarding(details);
       if (!res.ok) {
         setError(
-          res.error === "taken"
-            ? "That ring name is already claimed. Go back a step and try another."
-            : res.error === "save"
-              ? "Couldn't save your details. Check your connection and try again."
-              : "Something in there didn't look right: check your details.",
+          res.error === "save"
+            ? "Couldn't save your details. Check your connection and try again."
+            : "Something in there didn't look right: check your details.",
         );
         return;
       }
@@ -120,19 +106,26 @@ export function WelcomeFlow({
       }}
     >
       <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden lg:grid-cols-[1.12fr_0.88fr] lg:rounded-3xl lg:bg-surface">
-        <section className="hb-plate relative hidden min-h-[42rem] overflow-hidden bg-bg lg:block">
-          <FighterArt
-            fighterKey="ohma"
-            variant="hero"
-            priority
-            className="absolute inset-0"
-          />
-          <div className="absolute inset-x-0 bottom-0 z-10 p-10">
-            <div className="font-display text-5xl leading-[1] text-text">Set up your profile.</div>
-            <p className="mt-3 max-w-sm text-[15px] leading-6 text-muted">
-              Everything here is optional and you can change it later.
-            </p>
-          </div>
+        {/* On a desktop, what the details are for: the five levels each
+            lift is read against. */}
+        <section className="relative hidden min-h-[42rem] flex-col justify-end bg-bg p-10 lg:flex">
+          <ol className="mb-10 max-w-sm divide-y divide-text/[0.08] border-y border-text/[0.12]">
+            {LEVELS.map((level, i) => (
+              <li key={level} className="flex items-center gap-4 px-1 py-3">
+                <span className="flex w-24 shrink-0 gap-0.5" aria-hidden>
+                  {LEVELS.map((l, j) => (
+                    <span key={l} className={cn("h-1 flex-1 rounded-full", j <= i ? "bg-accent" : "bg-text/[0.12]")} />
+                  ))}
+                </span>
+                <span className="text-[15px] text-text">{LEVEL_NAMES[level]}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="font-display text-5xl leading-[1] text-text">Set up your profile.</div>
+          <p className="mt-3 max-w-sm text-[15px] leading-6 text-muted">
+            Each of your main lifts gets a level, Beginner to Elite, read against lifters of your sex, age and
+            bodyweight. Everything here is optional and you can change it later.
+          </p>
         </section>
 
         <div className="w-full sm:p-7 lg:flex lg:flex-col lg:justify-center">
@@ -142,8 +135,8 @@ export function WelcomeFlow({
             Set up your profile
           </h1>
           <p className="mt-2 text-[15px] leading-6 text-muted">
-            A few details so the judge can rank you fairly. All optional, all
-            editable later.
+            A few details your strength levels are measured against. All
+            optional, all editable later.
           </p>
         </div>
 
@@ -161,7 +154,7 @@ export function WelcomeFlow({
                   className="ml-auto"
                   disabled={saving}
                   // The form stays until the save lands and the dashboard
-                  // takes over: a refusal (a ring name taken) shows here,
+                  // takes over: a refusal shows here,
                   // with the fields and Finish still in reach.
                   onClick={() => (isLastStep ? finish() : next())}
                 >
@@ -191,27 +184,6 @@ export function WelcomeFlow({
               <p className="mt-2 text-[13px] leading-5 text-muted">
                 {email ? `Signed in as ${email}.` : "Private to your account."}
               </p>
-
-              <div className="mt-5">
-                <FieldLabel htmlFor="welcome-ring" icon={<AtSign className="size-3.5" />}>
-                  Ring name
-                </FieldLabel>
-                <Input
-                  id="welcome-ring"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Shown on King of the Hill"
-                  maxLength={24}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  aria-invalid={ringError ? true : undefined}
-                  aria-describedby="welcome-ring-note"
-                />
-                <p id="welcome-ring-note" className={cn("mt-2 text-[13px] leading-5", ringError ? "text-danger" : "text-muted")}>
-                  {ringError ??
-                    "With a ring name you're on King of the Hill, where other lifters see it beside your rank and the total weight you've moved. Leave it blank to stay off."}
-                </p>
-              </div>
             </Step>
 
             {/* 2: demographics */}
@@ -258,8 +230,8 @@ export function WelcomeFlow({
               </div>
 
               <p className="mt-3 text-[13px] leading-5 text-muted">
-                Strength standards are sex- and age-relative. This only ever
-                makes your rank fairer: it never lowers it.
+                Strength standards depend on sex and age. Left out, your levels
+                use the middle of the men&apos;s and women&apos;s standards.
               </p>
             </Step>
 
@@ -314,7 +286,7 @@ export function WelcomeFlow({
                 </div>
                 <p id="welcome-bodyweight-note" className={cn("mt-2 text-[13px] leading-5", bwError ? "text-danger" : "text-muted")}>
                   {bwError ??
-                    "The big lifts are judged bodyweight-relative, so this is the single most useful number you can give the judge."}
+                    "Levels are measured against your bodyweight: without it, your lifts don't get one."}
                 </p>
               </div>
 

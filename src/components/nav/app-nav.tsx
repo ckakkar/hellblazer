@@ -7,7 +7,6 @@ import { ChevronLeft, Ellipsis, Flame, Play, Plus, Radio, X } from "lucide-react
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { ConfirmIconButton } from "@/components/ui/confirm-icon-button";
-import { FighterArt } from "@/components/tier/fighter-art";
 import { useElapsed } from "@/components/resume-banner";
 import { discardSession } from "@/lib/actions/sessions";
 import { NAV_SECTIONS, BOTTOM_NAV, IPAD_BOTTOM_NAV, type NavItem } from "./nav-items";
@@ -27,7 +26,6 @@ const TITLES: [prefix: string, title: string][] = [
   ["/progress", "Progress"],
   ["/history/", "Session"],
   ["/history", "History"],
-  ["/leaderboard", "King of the Hill"],
   ["/templates", "Templates"],
   ["/exercises", "Exercises"],
   ["/settings", "Profile"],
@@ -202,7 +200,7 @@ function SidebarWatchLive({ live, here }: { live: LiveWorkout; here: boolean }) 
   );
 }
 
-/** The lifter at the foot of the sidebar: their fighter, name and rank. */
+/** The lifter at the foot of the sidebar: their initial and name. */
 function SidebarYou({ identity, active }: { identity: NavIdentity; active: boolean }) {
   return (
     <Link
@@ -214,26 +212,12 @@ function SidebarYou({ identity, active }: { identity: NavIdentity; active: boole
       )}
     >
       {active && <ActiveHighlight />}
-      {identity.tierKey ? (
-        <FighterArt
-          fighterKey={identity.tierKey}
-          variant="thumbnail"
-          className="relative size-10 shrink-0 rounded-[0.625rem] bg-surface-2"
-        />
-      ) : (
-        <span className="font-display relative flex size-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-surface-2 text-[17px] text-muted">
-          {identity.name.charAt(0).toUpperCase()}
-        </span>
-      )}
+      <span className="font-display relative flex size-10 shrink-0 items-center justify-center rounded-[0.625rem] bg-surface-2 text-[17px] text-muted">
+        {identity.name.charAt(0).toUpperCase()}
+      </span>
       <span className="relative min-w-0 flex-1">
         <span className="block truncate text-[14px] font-medium text-text">{identity.name}</span>
-        <span className="block truncate text-[12px] text-muted">
-          {identity.tierName
-            ? `Rank ${identity.rank}, ${identity.tierName}`
-            : identity.ringName
-              ? `@${identity.ringName}`
-              : "Profile and settings"}
-        </span>
+        <span className="block truncate text-[12px] text-muted">Profile and settings</span>
       </span>
     </Link>
   );

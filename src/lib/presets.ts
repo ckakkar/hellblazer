@@ -2,11 +2,10 @@
  * Starter routines a user can load with one click. Exercise names here must
  * match the seeded exercise-library names exactly (looked up at load time).
  *
- * "Back & Arm Focused Strength" is the user's real 5-day weak-point split
- * (back · biceps · triceps · side delts): heavy compounds first (3-6), then
+ * "Back & Arm Strength" is the user's real 5-day weak-point split
+ * (back, biceps, triceps, side delts): heavy compounds first (3-6), then
  * isolation in hypertrophy ranges (8-20).
  */
-import type { TierKey } from "@/lib/tiers";
 
 export type PresetExercise = {
   name: string;
@@ -24,8 +23,6 @@ export type PresetDay = {
 export type Preset = {
   id: string;
   name: string;
-  /** The fighter whose style names the program; their portrait fronts its card. */
-  fighter: TierKey;
   description: string;
   weeks?: number;
   days: PresetDay[];
@@ -34,11 +31,10 @@ export type Preset = {
 export const PRESETS: Preset[] = [
   {
     id: "back-arm-strength",
-    name: "Niko Style · Back & Arm Strength",
-    fighter: "ohma",
+    name: "Back & Arm Strength",
     weeks: 8,
     description:
-      "5-day weak-point split: back · biceps · triceps · side delts. Heavy compounds first (3-6), isolation after in hypertrophy ranges.",
+      "A 5-day split for the weak points: back, biceps, triceps and side delts. Heavy compounds first (3-6 reps), isolation after in hypertrophy ranges.",
     days: [
       {
         name: "Day 1: Upper",
@@ -176,8 +172,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "upper-lower-arms-5",
-    name: "Hatsumi Aikido · Upper/Lower + Arms 5-Day",
-    fighter: "hatsumi",
+    name: "Upper/Lower + Arms",
     weeks: 8,
     description:
       "Two upper days, two lower days and an arms day: Mon, Tue, Thu, Fri, Sat, with Wednesday and Sunday off. Each upper and lower day opens heavy (3-6 reps), then works down to isolation; Saturday adds direct arm, side-delt and rear-delt volume.",
@@ -245,8 +240,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "ppl-6",
-    name: "Kaiwan Style · Push/Pull/Legs ×2",
-    fighter: "kuroki",
+    name: "Push/Pull/Legs, Twice",
     weeks: 8,
     description:
       "PPLPPL: the highest-frequency hypertrophy-strength split. Each muscle trained twice weekly: a heavy strength day and a higher-volume day. For advanced lifters who recover well.",
@@ -326,8 +320,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "full-body-5",
-    name: "Formless · Full-Body 5-Day",
-    fighter: "agito",
+    name: "Full-Body Strength",
     weeks: 8,
     description:
       "Five full-body days built for strength. Each opens on one heavy lift (squat, bench, deadlift, overhead press, weighted pull-up) at 3-5 reps, and every compound after it stays heavy at 4-7. Biceps, triceps and side delts are the exception: direct work every session at 10-20 reps, to grow the arms and shoulders while the big lifts climb.",
@@ -468,8 +461,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "upper-lower-4",
-    name: "God of War · Upper/Lower 4-Day",
-    fighter: "gaolang",
+    name: "Upper/Lower, Heavy and Volume",
     weeks: 8,
     description:
       "Two heavy days and two building days. Upper and lower body each get a strength day at 3-7 reps and a volume day at 8-15, so every muscle is trained twice a week, once heavy and once for size.",
@@ -527,8 +519,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "strength-4",
-    name: "Reinhold Power · Strength 4-Day",
-    fighter: "julius",
+    name: "Squat, Bench, Deadlift, Press",
     weeks: 8,
     description:
       "Squat, bench, deadlift and overhead press each lead a day in heavy sets of 3-5, then the work that builds them: rows, pull-ups and dips for the presses, hamstrings and back for the squat and pull. Strength first, size as it comes.",
@@ -605,8 +596,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "full-body-3",
-    name: "Tiger Style · Full-Body 3-Day",
-    fighter: "wakatsuki",
+    name: "Full-Body Starter",
     weeks: 8,
     description:
       "Three full-body days for a first block or a busy week. Each day opens on a big lift in sets of five (add a little weight whenever every set hits five), then rows, presses and a few sets for the shoulders and arms. About an hour a session.",
@@ -666,8 +656,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "full-body-2",
-    name: "Lightning Style · Full-Body 2-Day",
-    fighter: "rei",
+    name: "Full Body, Two Days",
     weeks: 8,
     description:
       "Two full-body days for the weeks with little time. The big lifts in heavy sets, a few sets for the shoulders and arms, every muscle trained twice a week, done in about an hour each.",
@@ -703,8 +692,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "dumbbell-home-5",
-    name: "Kure Clan · Dumbbell Home Circuit",
-    fighter: "raian",
+    name: "Dumbbells at Home",
     weeks: 8,
     description:
       "A dumbbell-only, home-friendly 5-day split, glute & leg focused with dedicated shoulders/arms, back/core, and posterior-chain days. No machines, no barbell: just a pair of dumbbells.",

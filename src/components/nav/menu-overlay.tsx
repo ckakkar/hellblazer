@@ -3,12 +3,10 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Flame, LogOut, Play, Plus, Radio, Trophy, X } from "lucide-react";
-import { FighterArt } from "@/components/tier/fighter-art";
+import { ChevronRight, Flame, LogOut, Play, Plus, Radio, X } from "lucide-react";
 import { Portal } from "@/components/ui/portal";
 import { useModal, usePresence } from "@/components/ui/use-modal";
 import { signOutOfApp } from "@/lib/sign-out";
-import { MAX_RANK, type TierKey } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
 import { useLiveWorkout } from "@/lib/live-workout";
 import { useIPadApp } from "@/components/ipad-app";
@@ -19,10 +17,6 @@ const EXIT_MS = 240;
 
 export type NavIdentity = {
   name: string;
-  ringName: string | null;
-  tierKey: TierKey | null;
-  tierName: string | null;
-  rank: number | null;
 };
 
 /** One line under each destination, so a tile says what's behind it. */
@@ -36,8 +30,8 @@ const HINTS: Record<string, string> = {
  * The phone's full-page menu, behind the top bar's ••• (which becomes the ✕
  * in the same spot). The page frosts over and the menu rises in: who you
  * are first, then the destinations the tab bar has no room for as big
- * thumb-sized tiles, with King of the Hill fronted by the fighter at the top
- * of the ladder. One tap goes anywhere; the tab bar keeps the everyday five.
+ * thumb-sized tiles. One tap goes anywhere; the tab bar keeps the everyday
+ * five.
  */
 export function MenuOverlay({
   open,
@@ -65,9 +59,7 @@ export function MenuOverlay({
   const main = (ipad ? IPAD_BOTTOM_NAV : BOTTOM_NAV).filter(
     (i) => i.href !== "/log" && i.href !== "/settings",
   );
-  const tiles = SECONDARY_NAV.filter(
-    (i) => i.href !== "/leaderboard" && !main.some((m) => m.href === i.href),
-  );
+  const tiles = SECONDARY_NAV.filter((i) => !main.some((m) => m.href === i.href));
   // Items rise in one after another, top to bottom.
   const rise = (i: number) => ({ animationDelay: `${60 + i * 45}ms` });
 
@@ -115,28 +107,14 @@ export function MenuOverlay({
             className="hb-hero-rise flex items-center gap-3.5 rounded-3xl bg-text/[0.07] p-3 pr-4 transition-colors active:bg-text/[0.1]"
             style={rise(0)}
           >
-            {identity.tierKey ? (
-              <FighterArt
-                fighterKey={identity.tierKey}
-                variant="thumbnail"
-                className="size-14 shrink-0 rounded-2xl bg-surface-2"
-              />
-            ) : (
-              <span className="font-display flex size-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-[1.375rem] text-muted">
-                {identity.name.charAt(0).toUpperCase()}
-              </span>
-            )}
+            <span className="font-display flex size-14 shrink-0 items-center justify-center rounded-2xl bg-surface-2 text-[1.375rem] text-muted">
+              {identity.name.charAt(0).toUpperCase()}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[17px] font-semibold tracking-[-0.015em] text-text">
                 {identity.name}
               </span>
-              <span className="block truncate text-[13px] text-muted">
-                {identity.tierName
-                  ? `${identity.tierName}, rank ${identity.rank} of ${MAX_RANK}`
-                  : identity.ringName
-                    ? `@${identity.ringName}`
-                    : "Profile and settings"}
-              </span>
+              <span className="block truncate text-[13px] text-muted">Profile and settings</span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted" />
           </Link>
@@ -168,26 +146,13 @@ export function MenuOverlay({
             })}
           </ul>
 
-          {/* King of the Hill, fronted by the top of the ladder */}
-          <Link
-            href="/leaderboard"
-            onClick={onClose}
-            aria-current={isActive("/leaderboard") ? "page" : undefined}
-            className="hb-plate hb-hero-rise relative isolate mt-auto flex h-40 flex-col justify-end overflow-hidden rounded-3xl bg-surface p-4 [--hb-fade:var(--color-surface)] [@media(min-height:761px)]:mt-2"
-            style={rise(4)}
+          {/* On a tall screen the list above takes the space; without it, the tiles drop to thumb reach. */}
+          <div
+            className={cn(
+              "mt-auto grid gap-3 [@media(min-height:761px)]:mt-2",
+              tiles.length === 2 ? "grid-cols-2" : "grid-cols-3",
+            )}
           >
-            <FighterArt
-              fighterKey="kuroki"
-              variant="card"
-              fade="corner"
-              className="absolute inset-y-0 right-0 -z-10 w-[62%]"
-            />
-            <Trophy className="size-5 text-accent" />
-            <span className="font-display mt-2 text-[1.625rem] leading-none text-text">King of the Hill</span>
-            <span className="mt-1.5 text-[13px] text-muted">The standings, by volume lifted</span>
-          </Link>
-
-          <div className={cn("grid gap-3", tiles.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
             {tiles.map((item, i) => {
               const active = isActive(item.href);
               return (
