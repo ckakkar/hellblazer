@@ -77,7 +77,6 @@ export function ProgramDetail({
     <div className="mx-auto max-w-4xl">
       <Link
         href="/programs"
-        transitionTypes={["nav-back"]}
         className="-ml-1 mb-3 hidden h-9 items-center gap-1 rounded-[3px] pl-1 pr-3 text-[15px] text-muted transition-colors hover:text-text md:inline-flex"
       >
         <ArrowLeft className="size-4" />

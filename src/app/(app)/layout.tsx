@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireSessionUser } from "@/lib/auth";
 import { AppNav } from "@/components/nav/app-nav";
 import { PageTransition } from "@/components/nav/page-transition";
-import { Uplink } from "@/components/nav/uplink";
+import { ShardLayer } from "@/components/nav/shard-layer";
 import { RealtimeSync } from "@/components/realtime-sync";
 import { OfflineOutbox } from "@/components/offline-outbox";
 import { ResumeBanner } from "@/components/resume-banner";
@@ -70,7 +70,7 @@ export default async function AppLayout({
       <PullToRefresh />
       <RealtimeSync userId={user.id} />
       <OfflineOutbox userId={user.id} />
-      <Uplink />
+      <ShardLayer />
       <AppNav
         userEmail={user.email}
         identity={{
@@ -80,7 +80,7 @@ export default async function AppLayout({
       <div className="md:pl-60">
         {/* From md the status bar is the only inset (an iPad's, in the app);
             it's zero in a browser. */}
-        <main className="hb-ptr-content mx-auto w-full max-w-5xl px-4 min-[400px]:px-5 pt-[calc(env(safe-area-inset-top)+3.75rem)] pb-[calc(env(safe-area-inset-bottom)+7.5rem)] sm:px-6 md:pt-[calc(env(safe-area-inset-top)+2.5rem)] md:pb-[calc(env(safe-area-inset-bottom)+4rem)] lg:max-w-[80rem] lg:px-12">
+        <main data-shard-content="" className="hb-ptr-content mx-auto w-full max-w-5xl px-4 min-[400px]:px-5 pt-[calc(env(safe-area-inset-top)+3.75rem)] pb-[calc(env(safe-area-inset-bottom)+7.5rem)] sm:px-6 md:pt-[calc(env(safe-area-inset-top)+2.5rem)] md:pb-[calc(env(safe-area-inset-bottom)+4rem)] lg:max-w-[80rem] lg:px-12">
           <WorkoutActivitySync activeSessionId={activeSession?.id ?? null} />
           {/* The iPad has no banner: its sidebar shows the workout under way. */}
           {activeSession && !ipad && <ResumeBanner session={activeSession} />}

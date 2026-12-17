@@ -146,9 +146,9 @@ The anchors, as multiples of bodyweight at the reference bodyweight (below Novic
   - a superset's link snapping shut as it's made;
   - the dashboard's sets-per-muscle bars growing from where each muscle stood before your latest workout, once per workout (`charts/week-growth.tsx`).
 
-  Page changes use React's `<ViewTransition>`: the old page is gone before the new one rises in, so two pages never show at once. Changing the accent crossfades the whole screen. Everything animates transform, opacity and clip-path only, nothing loops on the app's screens, and `prefers-reduced-motion` shows final frames. The landing is the one place motion follows the scroll (CSS scroll timelines, no scroll listener), and its glyph field is the one canvas, drawn only while it's on screen.
+  Every page change plays the shard: bands slam across the content as the destination's name decodes, hold there reading while the page loads, then pull away to show it (`nav/shard.ts`); the wait is part of the animation, not a loader of its own, and two pages never show at once. Changing the accent crossfades the whole screen. Everything animates transform, opacity and clip-path only, nothing loops on the app's screens, and `prefers-reduced-motion` shows final frames. The landing is the one place motion follows the scroll (CSS scroll timelines, no scroll listener), and its glyph field is the one canvas, drawn only while it's on screen.
 - **Nothing jumps.** The resume banner renders with the page instead of streaming in after it. What the phone reads after a page draws (Recovery, a workout's heart rate, whether Say it is available) is remembered while the app's open, so going back draws it at once, and the first time it opens its own room by its height (`.hb-arrive`). A swiped-away row closes up before it leaves, so the rows under it glide into its place. A new page always starts at its top (scroll anchoring is off), and Back returns to where you were.
-- **The loader.** Every route loads a competition bar, drawn as an instrument: the bar and collars in signal lines, the plates in the accent, each lighting as it seats, and the readout ticks over to a true 150 kg. It's zero-JS and paints on the first frame of a navigation.
+- **The wait.** A page that isn't in yet holds the page change in its reading state (`RouteHold` in each `loading.tsx`); on a cold load that's the first paint, by CSS, before any script.
 - **The images match.** The share cards and the link preview are drawn on the server in the same cut panels, type and level track (Satori, `src/lib/share-card-style.tsx`), and the widgets, the Live Activity and the watch use the same palette and the mark.
 - **Built for phones.** Tested on Pro Max (the primary target) down to an iPhone SE and 320 pt:
   - safe-area insets everywhere;
@@ -164,7 +164,7 @@ The anchors, as multiples of bodyweight at the reference bodyweight (below Novic
 - **Heavy reads are aggregated in Postgres** (views and RPCs), so there's no pulling every set to the client and no row-cap truncation.
 - **Light where it counts.** The dashboard ships no charting library; its bars are HTML. Sheets and the menu are CSS, so no animation library loads on shared routes. Recharts loads only on Progress and Settings.
 - **Smooth under load.** Animations are compositor-driven (transform and opacity), so they stay smooth while the next page hydrates. The top bar's frost fades in as a layer rather than animating its blur, and charts draw without Recharts' JavaScript entrance animations.
-- **Tabs open instantly, without flooding the connection.** The phone's tab bar keeps each tab's whole page warm (`nav/warm-tabs.ts`), one tab per tick and only once its copy has lapsed or a save dropped it, never the page on screen and never while a workout is being logged. The tab links don't prefetch themselves: nearly every save revalidates, and links that prefetch fetched all five pages at once after each one, which over a gym's signal was the lag. The desktop sidebar prefetches the shell and shows the loader. The Resume button prefetches the workout. The client router cache also reuses recently visited pages (`staleTimes`).
+- **Tabs open instantly, without flooding the connection.** The phone's tab bar keeps each tab's whole page warm (`nav/warm-tabs.ts`), one tab per tick and only once its copy has lapsed or a save dropped it, never the page on screen and never while a workout is being logged. The tab links don't prefetch themselves: nearly every save revalidates, and links that prefetch fetched all five pages at once after each one, which over a gym's signal was the lag. The desktop sidebar prefetches the shell, and the page change holds while the rest comes. The Resume button prefetches the workout. The client router cache also reuses recently visited pages (`staleTimes`).
 - **The logger talks to the database directly.** Saving and deleting sets, "done with this one" and reading another device's changes go straight to Supabase with the lifter's session (`src/lib/logger-sync.ts`, under the same row-level security), not through server actions, which Next sends one at a time per page: one request stuck on a dead connection held every save behind it. Writes to one row land in order, each gives up after 12 seconds, one that died at once is sent again, and a set that didn't save retries by itself (3, 8, 20, then every 45 seconds, and when the app comes back). The page ignores its own writes coming back over realtime. The workout clock ticks in its own component, so the logger re-renders once a minute, not every second.
 - **Starting and finishing a workout survive a dropped connection.** A phone's network drops an idle connection without saying so, and iOS re-sends a GET on a fresh one but never a POST, which every server action is: the first tap after a rest failed. `sendAgainIfDropped` (`src/lib/action-retry.ts`) sends start, repeat and finish once more when they failed with a network error within four seconds while online. Only those: a failure can also be an answer lost after the server did the work, and those three do the same thing twice (a workout under way wins; the first finish time stays), where adding an exercise would add it twice. Failure reports say which kind (network, server, timeout, a database code), never the message.
 - **120 Hz on ProMotion iPhones.** The iOS app opts into high frame rates (`CADisableMinimumFrameDurationOnPhone`).
@@ -196,7 +196,7 @@ Nothing derived is stored. It's computed from the `set` grain by **security-invo
 | Layer | Choice |
 |-------|--------|
 | Framework | **Next.js 16** (App Router, Server Components, Server Actions, `proxy.ts`) |
-| UI | **React 19** (incl. `<ViewTransition>`), **Tailwind CSS v4** (CSS-first `@theme` tokens), Chakra Petch and JetBrains Mono (`next/font`) |
+| UI | **React 19**, **Tailwind CSS v4** (CSS-first `@theme` tokens), Chakra Petch and JetBrains Mono (`next/font`) |
 | Language | **TypeScript 6** |
 | Backend | **Supabase**: Postgres, row-level security, views and RPCs, Google and Apple sign-in, Realtime |
 | Auth | `@supabase/ssr`: cookie sessions, JWT verified in the proxy |
@@ -512,7 +512,7 @@ src/
 │   │                          Live Activity sync, widget + Siri snapshot, push taps, watch link
 │   ├── auth/                  Google and Apple sign-in buttons
 │   ├── legal/                 the Privacy and Support frame
-│   ├── ui/                    primitives: Button, Sheet, NumberStepper, PlateLoader, …
+│   ├── ui/                    primitives: Button, Sheet, NumberStepper, PageHeader, …
 │   ├── levels/                the level hero, track and ledger
 │   ├── profile/               profile header and avatar
 │   ├── landing/               the landing's scenes

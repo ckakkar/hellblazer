@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ViewTransition } from "react";
 import Link from "next/link";
 import { WeekCardShare } from "@/components/week-card-share";
 import { format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
@@ -350,16 +349,14 @@ export default async function DashboardPage({
                   <Link
                     key={s.session_id}
                     href={s.finished_at ? `/history/${s.session_id}` : `/log/${s.session_id}`}
-                    transitionTypes={["nav-forward"]}
+                    data-shard-title={s.title ?? undefined}
                     className="flex items-center gap-3 border-b border-text/[0.08] px-1 py-3.5 transition-colors hover:bg-text/[0.03] active:bg-text/[0.05] lg:py-4"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <ViewTransition name={`session-${s.session_id}`} share="hb-morph" default="none">
-                          <span className="truncate text-[15px] font-medium text-text">
-                            {s.title ?? "Session"}
-                          </span>
-                        </ViewTransition>
+                        <span className="truncate text-[15px] font-medium text-text">
+                          {s.title ?? "Session"}
+                        </span>
                         {!s.finished_at && <Badge variant="accent">Live</Badge>}
                       </div>
                       <p className="mt-0.5 text-[13px] text-muted">

@@ -1,12 +1,11 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { HudTitle } from "./hud-title";
 
 /**
  * A page's title as a readout: the name in upper case, standing on a rule
  * that starts with a bright run and a tick scale in the signal (the
- * instrument), with the subtitle under it. A string title decodes in as the
- * page arrives (HudTitle). The expanded cut is kept for what deserves it (a
+ * instrument), with the subtitle under it. As a page arrives, the page change's
+ * name lands where this stands (ShardLayer). The expanded cut is kept for what deserves it (a
  * level's name, a record, the figures), so a page title never competes
  * with them. `stat` sits beside it as a quiet read-out; `action` is the
  * page's one primary control: beside the title from `sm`, under the
@@ -35,7 +34,7 @@ export function PageHeader({
       {/* A long one-word name (a template called "Upper/Lower/Arms") breaks
           rather than running off a narrow phone. */}
       <h1 className="min-w-0 max-w-3xl text-[2.125rem] font-bold uppercase leading-[1.02] tracking-[0.005em] text-text [overflow-wrap:anywhere] sm:text-[2.5rem] lg:text-[3.25rem] lg:leading-[0.98]">
-        {typeof title === "string" ? <HudTitle text={title} /> : title}
+        {title}
       </h1>
       <div aria-hidden className="hb-title-rule mt-3 sm:col-span-2 sm:row-start-2 lg:mt-4" />
       {subtitle && (

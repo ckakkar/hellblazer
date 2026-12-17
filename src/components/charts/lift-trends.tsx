@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { LinkPending } from "@/components/ui/link-pending";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { LiftTrend } from "@/lib/data/analytics";
 import { toDisplayWeight, trimNum, type Unit } from "@/lib/units";
@@ -97,9 +96,7 @@ export function LiftTrends({ lifts, unit, selected }: { lifts: LiftTrend[]; unit
                 </span>
                 {/* A block, as the line takes its width from this column. */}
                 <span className={cn("block", open ? "text-signal" : "text-signal/55")}>
-                  <LinkPending className="mx-auto block size-4">
-                    <Sparkline values={l.points.map((p) => p.e1rm)} />
-                  </LinkPending>
+                  <Sparkline values={l.points.map((p) => p.e1rm)} />
                 </span>
                 <span className="flex items-baseline justify-end gap-1">
                   <span className="font-display text-[1.25rem] leading-none text-text">

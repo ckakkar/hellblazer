@@ -106,7 +106,6 @@ export function ProgramProgressCard({
         {href ? (
           <Link
             href={href}
-            transitionTypes={["nav-forward"]}
             className="min-w-0 truncate text-muted transition-colors hover:text-text active:text-text"
           >
             {program.name}
@@ -151,7 +150,6 @@ export function ProgramProgressCard({
           <Link
             href={`/log/${live.id}`}
             prefetch
-            transitionTypes={["nav-forward"]}
             className={cn(buttonVariants({ variant: "accent", size: "lg" }), "mt-5 w-full")}
           >
             {ipad ? <Radio className="size-4" /> : <Play className="size-4" />}

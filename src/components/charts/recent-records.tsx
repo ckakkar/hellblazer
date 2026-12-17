@@ -21,7 +21,6 @@ export function RecentRecords({ records, unit }: { records: RecentRecord[]; unit
           <li key={`${r.sessionId}-${r.exerciseId}`}>
             <Link
               href={`/history/${r.sessionId}`}
-              transitionTypes={["nav-forward"]}
               className="flex items-center gap-3 px-1 py-3 transition-colors hover:bg-text/[0.03] active:bg-text/[0.05]"
             >
               <Zap aria-hidden className="size-4 shrink-0 fill-current text-accent" />

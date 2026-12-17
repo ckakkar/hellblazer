@@ -150,7 +150,6 @@ export function LiveView({
           {finishedAt && (
             <Link
               href={`/history/${sessionId}`}
-              transitionTypes={["nav-forward"]}
               className="mt-4 inline-flex items-center gap-1 text-[15px] font-medium text-text"
             >
               See the session

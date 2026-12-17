@@ -784,70 +784,6 @@ button,
   mask-image: linear-gradient(to bottom, black, transparent);
 }
 
-/* ── The uplink ───────────────────────────────────────────────────────────
-   A tap still waiting on the server (Uplink): under the phone's top bar,
-   across the top of the page from md. It holds back 90ms before showing,
-   so a page that's ready by then never flashes it, and goes at once. */
-.hb-uplink {
-  top: calc(env(safe-area-inset-top) + 2.75rem);
-  inset-inline: 0;
-  opacity: 0;
-  transition: opacity 120ms linear;
-}
-@media (min-width: 48rem) {
-  .hb-uplink {
-    top: env(safe-area-inset-top);
-    left: 15rem;
-  }
-}
-.hb-uplink[data-on] {
-  opacity: 1;
-  transition-delay: 90ms;
-}
-.hb-uplink-track {
-  position: relative;
-  height: 1px;
-  overflow: hidden;
-  background: rgb(var(--signal-rgb) / 0.18);
-}
-.hb-uplink-track i {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: 38%;
-  background: linear-gradient(to right, transparent, rgb(var(--signal-rgb)), transparent);
-  box-shadow: 0 0 8px rgb(var(--signal-rgb) / 0.8);
-  transform: translateX(-100%);
-}
-.hb-uplink[data-on] .hb-uplink-track i {
-  animation: hb-uplink 950ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-@keyframes hb-uplink {
-  to {
-    transform: translateX(270%);
-  }
-}
-.hb-uplink-label {
-  margin: 6px 1rem 0 auto;
-  width: max-content;
-  padding: 1px 6px;
-  font-size: 9.5px;
-  line-height: 13px;
-  background: rgb(0 0 0 / 0.8);
-}
-@media (min-width: 48rem) {
-  .hb-uplink-label {
-    margin-right: 1.5rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hb-uplink[data-on] .hb-uplink-track i {
-    animation: none;
-    transform: none;
-    width: 100%;
-  }
-}
-
 /* ── Readout headings ─────────────────────────────────────────────────────
    A page's title sits on a rule: a short bright run in the signal where it
    starts, a tick scale, then the hairline across (PageHeader). A section's
@@ -858,14 +794,6 @@ button,
     linear-gradient(rgb(var(--signal-rgb)), rgb(var(--signal-rgb))) 0 100% / 28px 2px no-repeat,
     repeating-linear-gradient(90deg, rgb(var(--signal-rgb) / 0.55) 0 1px, transparent 1px 6px) 34px 0 / 60px 5px no-repeat,
     linear-gradient(rgb(var(--signal-rgb) / 0.2), rgb(var(--signal-rgb) / 0.2)) 0 100% / 100% 1px no-repeat;
-}
-/* While a title decodes (HudTitle) its letters keep their space, and
-   screen readers still read them, under the noise. */
-.hb-decode[data-decoding] .hb-decode-text {
-  color: transparent;
-}
-.hb-decode-noise {
-  pointer-events: none;
 }
 .hb-chart-rule {
   height: 1px;
@@ -959,926 +887,161 @@ button,
   }
 }
 
-/* ── Loading: the bar ─────────────────────────────────────────────────────
-   Every route loader is a competition bar being loaded (PlateLoader), the
-   way it's done on a platform, drawn in ink like the widgets: plates arrive from beyond the frame, are
-   pushed along the sleeve and stop hard against the stack with a small
-   rubber rebound; each collar slides on and its lever snaps shut; the
-   readout ticks over as each pair lands. It holds, the levers open, the
-   plates come off outermost first, and it goes again. One 3600ms cycle;
-   every part below is a slice of it, in ms / 3600 (generated, so edit the
-   timings as a set).
-
-   Only transform and opacity move, all on HTML elements, so the compositor
-   keeps it smooth while the main thread is busy with the incoming page.
-   Plate offsets are in % of each plate's own width; digits move in em.
-
-   Resting styles are the loaded bar, collars clamped, reading 150. Under
-   reduced motion the animations are switched off (not just shortened),
-   which leaves exactly that. */
-.hb-bar-loader {
-  /* Held back a beat: a route that resolves in a blink never flashes it. */
-  animation: hb-fade-in 240ms var(--ease-out) 90ms both;
+/* ── Page changes: the shard ──────────────────────────────────────────────
+   Every change of page (components/nav/shard.ts, ShardLayer). Seven bands
+   slam across the content from alternate sides (cover: 130ms, staggered
+   7ms), each edge a hairline in the signal, while the old page jolts out
+   under them and the destination's name decodes where the page's title
+   will stand. A page that isn't in yet holds there, reading: the meter
+   sweeps (the only repeating animation, and only while a page loads).
+   Then the bands pull away, top first, carrying on the way they came
+   (reveal: 210ms, staggered 20ms), and the page is under them. One page at
+   a time, and the nav chrome sits over all of it, keeping its taps.
+   At rest the layer is hidden and takes no taps. A loader on screen shows
+   the hold before any script has run (the :has rules). Under reduced
+   motion the cover and reveal are cuts, and only a wait shows the hold. */
+.hb-shard {
+  visibility: hidden;
+  pointer-events: none;
 }
-.hb-bar {
-  container-type: inline-size;
-  /* One viewBox unit of the 440-wide drawing. */
-  --u: calc(100cqw / 440);
+.hb-shard[data-phase],
+[data-app-shell]:has([data-route-hold]) > .hb-shard {
+  visibility: visible;
 }
-/* Plates enter through a soft edge rather than popping into view. */
-.hb-bar-plates {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+.hb-shard:is([data-phase="cover"], [data-phase="hold"]),
+[data-app-shell]:has([data-route-hold]) > .hb-shard:not([data-phase="reveal"]) {
+  pointer-events: auto;
 }
-.hb-bar-part {
-  position: absolute;
-  left: calc(var(--x) * var(--u));
-  top: calc(var(--y) * var(--u));
-  width: calc(var(--w) * var(--u));
-  height: calc(var(--h) * var(--u));
-  border-radius: var(--u);
-  /* Longhands on purpose: the build's CSS minifier mangles a nameless
-     animation shorthand into "animation: none". */
-  animation-duration: 3600ms;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  animation-fill-mode: both;
+/* Pulling away, each band still takes the taps on what it covers (a tap on
+   a page you can't see yet never reaches it); what's uncovered is the
+   page's at once. A band hit-tests where it is drawn, so this follows them
+   out. */
+.hb-shard[data-phase="reveal"] .hb-shard-bands > i {
+  pointer-events: auto;
 }
-/* Ink, as the widgets are drawn: each plate an outline in the accent with
-   a breath of it inside (its ::after), and a glow (its ::before) that lights
-   as the plate seats against the stack and settles low (hb-bar-glow-*).
-   The collars are steel: signal lines, no glow. */
-.hb-bar-part::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1.5px solid rgb(var(--accent-rgb));
-  /* Solid, so the plate sits in front of the sleeve rather than showing it. */
-  background: color-mix(in srgb, rgb(var(--accent-rgb)) 9%, var(--color-bg));
+.hb-shard-bands {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  overflow: hidden;
 }
-.hb-bar-part::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 calc(12 * var(--u)) var(--u) rgb(var(--accent-rgb) / 0.6);
-  /* At rest (reduced motion): the loaded bar, faintly lit. */
-  opacity: 0.3;
-  animation-duration: 3600ms;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  animation-fill-mode: both;
-}
-.hb-bar-p1::before {
-  animation-name: hb-bar-glow-p1;
-}
-.hb-bar-p2::before {
-  animation-name: hb-bar-glow-p2;
-}
-.hb-bar-p3::before {
-  animation-name: hb-bar-glow-p3;
-}
-.hb-bar-p4::before {
-  animation-name: hb-bar-glow-p4;
-}
-.hb-bar-steel {
-  border-radius: var(--u);
-}
-.hb-bar-steel::after {
-  border-color: rgb(var(--signal-rgb) / 0.75);
-  background: color-mix(in srgb, rgb(var(--signal-rgb)) 7%, var(--color-bg));
-}
-.hb-bar-steel::before {
-  display: none;
-}
-.hb-bar-p4 {
-  border-radius: var(--u);
-}
-/* The bar itself, in faint signal lines. */
-.hb-bar-ink {
-  stroke: rgb(var(--signal-rgb) / 0.45);
-}
-.hb-bar-ink * {
-  stroke-width: 1.5px;
-  vector-effect: non-scaling-stroke;
-}
-/* Each plate's glow, timed to when it seats (hb-bar-p*: 15%, 22.8%, 30%,
-   35%) and to when it's stripped (85%, 82.8%, 80.6%, 78.3%). */
-@keyframes hb-bar-glow-p1 {
-  0%,
-  14% {
-    opacity: 0;
-  }
-  15.5% {
-    opacity: 1;
-  }
-  27%,
-  85% {
-    opacity: 0.3;
-  }
-  88%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes hb-bar-glow-p2 {
-  0%,
-  21.8% {
-    opacity: 0;
-  }
-  23.3% {
-    opacity: 1;
-  }
-  35%,
-  82.8% {
-    opacity: 0.3;
-  }
-  86%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes hb-bar-glow-p3 {
-  0%,
-  29% {
-    opacity: 0;
-  }
-  30.5% {
-    opacity: 1;
-  }
-  42%,
-  80.6% {
-    opacity: 0.3;
-  }
-  84%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes hb-bar-glow-p4 {
-  0%,
-  34% {
-    opacity: 0;
-  }
-  35.5% {
-    opacity: 1;
-  }
-  46%,
-  78.3% {
-    opacity: 0.3;
-  }
-  82%,
-  100% {
-    opacity: 0;
-  }
-}
-/* The collar's lever, hinged on top of the collar: standing up while the
-   collar is open, folded flat along it once it clamps. */
-.hb-bar-lever {
-  position: absolute;
-  left: calc(50% - 1.2 * var(--u));
-  bottom: calc(100% - 1 * var(--u));
-  width: calc(2.4 * var(--u));
-  height: calc(8.5 * var(--u));
-  border-radius: calc(1.2 * var(--u));
-  background: rgb(var(--signal-rgb) / 0.75);
-  transform-origin: 50% calc(100% - 1.2 * var(--u));
-  transform: rotate(-78deg);
-  animation: hb-bar-lever 3600ms linear infinite both;
-}
-.hb-bar-p1 {
-  animation-name: hb-bar-p1;
-}
-.hb-bar-p2 {
-  animation-name: hb-bar-p2;
-}
-.hb-bar-p3 {
-  animation-name: hb-bar-p3;
-}
-.hb-bar-p4 {
-  animation-name: hb-bar-p4;
-}
-.hb-bar-clip {
-  animation-name: hb-bar-clip;
-}
-@keyframes hb-bar-p1 {
-  0% {
-    transform: translateX(-761.54%);
-    animation-timing-function: cubic-bezier(0.38, 0.1, 0.62, 0.86);
-  }
-  15% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-  }
-  16.667% {
-    transform: translateX(-18.46%);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
-  }
-  19.722% {
-    transform: none;
-  }
-  85% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3);
-  }
-  93.333% {
-    transform: translateX(-761.54%);
-  }
-  100% {
-    transform: translateX(-761.54%);
-  }
-}
-@keyframes hb-bar-p2 {
-  0% {
-    transform: translateX(-772.73%);
-  }
-  8.333% {
-    transform: translateX(-772.73%);
-    animation-timing-function: cubic-bezier(0.38, 0.1, 0.62, 0.86);
-  }
-  22.778% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-  }
-  24.444% {
-    transform: translateX(-20.0%);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
-  }
-  27.5% {
-    transform: none;
-  }
-  82.778% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3);
-  }
-  90.556% {
-    transform: translateX(-772.73%);
-  }
-  100% {
-    transform: translateX(-772.73%);
-  }
-}
-@keyframes hb-bar-p3 {
-  0% {
-    transform: translateX(-811.11%);
-  }
-  16.111% {
-    transform: translateX(-811.11%);
-    animation-timing-function: cubic-bezier(0.38, 0.1, 0.62, 0.86);
-  }
-  30% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-  }
-  31.667% {
-    transform: translateX(-22.22%);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
-  }
-  34.722% {
-    transform: none;
-  }
-  80.556% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3);
-  }
-  87.778% {
-    transform: translateX(-811.11%);
-  }
-  100% {
-    transform: translateX(-811.11%);
-  }
-}
-@keyframes hb-bar-p4 {
-  0% {
-    transform: translateX(-1400.0%);
-  }
-  23.889% {
-    transform: translateX(-1400.0%);
-    animation-timing-function: cubic-bezier(0.38, 0.1, 0.62, 0.86);
-  }
-  35% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
-  }
-  36.667% {
-    transform: translateX(-26.67%);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1);
-  }
-  39.722% {
-    transform: none;
-  }
-  78.333% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3);
-  }
-  84.444% {
-    transform: translateX(-1400.0%);
-  }
-  100% {
-    transform: translateX(-1400.0%);
-  }
-}
-@keyframes hb-bar-clip {
-  0% {
-    transform: translateX(-575.0%);
-  }
-  30% {
-    transform: translateX(-575.0%);
-    animation-timing-function: cubic-bezier(0.38, 0.1, 0.62, 0.86);
-  }
-  40% {
-    transform: none;
-  }
-  76.111% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.55, 0, 0.8, 0.3);
-  }
-  82.778% {
-    transform: translateX(-575.0%);
-  }
-  100% {
-    transform: translateX(-575.0%);
-  }
-}
-@keyframes hb-bar-lever {
-  0% {
-    transform: rotate(-10deg);
-  }
-  40.833% {
-    transform: rotate(-10deg);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.35);
-  }
-  43.611% {
-    transform: rotate(-78deg);
-  }
-  73.333% {
-    transform: rotate(-78deg);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  75.833% {
-    transform: rotate(-10deg);
-  }
-  100% {
-    transform: rotate(-10deg);
-  }
-}
-
-/* The readout: 20, 70, 110, 140, 145, 150, ticking over as each pair lands.
-   Each digit position is a small window over the figures it will show; a
-   change rolls the old figure out and the new one in as a single strip,
-   upward as the weight climbs and downward as it's stripped. The window
-   hugs the numerals (their ink sits 0.134em to 0.845em down Archivo's line
-   box) with a hairline soft edge, so a figure vanishes right at the top or
-   foot of the number instead of trailing fragments. */
-.hb-bar-slot {
+.hb-shard-bands > i {
+  --from: -101%;
+  --to: 101%;
   position: relative;
-  display: inline-block;
-  -webkit-mask-image: linear-gradient(transparent 0.07em, #000 0.13em, #000 0.85em, transparent 0.91em);
-  mask-image: linear-gradient(transparent 0.07em, #000 0.13em, #000 0.85em, transparent 0.91em);
+  display: block;
+  /* The ground, with faint scan lines in the signal. */
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 3px, rgb(var(--signal-rgb) / 0.04) 3px 4px),
+    var(--color-bg);
+  transform: translateX(var(--from));
 }
-.hb-bar-d {
+.hb-shard-bands > i:nth-child(even) {
+  --from: 101%;
+  --to: -101%;
+}
+/* Both edges carry the signal's hairline: the leading one as it comes in,
+   the trailing one as it goes; held, they frame the screen's sides. */
+.hb-shard-bands > i::before,
+.hb-shard-bands > i::after {
+  content: "";
   position: absolute;
-  inset: 0 0 auto;
-  text-align: center;
-  opacity: 0;
-  animation-duration: 3600ms;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  animation-fill-mode: both;
+  inset-block: 0;
+  width: 1px;
+  background: rgb(var(--signal-rgb));
+  box-shadow: 0 0 10px rgb(var(--signal-rgb) / 0.8);
 }
-.hb-bar-h0,
-.hb-bar-t4,
-.hb-bar-o0 {
+.hb-shard-bands > i::before {
+  left: 0;
+}
+.hb-shard-bands > i::after {
+  right: 0;
+}
+.hb-shard[data-phase="hold"] .hb-shard-bands > i,
+[data-app-shell]:has([data-route-hold]) > .hb-shard:not([data-phase]) .hb-shard-bands > i {
+  transform: none;
+}
+.hb-shard[data-phase="cover"] .hb-shard-bands > i {
+  animation: hb-band-in 130ms cubic-bezier(0.2, 0.75, 0.25, 1) calc(var(--i) * 7ms) both;
+}
+.hb-shard[data-phase="reveal"] .hb-shard-bands > i {
+  animation: hb-band-out 210ms cubic-bezier(0.55, 0, 0.8, 0.35) calc(var(--i) * 20ms) both;
+}
+@keyframes hb-band-in {
+  from {
+    transform: translateX(var(--from));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hb-band-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(var(--to));
+  }
+}
+/* The name, split a pixel each way in the two lights while it's read. */
+.hb-shard [data-shard-title] {
+  text-shadow:
+    -1.5px 0 rgb(var(--signal-rgb) / 0.55),
+    1.5px 0 rgb(var(--accent-rgb) / 0.35);
+}
+.hb-shard[data-phase="cover"] .hb-shard-body {
+  animation: hb-fade-in 70ms linear 50ms both;
+}
+.hb-shard[data-phase="reveal"] .hb-shard-body {
+  animation: hb-fade-out 90ms linear both;
+}
+/* Reading: shown once the hold has lasted a beat, so a page that was nearly
+   in never flashes it. 24 cells; the lit run steps cell by cell. */
+.hb-shard-wait {
+  opacity: 0;
+}
+.hb-shard[data-phase="hold"] .hb-shard-wait {
+  opacity: 1;
+  animation: hb-fade-in 160ms linear 120ms both;
+}
+[data-app-shell]:has([data-route-hold]) > .hb-shard:not([data-phase]) .hb-shard-wait {
   opacity: 1;
 }
-.hb-bar-h0 {
-  animation-name: hb-bar-h0;
+.hb-shard-meter {
+  position: relative;
+  width: 144px;
+  height: 6px;
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgb(var(--signal-rgb) / 0.16) 0 4px, transparent 4px 6px);
 }
-.hb-bar-t0 {
-  animation-name: hb-bar-t0;
+.hb-shard-meter > i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 48px;
+  background: repeating-linear-gradient(90deg, rgb(var(--signal-rgb)) 0 4px, transparent 4px 6px);
+  filter: drop-shadow(0 0 4px rgb(var(--signal-rgb) / 0.7));
 }
-.hb-bar-t1 {
-  animation-name: hb-bar-t1;
+.hb-shard[data-phase="hold"] .hb-shard-meter > i,
+[data-app-shell]:has([data-route-hold]) > .hb-shard:not([data-phase]) .hb-shard-meter > i {
+  animation: hb-shard-read 1100ms steps(16, jump-none) infinite alternate;
 }
-.hb-bar-t2 {
-  animation-name: hb-bar-t2;
-}
-.hb-bar-t3 {
-  animation-name: hb-bar-t3;
-}
-.hb-bar-t4 {
-  animation-name: hb-bar-t4;
-}
-.hb-bar-o0 {
-  animation-name: hb-bar-o0;
-}
-.hb-bar-o1 {
-  animation-name: hb-bar-o1;
-}
-@keyframes hb-bar-h0 {
-  0% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  21.056% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  21.111% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  31.667% {
-    opacity: 1;
-    transform: none;
-  }
-  86.111% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  96.667% {
-    opacity: 1;
-    transform: translateY(0.9em);
-  }
-  96.722% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-}
-@keyframes hb-bar-t0 {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  13.333% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  21.111% {
-    opacity: 1;
-    transform: translateY(-0.9em);
-  }
-  21.167% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  86.056% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  86.111% {
-    opacity: 1;
-    transform: translateY(-0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  96.667% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hb-bar-t1 {
-  0% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  13.278% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  13.333% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  21.111% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  28.333% {
-    opacity: 1;
-    transform: translateY(-0.9em);
-  }
-  28.389% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-}
-@keyframes hb-bar-t2 {
-  0% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  21.056% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  21.111% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  28.333% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  38.889% {
-    opacity: 1;
-    transform: translateY(-0.9em);
-  }
-  38.944% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-}
-@keyframes hb-bar-t3 {
-  0% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  28.278% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  28.333% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  38.889% {
-    opacity: 1;
-    transform: none;
-  }
-  41.944% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  52.5% {
-    opacity: 1;
-    transform: translateY(-0.9em);
-  }
-  52.556% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-}
-@keyframes hb-bar-t4 {
-  0% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  41.889% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  41.944% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  52.5% {
-    opacity: 1;
-    transform: none;
-  }
-  86.111% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  96.667% {
-    opacity: 1;
-    transform: translateY(0.9em);
-  }
-  96.722% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-}
-@keyframes hb-bar-o0 {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  33.333% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  41.889% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  41.944% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  42% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  52.5% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hb-bar-o1 {
-  0% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  33.278% {
-    opacity: 0;
-    transform: translateY(0.9em);
-  }
-  33.333% {
-    opacity: 1;
-    transform: translateY(0.9em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  41.944% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  52.5% {
-    opacity: 1;
-    transform: translateY(-0.9em);
-  }
-  52.556% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-0.9em);
-  }
-}
-
-/* The number stays centred: while the hundreds place is empty the row sits
-   half a digit left, and eases over as the 1 arrives. */
-.hb-bar-readout {
-  animation: hb-bar-readout 3600ms linear infinite both;
-}
-@keyframes hb-bar-readout {
-  0% {
-    transform: translateX(-0.357em);
-  }
-  21.111% {
-    transform: translateX(-0.357em);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  31.667% {
-    transform: none;
-  }
-  86.111% {
-    transform: none;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  96.667% {
-    transform: translateX(-0.357em);
-  }
-  100% {
-    transform: translateX(-0.357em);
-  }
-}
-
-/* "Loading the bar" while plates go on, "Collars on" once they're clamped. */
-.hb-bar-say-2 {
-  opacity: 0;
-}
-.hb-bar-say-1 {
-  animation: hb-bar-say-1 3600ms linear infinite both;
-}
-.hb-bar-say-2 {
-  animation: hb-bar-say-2 3600ms linear infinite both;
-}
-@keyframes hb-bar-say-1 {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-  42.222% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
-  }
-  46.667% {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  92.222% {
-    opacity: 0;
-    transform: translateY(5px);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hb-bar-say-2 {
-  0% {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  45% {
-    opacity: 0;
-    transform: translateY(5px);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  53.333% {
-    opacity: 1;
-    transform: none;
-  }
-  73.333% {
-    opacity: 1;
-    transform: none;
-    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
-  }
-  77.778% {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-5px);
+@keyframes hb-shard-read {
+  to {
+    transform: translateX(96px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb-bar-loader,
-  .hb-bar-part,
-  .hb-bar-part::before,
-  .hb-bar-lever,
-  .hb-bar-d,
-  .hb-bar-readout,
-  .hb-bar-say {
+  .hb-shard[data-phase="cover"] {
+    visibility: hidden;
+  }
+  .hb-shard-bands > i,
+  .hb-shard-body,
+  .hb-shard-wait,
+  .hb-shard-meter > i {
     animation: none !important;
   }
 }
 
-/* ── Route transitions ────────────────────────────────────────────────────
-   React's <ViewTransition> drives these (see PageTransition). Moving between
-   pages, the display redraws: the old page cuts out (a quick fade as it
-   drops a few pixels, signal lost), then a line sweeps down from where the
-   page starts and the new page is drawn in behind it, the clip keeping pace
-   with the line (`--scan-top`, `--scan-dist`: set by scan() before the
-   capture; 460ms after a 100ms hold, SCAN_MS and SCAN_DELAY_MS in
-   route-signal.ts). Going into a detail slides forward, coming back slides
-   back. The chrome is anchored so only content moves.
-   One page at a time: the old one is gone before the new one starts to
-   show. Overlapped, the two pages showed through each other for a moment,
-   a double exposure of two unrelated screens. */
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-old(.hb-page) {
-  animation: 100ms var(--ease-out) both hb-signal-lost;
-}
-::view-transition-new(.hb-page) {
-  animation: 460ms cubic-bezier(0.22, 0.61, 0.24, 1) 100ms both hb-scan-reveal;
-}
-@keyframes hb-signal-lost {
-  to {
-    opacity: 0;
-    transform: translateY(6px) scaleY(0.985);
-  }
-}
-/* The page's snapshot starts at its own top, which is where the line starts
-   (--scan-top), so the clip and the line move as one: the shown part grows
-   by the same pixels as the line travels, however tall the page (a page
-   shorter than the screen ends with a negative inset, which clips nothing). */
-@keyframes hb-scan-reveal {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0 0 calc(100% - var(--scan-dist, 100vh)) 0);
-  }
-}
-/* The line: a hairline in the signal with its glow, and a faint band it
-   leaves behind it, like a scanner's light. Transform and opacity only. */
-.hb-scan {
-  top: var(--scan-top, 0px);
-  height: var(--scan-dist, 100vh);
-}
-.hb-scan-line {
-  position: absolute;
-  inset-inline: 0;
-  top: -72px;
-  height: 73px;
-  background:
-    linear-gradient(to bottom, transparent, rgb(var(--signal-rgb) / 0.09) 92%, transparent 92%),
-    linear-gradient(to right, transparent, rgb(var(--signal-rgb) / 0.95) 12%, rgb(var(--signal-rgb) / 0.95) 88%, transparent) bottom / 100% 1px no-repeat;
-  filter: drop-shadow(0 0 6px rgb(var(--signal-rgb) / 0.7));
-  will-change: transform;
-}
-::view-transition-group(hb-scan) {
-  animation: none;
-  z-index: 99;
-}
-::view-transition-old(hb-scan) {
-  display: none;
-}
-::view-transition-new(hb-scan) {
-  animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hb-scan {
-    display: none;
-  }
-}
-::view-transition-old(.nav-forward) {
-  --hb-slide: -48px;
-  animation:
-    100ms linear both hb-fade-out,
-    300ms var(--ease-in-out) both hb-slide-out;
-}
-::view-transition-new(.nav-forward) {
-  --hb-slide: 48px;
-  animation:
-    220ms var(--ease-out) 100ms both hb-fade-in,
-    300ms var(--ease-in-out) both hb-slide-in;
-}
-::view-transition-old(.nav-back) {
-  --hb-slide: 48px;
-  animation:
-    100ms linear both hb-fade-out,
-    300ms var(--ease-in-out) both hb-slide-out;
-}
-::view-transition-new(.nav-back) {
-  --hb-slide: -48px;
-  animation:
-    220ms var(--ease-out) 100ms both hb-fade-in,
-    300ms var(--ease-in-out) both hb-slide-in;
-}
-/* The loader gives way to the page it was holding the place of at once:
-   the page is already on screen under it, so any fade of the loader showed
-   the barbell over the page. */
-::view-transition-old(.hb-loader-out) {
-  display: none;
-}
-::view-transition-group(.hb-morph) {
-  animation-duration: 340ms;
-  animation-timing-function: var(--ease-in-out);
-}
-/* The nav highlight travels from the old tab to the new one. */
-::view-transition-group(hb-tab-active),
-::view-transition-group(hb-side-active) {
-  animation-duration: 320ms;
-  animation-timing-function: var(--ease-out);
-  z-index: 101;
-}
-::view-transition-group(hb-tabbar),
-::view-transition-group(hb-topbar),
-::view-transition-group(hb-sidebar) {
-  animation: none;
-  z-index: 100;
-}
-::view-transition-old(hb-tabbar),
-::view-transition-old(hb-topbar),
-::view-transition-old(hb-sidebar) {
-  display: none;
-}
-::view-transition-new(hb-tabbar),
-::view-transition-new(hb-topbar),
-::view-transition-new(hb-sidebar) {
-  animation: none;
-}
 /* Changing appearance: one crossfade of the whole screen, the anchored
    chrome included, from one ground to the other. */
 html[data-theming] * {
@@ -1989,16 +1152,6 @@ html[data-theming]::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .hb-fade-in {
     animation: none;
-  }
-}
-@keyframes hb-slide-in {
-  from {
-    translate: var(--hb-slide);
-  }
-}
-@keyframes hb-slide-out {
-  to {
-    translate: var(--hb-slide);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2157,14 +1310,6 @@ input[type="date"]::-webkit-datetime-edit {
 [data-app] :is(input, textarea, [contenteditable="true"], .select-text) {
   -webkit-user-select: text;
   user-select: text;
-}
-
-/* A swipe back the browser animated itself: no second transition on top
-   (PageTransition sets data-ua-nav). */
-html[data-ua-nav]::view-transition-group(*),
-html[data-ua-nav]::view-transition-old(*),
-html[data-ua-nav]::view-transition-new(*) {
-  animation: none;
 }
 
 /* Pull to refresh (native/pull-to-refresh.tsx): while it refreshes, the page

@@ -124,7 +124,7 @@ export function ResumeBanner({ session }: { session: ActiveSession }) {
           <Link
             href={`/log/${session.id}`}
             prefetch
-            transitionTypes={["nav-forward"]}
+            data-shard-title={session.title ?? undefined}
             className="hb-hit inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[2px] bg-accent px-3.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-on-accent active:opacity-80 max-[359px]:w-11 max-[359px]:justify-center max-[359px]:px-0"
           >
             <Play className="size-3.5" />

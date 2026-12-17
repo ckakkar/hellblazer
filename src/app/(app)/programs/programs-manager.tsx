@@ -103,7 +103,7 @@ export function ProgramsManager({
                 >
                   <Link
                     href={`/programs/${p.id}`}
-                    transitionTypes={["nav-forward"]}
+                    data-shard-title={p.name}
                     className="min-w-0 flex-1 py-3.5 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-text/40"
                   >
                     <span className="flex items-center gap-2">

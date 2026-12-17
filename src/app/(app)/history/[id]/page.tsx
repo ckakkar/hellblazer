@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { ViewTransition } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -105,7 +104,6 @@ export default async function SessionDetailPage({
     <div className="mx-auto max-w-4xl">
       <Link
         href="/history"
-        transitionTypes={["nav-back"]}
         className="-ml-1 mb-3 hidden h-9 items-center gap-1 rounded-[3px] pl-1 pr-3 text-[15px] text-muted transition-colors hover:text-text md:inline-flex"
       >
         <ArrowLeft className="size-4" />
@@ -113,13 +111,7 @@ export default async function SessionDetailPage({
       </Link>
 
       <PageHeader
-        title={
-          // Pairs with the row in History and on the dashboard: the title
-          // morphs from the list into this heading.
-          <ViewTransition name={`session-${session.id}`} share="hb-morph" default="none">
-            <span>{session.title ?? "Session"}</span>
-          </ViewTransition>
-        }
+        title={session.title ?? "Session"}
         subtitle={session.date ? format(parseISO(session.date), "EEEE d MMMM yyyy") : undefined}
         action={
           <div className="flex flex-wrap items-center gap-2">

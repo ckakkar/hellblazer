@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 const db = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => db }));
 vi.mock("@/lib/settings", () => ({ getToday: async () => "2026-12-16" }));
-vi.mock("@/components/ui/link-pending", () => ({ LinkPending: ({ children }: { children: React.ReactNode }) => children }));
 
 import { LiftTrends } from "@/components/charts/lift-trends";
 import { getTopLiftTrends } from "@/lib/data/analytics";

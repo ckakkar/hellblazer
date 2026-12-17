@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { useLiveWorkout } from "@/lib/live-workout";
 import { useIPadApp } from "@/components/ipad-app";
 import { BOTTOM_NAV, IPAD_BOTTOM_NAV, SECONDARY_NAV } from "./nav-items";
-import { markWaitingFrom } from "./route-signal";
 
 /** Matches the `.hb-menu` exit transition in globals.css. */
 const EXIT_MS = 240;
@@ -105,10 +104,7 @@ export function MenuOverlay({
           {/* You */}
           <Link
             href="/settings"
-            onClick={(e) => {
-              markWaitingFrom(e, "/settings");
-              onClose();
-            }}
+            onClick={onClose}
             className="hb-hero-rise cy-frame flex items-center gap-3.5 p-3 pr-4 [--cut:12px] active:[--frame-fill:var(--color-surface-2)]"
             style={rise(0)}
           >
@@ -132,10 +128,7 @@ export function MenuOverlay({
                 <li key={item.href} className="hb-hero-rise" style={rise(1 + i)}>
                   <Link
                     href={item.href}
-                    onClick={(e) => {
-                      markWaitingFrom(e, item.href);
-                      onClose();
-                    }}
+                    onClick={onClose}
                     aria-current={active ? "page" : undefined}
                     className="group flex items-center justify-between py-1.5"
                   >
@@ -167,10 +160,7 @@ export function MenuOverlay({
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={(e) => {
-                    markWaitingFrom(e, item.href);
-                    onClose();
-                  }}
+                  onClick={onClose}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "hb-hero-rise cy-frame flex h-[7.5rem] flex-col justify-between p-3.5 [--cut:12px]",
@@ -195,10 +185,7 @@ export function MenuOverlay({
           {(!ipad || live) && (
             <Link
               href={live ? `/log/${live}` : "/log"}
-              onClick={(e) => {
-                markWaitingFrom(e, live ? `/log/${live}` : "/log");
-                onClose();
-              }}
+              onClick={onClose}
               className="hb-hero-rise cy-cut mt-1 flex h-14 items-center justify-center gap-2 bg-accent text-[15px] font-semibold uppercase tracking-[0.06em] text-on-accent [--cut:12px] active:opacity-85"
               style={rise(8)}
             >

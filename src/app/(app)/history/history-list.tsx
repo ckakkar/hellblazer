@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, ViewTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StartWorkoutLink } from "@/components/start-workout-link";
@@ -228,16 +228,14 @@ export function HistoryList({
                 <SwipeRow key={s.session_id} onAction={() => remove(s)}>
                 <Link
                   href={s.finished_at ? `/history/${s.session_id}` : `/log/${s.session_id}`}
-                  transitionTypes={["nav-forward"]}
+                  data-shard-title={s.title ?? undefined}
                   className="flex items-center gap-3 bg-bg px-1 py-3.5 transition-colors hover:bg-surface active:bg-surface"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <ViewTransition name={`session-${s.session_id}`} share="hb-morph" default="none">
-                        <span className="truncate text-[15px] font-medium text-text">
-                          {s.title ?? "Session"}
-                        </span>
-                      </ViewTransition>
+                      <span className="truncate text-[15px] font-medium text-text">
+                        {s.title ?? "Session"}
+                      </span>
                       {!s.finished_at && <Badge variant="accent">Live</Badge>}
                     </div>
                     <p className="tnum mt-0.5 text-[13px] text-muted">
