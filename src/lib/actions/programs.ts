@@ -292,7 +292,7 @@ export async function rollbackLastDay(input: {
   revalidatePath("/programs");
   revalidatePath(`/programs/${programId}`);
   revalidatePath("/dashboard");
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
   revalidatePath("/progress");
   revalidatePath("/log");
   return { removed };

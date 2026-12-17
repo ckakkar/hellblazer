@@ -21,6 +21,10 @@ import { titleFor } from "./nav-titles";
  * A page that arrives with no start seen (a server action's redirect) still
  * gets a short hold and the reveal: every page change shows it.
  *
+ * An index with a reader beside it (History, from lg) is one page: opening
+ * an entry changes the reader, not the page, so the reader alone plays the
+ * change (it reads, then scans in), and the index stays put.
+ *
  * It's one layer over the content and under the nav chrome (ShardLayer), so
  * the dock, the top bar and the sidebar keep their taps throughout. Driven
  * on the DOM (data-phase, CSS animations, a few timer ticks for the name),
@@ -58,6 +62,53 @@ let giveUp = 0;
 let ticker = 0;
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ── Readers: an index with its entries opening beside it ─────────────────
+/** Indexes whose entries open in a reader beside them on a wide screen. */
+const READERS = ["/history"];
+/** The index a path is part of: its list, or one of its entries. */
+export function readerRoot(path: string): string | null {
+  return READERS.find((r) => path === r || path.startsWith(r + "/")) ?? null;
+}
+const wide = () => window.matchMedia("(min-width: 1024px)").matches;
+/** The entry on its way into the reader. */
+let reading: string | null = null;
+/** Route loaders standing in the reader for the entry on its way. */
+const readerHolds = new Set<HTMLElement>();
+let readerTimer = 0;
+const readerEl = () => document.querySelector<HTMLElement>("[data-reader]");
+
+/** The reader's part in a change: out (going), hold (reading), in (scanning in). */
+function readerState(next: "out" | "hold" | "in" | null) {
+  const r = readerEl();
+  if (!r) return;
+  clearTimeout(readerTimer);
+  if (next) r.dataset.state = next;
+  else delete r.dataset.state;
+  // Nothing going or loading takes a tap or a key.
+  r.inert = next === "out" || next === "hold";
+  const status = document.querySelector<HTMLElement>("[data-shard-status]");
+  if (status && !phase) status.textContent = next === "hold" ? `Loading ${shownName}` : "";
+}
+
+function readerIn() {
+  reading = null;
+  if (reduced()) {
+    readerState(null);
+    return;
+  }
+  const r = readerEl();
+  // Played again from its start if one is still running.
+  if (r?.dataset.state === "in") {
+    delete r.dataset.state;
+    void r.offsetWidth;
+  }
+  readerState("in");
+  readerTimer = window.setTimeout(() => readerState(null), READER_IN_MS);
+}
+
+/** The reader scanning in (globals.css). */
+const READER_IN_MS = 280;
 
 /** The wait, said to a screen reader (the layer itself is hidden from one,
  *  and the page's own loader is under the inert cover): the name of where
@@ -264,6 +315,25 @@ export function begin(href: string) {
   // Back and forward have already changed the address when this runs, so
   // compare with the page on screen, not the address bar.
   const here = shownPath ?? window.location.pathname;
+  // An entry opening beside its index: the reader's change, not the page's.
+  if (!phase && wide() && readerRoot(here) && readerRoot(here) === readerRoot(to.pathname)) {
+    reading = to.pathname;
+    name(to.pathname);
+    readerState("out");
+    // One that never arrives gives the reader back.
+    clearTimeout(giveUp);
+    giveUp = window.setTimeout(() => {
+      if (!reading || [...readerHolds].some((h) => h.isConnected)) return;
+      reading = null;
+      readerState(null);
+    }, GIVE_UP_MS);
+    return;
+  }
+  if (reading) {
+    reading = null;
+    readerHolds.clear();
+    readerState(null);
+  }
   // A swipe back the system animated itself (ShardLayer marks its
   // popstate): this navigation, and only this one, plays nothing, and a
   // cover or reveal still running from an earlier tap goes at once.
@@ -299,6 +369,16 @@ export function arrive(pathname: string, el: HTMLElement) {
   pageEl = el;
   if (shownPath === pathname) return; // StrictMode's second run
   const first = shownPath === null;
+  // The entry on its way into the reader: it scans in once its loader has
+  // gone (holdEnd), or now if it came with none.
+  if (reading && readerRoot(pathname) === readerRoot(reading)) {
+    shownPath = pathname;
+    setDest(null);
+    reading = pathname;
+    if ([...readerHolds].some((h) => h.isConnected)) readerState("hold");
+    else readerIn();
+    return;
+  }
   shownPath = pathname;
   setDest(null);
   const skip = skipArrival === pathname;
@@ -333,12 +413,22 @@ export function arrive(pathname: string, el: HTMLElement) {
 /** A route loader (RouteHold) is on screen. */
 export function holdStart(el: HTMLElement) {
   holds.add(el);
+  if (reading && readerEl()?.contains(el)) {
+    readerHolds.add(el);
+    readerState("hold");
+    return;
+  }
   if (!phase || phase === "reveal") holdNow(dest ?? window.location.pathname);
 }
 
 /** A route loader has been replaced by its page. */
 export function holdEnd(el: HTMLElement) {
-  if (!holds.delete(el) || holds.size) return;
+  if (!holds.delete(el)) return;
+  if (readerHolds.delete(el)) {
+    if (reading && !readerHolds.size && reading === shownPath) readerIn();
+    return;
+  }
+  if (holds.size) return;
   // A page left behind by a later tap (Programs, tapped then Progress)
   // finishing its load: still holding for the one chosen.
   if (dest && dest !== shownPath) return;

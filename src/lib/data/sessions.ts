@@ -298,6 +298,32 @@ export async function getRecentWorkouts(count = 3): Promise<RecentWorkout[]> {
   return out;
 }
 
+/** Which lift was in which session, for History's lift filter (see {@link liftIndex}). */
+export async function getSessionLiftRows(): Promise<{ session_id: string; exercise_id: string }[]> {
+  const supabase = await createClient();
+  return selectAll((from, to) =>
+    supabase.from("session_exercise").select("session_id, exercise_id, id").order("id").range(from, to),
+  );
+}
+
+/**
+ * Each lift's sessions as their places in `sessions` (History's list), so
+ * the lift filter works on the page with no round trip and stays small
+ * however long the record.
+ */
+export function liftIndex(
+  rows: { session_id: string; exercise_id: string }[],
+  sessions: SessionSummary[],
+): Record<string, number[]> {
+  const at = new Map(sessions.map((s, i) => [s.session_id, i]));
+  const sets: Record<string, Set<number>> = {};
+  for (const r of rows) {
+    const i = at.get(r.session_id);
+    if (i != null && r.exercise_id) (sets[r.exercise_id] ??= new Set()).add(i);
+  }
+  return Object.fromEntries(Object.entries(sets).map(([k, v]) => [k, [...v]]));
+}
+
 /** The sessions a lift was done in, for History's lift filter. */
 export async function getSessionIdsWithExercise(exerciseId: string): Promise<string[]> {
   const supabase = await createClient();

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { StartWorkoutLink } from "@/components/start-workout-link";
 import { format, parseISO } from "date-fns";
 import { CalendarDays } from "lucide-react";
@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/page-header";
 import { formatVolume, type Unit } from "@/lib/units";
+import { cn } from "@/lib/utils";
 import type { SessionSummary } from "@/lib/data/sessions";
 import { discardSession } from "@/lib/actions/sessions";
 
@@ -20,26 +21,43 @@ const UNDO_MS = 5000;
 
 type TemplateOption = { id: string; name: string };
 
+/** Where the index was scrolled when an entry was opened on a phone, so Back
+ *  returns to the same row (HistoryIndex). */
+export const indexScroll: { y: number | null } = { y: null };
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
 export function HistoryList({
   sessions,
+  numbers,
   templates,
   lifts,
-  liftId,
-  withLift,
+  sessionLifts,
+  open,
   unit,
 }: {
   sessions: SessionSummary[];
+  /** Each session's number in the record. */
+  numbers: Map<string, number>;
   templates: TemplateOption[];
   /** Every lift trained, for "with this lift". */
   lifts: { id: string; name: string }[];
-  /** The lift filtered on (?exercise=), and the sessions it was done in. */
-  liftId: string | null;
-  withLift: string[] | null;
+  /** Each lift's sessions, as places in `sessions`. */
+  sessionLifts: Record<string, number[]>;
+  /** The entry open in the reader: its row stays lit. */
+  open: string | null;
   unit: Unit;
 }) {
   const router = useRouter();
   const [templateId, setTemplateId] = useState("all");
-  const liftSessions = useMemo(() => (withLift ? new Set(withLift) : null), [withLift]);
+  // The lift filter starts from the link that opened History (Progress's
+  // "every session with this lift", ?exercise=) and is the page's own after.
+  const fromLink = useSearchParams().get("exercise");
+  const [liftId, setLiftId] = useState(fromLink && UUID.test(fromLink) ? fromLink : null);
+  const liftSessions = useMemo(
+    () => (liftId ? new Set((sessionLifts[liftId] ?? []).map((i) => sessions[i]?.session_id)) : null),
+    [liftId, sessionLifts, sessions],
+  );
   const [q, setQ] = useState("");
 
   // Swipe to delete, as in Mail: the row goes at once, and it's only deleted
@@ -66,6 +84,8 @@ export function HistoryList({
 
   function remove(s: SessionSummary) {
     if (!s.session_id) return;
+    // The entry being read goes with it.
+    if (s.session_id === open) router.replace("/history");
     // A second delete settles the first.
     if (timer.current) clearTimeout(timer.current);
     if (pendingRef.current) commit(pendingRef.current);
@@ -148,23 +168,15 @@ export function HistoryList({
     if (last?.key === key) last.rows.push(s);
     else months.push({ key, label, rows: [s] });
   }
-  const monthVolume = (rows: SessionSummary[]) =>
-    rows.reduce((n, s) => n + Number(s.total_volume ?? 0), 0);
+  const monthSets = (rows: SessionSummary[]) => rows.reduce((n, s) => n + Number(s.working_sets ?? 0), 0);
 
   return (
     <div>
-      {/* The filters wrap rather than squeeze: where the column is too
-          narrow for all three (an iPad's, beside the sidebar and the month
-          rail), the search takes the first line and the two filters share
-          the next. On a shared line the search takes the room. */}
-      <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:ml-[16rem]">
-        <SearchField
-          value={q}
-          onValueChange={setQ}
-          placeholder="Search by title or date"
-          className="sm:min-w-0 sm:flex-[999_1_16rem]"
-        />
-        <div className="sm:flex-[1_0_13rem]">
+      {/* Search on its own line, the two filters sharing the next: the
+          index is a column's width on a desktop. */}
+      <div className="mb-8 space-y-2">
+        <SearchField value={q} onValueChange={setQ} placeholder="Search by title or date" />
+        <div className={cn("grid gap-2", lifts.length > 0 && "grid-cols-2")}>
           <Select
             value={templateId}
             onChange={(e) => setTemplateId(e.target.value)}
@@ -178,18 +190,19 @@ export function HistoryList({
               </option>
             ))}
           </Select>
-        </div>
-        {lifts.length > 0 && (
-          // On the server (?exercise=): which sessions had a lift is a read
-          // of their exercises, not something History already holds.
-          <div className="sm:flex-[1_0_13rem]">
+          {lifts.length > 0 && (
             <Select
               value={liftId ?? "all"}
-              onChange={(e) =>
-                router.replace(e.target.value === "all" ? "/history" : `/history?exercise=${e.target.value}`, {
-                  scroll: false,
-                })
-              }
+              onChange={(e) => {
+                const id = e.target.value === "all" ? null : e.target.value;
+                setLiftId(id);
+                // The address keeps the filter (a reload, a share), with no
+                // trip to the server: the page filters itself.
+                const url = new URL(window.location.href);
+                if (id) url.searchParams.set("exercise", id);
+                else url.searchParams.delete("exercise");
+                window.history.replaceState(window.history.state, "", url);
+              }}
               aria-label="Filter by lift"
             >
               <option value="all">Any lift</option>
@@ -199,72 +212,82 @@ export function HistoryList({
                 </option>
               ))}
             </Select>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="space-y-8">
-        {months.map((m) => {
-          const [month, year] = m.key === "undated" ? [m.label, ""] : m.label.split(" ");
-          return (
-          // On a desktop each month is a chapter: its name and totals hold
-          // the left margin while its sessions scroll past beside them.
-          <section key={m.key} className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
-            <div className="lg:sticky lg:top-10 lg:self-start lg:pt-2">
-              <h2 className="cy-label mb-2 px-4 text-[11px] text-muted lg:mb-0 lg:px-0">
-                <span className="hb-display-lg lg:block lg:text-[2rem] lg:leading-none lg:text-text">
-                  {month}
-                </span>{" "}
-                {year && <span className="lg:mt-1.5 lg:block lg:text-[15px]">{year}</span>}
-              </h2>
-              <p className="tnum mt-4 hidden text-[13px] leading-5 text-muted lg:block">
-                {m.rows.length} {m.rows.length === 1 ? "session" : "sessions"}
-                <br />
-                {formatVolume(monthVolume(m.rows), unit)} lifted
-              </p>
-            </div>
+        {months.map((m) => (
+          <section key={m.key}>
+            {/* Each month heads its entries: its name, then how many and the
+                working sets they came to. */}
+            <h2 className="mb-2 flex items-baseline justify-between gap-3 px-1">
+              <span className="cy-label text-text">{m.label}</span>
+              <span className="tnum text-[13px] text-muted">
+                {m.rows.length} · {monthSets(m.rows)} sets
+              </span>
+            </h2>
             <div className="divide-y divide-text/[0.08] border-y border-text/[0.12]">
-              {m.rows.map((s) => (
-                <SwipeRow key={s.session_id} onAction={() => remove(s)}>
-                <Link
-                  href={s.finished_at ? `/history/${s.session_id}` : `/log/${s.session_id}`}
-                  data-shard-title={s.title ?? undefined}
-                  className="flex items-center gap-3 bg-bg px-1 py-3.5 transition-colors hover:bg-surface active:bg-surface"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-[15px] font-medium text-text">
-                        {s.title ?? "Session"}
+              {m.rows.map((s) => {
+                const lit = s.session_id === open;
+                const n = s.session_id ? numbers.get(s.session_id) : undefined;
+                return (
+                  <SwipeRow key={s.session_id} onAction={() => remove(s)}>
+                    <Link
+                      href={s.finished_at ? `/history/${s.session_id}` : `/log/${s.session_id}`}
+                      data-shard-title={s.title ?? undefined}
+                      aria-current={lit ? "page" : undefined}
+                      onClick={() => {
+                        indexScroll.y = window.scrollY;
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 px-1 py-3.5 transition-colors",
+                        lit
+                          ? "bg-surface-2 shadow-[inset_2px_0_0_rgb(var(--signal-rgb))]"
+                          : "bg-bg hover:bg-surface active:bg-surface-2",
+                      )}
+                    >
+                      {/* The entry's number in the record: the first ever is 1. */}
+                      <span
+                        className={cn(
+                          "tnum w-9 shrink-0 self-start pt-[3px] text-right text-[12px]",
+                          lit ? "text-signal" : "text-muted",
+                        )}
+                      >
+                        {n != null ? `#${n}` : ""}
                       </span>
-                      {!s.finished_at && <Badge variant="accent">Live</Badge>}
-                    </div>
-                    <p className="tnum mt-0.5 text-[13px] text-muted">
-                      {s.session_date ? format(parseISO(s.session_date), "EEE d") : "No date"}
-                      {s.duration_min ? `, ${s.duration_min} min` : ""}
-                      {!s.template_id ? ", freeform" : ""}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {/* A workout just opened has nothing to total yet: "0 kg, 0 sets"
-                        read like a failed load. */}
-                    {!s.finished_at && !Number(s.working_sets) ? (
-                      <p className="text-[13px] text-muted">No sets yet</p>
-                    ) : (
-                      <>
-                        <p className="tnum text-[15px] text-text">
-                          {formatVolume(Number(s.total_volume ?? 0), unit)}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-[15px] font-medium text-text">{s.title ?? "Session"}</span>
+                          {!s.finished_at && <Badge variant="accent">Live</Badge>}
+                        </div>
+                        <p className="tnum mt-0.5 truncate text-[13px] text-muted">
+                          {s.session_date ? format(parseISO(s.session_date), "EEE d") : "No date"}
+                          {s.duration_min ? ` · ${s.duration_min} min` : ""}
+                          {!s.template_id ? " · freeform" : ""}
                         </p>
-                        <p className="tnum mt-0.5 text-[13px] text-muted">{s.working_sets ?? 0} sets</p>
-                      </>
-                    )}
-                  </div>
-                </Link>
-                </SwipeRow>
-              ))}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        {/* A workout just opened has nothing to total yet: "0 kg, 0 sets"
+                            read like a failed load. */}
+                        {!s.finished_at && !Number(s.working_sets) ? (
+                          <p className="text-[13px] text-muted">No sets yet</p>
+                        ) : (
+                          <>
+                            <p className="tnum text-[15px] text-text">{s.working_sets ?? 0} sets</p>
+                            <p className="tnum mt-0.5 text-[13px] text-muted">
+                              {formatVolume(Number(s.total_volume ?? 0), unit)}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </Link>
+                  </SwipeRow>
+                );
+              })}
             </div>
           </section>
-          );
-        })}
+        ))}
         {filtered.length === 0 && (
           <p className="py-8 text-center text-[15px] text-muted">No sessions match your filters.</p>
         )}

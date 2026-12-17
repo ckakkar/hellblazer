@@ -22,6 +22,7 @@ import { cn, fitFigure } from "@/lib/utils";
 import { DeleteSessionButton } from "./delete-session-button";
 import { ShareCardButton } from "./share-card-button";
 import { AgainActions } from "./again-actions";
+import { EntryNav } from "./entry-nav";
 
 export const metadata: Metadata = { title: "Session" };
 
@@ -101,10 +102,12 @@ export default async function SessionDetailPage({
   );
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-4xl lg:mx-0">
+      {/* An iPad in portrait has the sidebar but no room for the index
+          beside the reader: the way back. From lg the index is beside it. */}
       <Link
         href="/history"
-        className="-ml-1 mb-3 hidden h-9 items-center gap-1 rounded-[3px] pl-1 pr-3 text-[15px] text-muted transition-colors hover:text-text md:inline-flex"
+        className="-ml-1 mb-3 hidden h-9 items-center gap-1 rounded-[3px] pl-1 pr-3 text-[15px] text-muted transition-colors hover:text-text md:inline-flex lg:hidden"
       >
         <ArrowLeft className="size-4" />
         History
@@ -113,32 +116,36 @@ export default async function SessionDetailPage({
       <PageHeader
         title={session.title ?? "Session"}
         subtitle={session.date ? format(parseISO(session.date), "EEEE d MMMM yyyy") : undefined}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-          <ShareCardButton
-            sessionId={session.id}
-            title={session.title ?? "Session"}
-          />
-          {/* `edit`: on an iPad, /log/[id] is otherwise the live view. A
-              workout still under way is only watched there. */}
-          {ipad && !session.finished_at ? (
-            <Link href={`/log/${session.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-              <Radio className="size-4" />
-              Watch live
-            </Link>
-          ) : (
-            <Link
-              href={`/log/${session.id}?edit`}
-              className={buttonVariants({ variant: "secondary", size: "sm" })}
-            >
-              <Pencil className="size-4" />
-              Edit
-            </Link>
-          )}
-          <DeleteSessionButton sessionId={session.id} />
-          </div>
-        }
       />
+
+      {/* The entry's place in the record, and what can be done with it: one
+          line on a desktop, two on a phone. */}
+      <div className="-mt-4 mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 sm:-mt-6 lg:-mt-8">
+        <EntryNav id={session.id} />
+        <div className="flex flex-wrap items-center gap-2">
+        <ShareCardButton
+          sessionId={session.id}
+          title={session.title ?? "Session"}
+        />
+        {/* `edit`: on an iPad, /log/[id] is otherwise the live view. A
+            workout still under way is only watched there. */}
+        {ipad && !session.finished_at ? (
+          <Link href={`/log/${session.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            <Radio className="size-4" />
+            Watch live
+          </Link>
+        ) : (
+          <Link
+            href={`/log/${session.id}?edit`}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+          >
+            <Pencil className="size-4" />
+            Edit
+          </Link>
+        )}
+        <DeleteSessionButton sessionId={session.id} />
+        </div>
+      </div>
 
       <div className="mb-8 grid grid-cols-[1.3fr_0.9fr_1fr] divide-x divide-text/[0.08] border-y border-text/[0.12] py-3.5">
         {[
@@ -194,7 +201,7 @@ export default async function SessionDetailPage({
 
       {/* The workout as its log: each exercise ruled off with its sets in
           columns, so the weights read straight down. */}
-      <div className="grid grid-cols-1 items-start gap-x-10 gap-y-9 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-10 gap-y-9 xl:grid-cols-2">
         {session.session_exercise.map((se, index) => {
           const working = se.set.filter((s) => !s.is_warmup);
           const exVolume = working.reduce(

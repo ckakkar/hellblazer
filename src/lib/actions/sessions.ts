@@ -151,7 +151,7 @@ export async function logPastSession(input: { date: string; startedAt: number; d
     .select("id")
     .single();
   if (error) throw error;
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
   revalidatePath("/dashboard");
   redirect(`/log/${data.id}`);
 }
@@ -363,7 +363,7 @@ export async function deleteSession(input: { id: string }) {
   const { supabase, user } = await getAuthedContext();
   await removeSession(supabase, id);
   await nudgeWidgets(supabase, user.id);
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
   revalidatePath("/dashboard");
   redirect("/history");
 }
@@ -376,7 +376,7 @@ export async function clearHistory() {
   const { error } = await supabase.rpc("clear_history");
   if (error) throw error;
   await nudgeWidgets(supabase, user.id);
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/progress");
   revalidatePath("/programs");
@@ -434,7 +434,7 @@ export async function finishSession(input: {
     if (error) throw error;
   }
   revalidatePath("/dashboard");
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
   // The iPhone's widgets catch up on their own (a silent push), after the redirect.
   const devices = await widgetDevices(supabase, user.id).catch(() => []);
   after(() => refreshWidgets(devices));
@@ -449,7 +449,7 @@ export async function discardSession(input: { id: string }) {
   await removeSession(supabase, id);
   await nudgeWidgets(supabase, user.id);
   revalidatePath("/dashboard");
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
 }
 
 /** Brings a workout back from Recently deleted, exactly as it was. */
@@ -463,7 +463,7 @@ export async function restoreSession(
   if (error?.message.includes("exercise missing")) return { ok: false, reason: "exercise-missing" };
   if (error) throw error;
   await nudgeWidgets(supabase, user.id);
-  revalidatePath("/history");
+  revalidatePath("/history", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/progress");
   revalidatePath("/programs");

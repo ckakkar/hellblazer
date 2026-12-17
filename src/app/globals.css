@@ -83,7 +83,6 @@
   --topbar-bg: rgb(0 0 0 / 0.9);
   --overlap-bg: rgb(9 15 18 / 0.86);
   --scrim: rgb(0 0 0 / 0.7);
-  --menu-scrim: rgb(0 0 0 / 0.9);
   /* The corner cut on panels and buttons (.cy-cut). */
   --cut: 10px;
 }
@@ -806,39 +805,6 @@ button,
   background: linear-gradient(to right, rgb(var(--signal-rgb) / 0.28), rgb(var(--signal-rgb) / 0.06));
 }
 
-/* ── Menu ─────────────────────────────────────────────────────────────────
-   The phone's full-page menu. The page behind frosts over under a glow in
-   the accent; the menu fades in while its items rise one after
-   another (`.hb-hero-rise` with staggered delays), and the ✕ turns in where
-   the ••• was. Closing fades the whole thing out. */
-.hb-menu {
-  transition: opacity 240ms var(--ease-out);
-}
-.hb-menu[data-state="closed"] {
-  opacity: 0;
-}
-@starting-style {
-  .hb-menu[data-state="open"] {
-    opacity: 0;
-  }
-}
-.hb-menu-scrim {
-  background:
-    radial-gradient(90% 40% at 50% 0%, rgb(var(--accent-rgb) / 0.16), transparent 72%),
-    var(--menu-scrim);
-  -webkit-backdrop-filter: blur(28px) saturate(140%);
-  backdrop-filter: blur(28px) saturate(140%);
-}
-.hb-menu-close {
-  animation: hb-menu-close 340ms var(--ease-out) both;
-}
-@keyframes hb-menu-close {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.6);
-  }
-}
-
 /* ── Sheets ───────────────────────────────────────────────────────────────
    Rises from the bottom edge on phones, settles in as a dialog from `sm` up,
    and retreats the way it came. Entry uses @starting-style (no script, no
@@ -1038,6 +1004,105 @@ button,
   .hb-shard-body,
   .hb-shard-wait,
   .hb-shard-meter > i {
+    animation: none !important;
+  }
+}
+
+/* ── The reader ───────────────────────────────────────────────────────────
+   An index's entry opening beside it (History, from lg) changes the reader,
+   not the page (shard.ts): the entry going dims out, its loader reads in
+   the reader's own frame, and the next scans in top to bottom behind a
+   signal edge. The global hold isn't drawn for a loader in the reader. */
+@media (min-width: 1024px) {
+  [data-app-shell]:not(:has([data-route-hold]:not([data-reader] [data-route-hold]))) > .hb-shard:not([data-phase]) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  [data-reader] {
+    position: relative;
+  }
+  [data-reader][data-state="out"] > * {
+    opacity: 0.35;
+    transition: opacity 120ms linear;
+  }
+  [data-reader] [data-route-hold] {
+    position: relative;
+  }
+  /* Reading: the meter and its word, where the entry's title will stand. */
+  [data-reader] [data-route-hold]::before {
+    content: "";
+    position: absolute;
+    top: 0.75rem;
+    left: 0;
+    width: 144px;
+    height: 6px;
+    background:
+      repeating-linear-gradient(90deg, rgb(var(--signal-rgb)) 0 4px, transparent 4px 6px) 0 0 / 48px 100% no-repeat,
+      repeating-linear-gradient(90deg, rgb(var(--signal-rgb) / 0.16) 0 4px, transparent 4px 6px);
+    animation: hb-reader-read 1100ms steps(16, jump-none) infinite alternate;
+  }
+  [data-reader] [data-route-hold]::after {
+    content: "Reading";
+    position: absolute;
+    top: 1.75rem;
+    left: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  [data-reader][data-state="in"] > * {
+    animation: hb-reader-in 260ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  }
+  [data-reader][data-state="in"]::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 1;
+    height: 1px;
+    background: rgb(var(--signal-rgb));
+    box-shadow: 0 0 10px rgb(var(--signal-rgb) / 0.8);
+    animation: hb-reader-edge 260ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+    pointer-events: none;
+  }
+}
+@keyframes hb-reader-read {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 96px 0, 0 0;
+  }
+}
+/* The edge runs down a screen's height and the entry is uncovered behind
+   it at the same pace; anything below the screen is simply there. */
+@keyframes hb-reader-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  99.9% {
+    clip-path: inset(0 0 max(0px, calc(100% - min(100vh, 60rem))) 0);
+  }
+  to {
+    clip-path: none;
+  }
+}
+@keyframes hb-reader-edge {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(min(100vh, 60rem));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reader] > *,
+  [data-reader]::before,
+  [data-reader] [data-route-hold]::before {
     animation: none !important;
   }
 }
