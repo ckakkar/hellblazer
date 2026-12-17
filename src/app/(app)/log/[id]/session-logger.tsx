@@ -66,7 +66,7 @@ import { isNativeApp } from "@/lib/native";
 import { createClient } from "@/lib/supabase/client";
 import { reportProblem } from "@/lib/report";
 import { useKeepAwake } from "@/lib/keep-awake";
-import { exerciseForNextSet, nextSetLabel, restsAfter, sameAgain, type PlanExercise } from "@/lib/watch/next-set";
+import { exerciseForNextSet, metTarget, nextSetLabel, restsAfter, sameAgain, type PlanExercise } from "@/lib/watch/next-set";
 import { slotLabel, supersetSlots, type SupersetSlot } from "@/lib/supersets";
 import { BREAK_DAYS, daysBetween, nextTarget, targetLabel, targetReason, type Target } from "@/lib/progression";
 import type { SpokenExercise, SpokenSet } from "@/lib/spoken-sets";
@@ -1319,6 +1319,25 @@ export function SessionLogger({
     }));
   }
 
+  // The panel's Log set: the set "+ set" adds (same again), in one tap. A
+  // second tap within a moment is the same tap, not another set.
+  const lastBarLog = useRef(0);
+  const [barSaid, setBarSaid] = useState("");
+  function logFromBar(seId: string) {
+    const now = Date.now();
+    if (now - lastBarLog.current < 700) return;
+    lastBarLog.current = now;
+    const ex = ref.current.find((e) => e.seId === seId);
+    const plan = ex ? planOf([ex])[0] : null;
+    const same = plan ? sameAgain(plan) : null;
+    addSet(seId);
+    if (ex && same) {
+      const n = ex.sets.filter((s) => isStraight(counted(s))).length + 1;
+      setBarSaid(`Set ${n} logged, ${nextSetLabel(same.weight, same.reps, unit)}.`);
+    }
+  }
+  const [showDone, setShowDone] = useState(isEditing);
+
   function addSet(seId: string) {
     const ex = ref.current.find((e) => e.seId === seId);
     if (!ex) return;
@@ -1961,7 +1980,22 @@ export function SessionLogger({
   // resume banner on the next page) is this one: saves don't reach the layout.
   useReportLiveSets(session.id, totalSets, !isEditing);
 
-  const currentIndex = exercises.findIndex((e) => !completed.has(e.seId));
+  const plans = planOf(exercises);
+  // A lift is done here once it's ended, or its planned sets are all in (the
+  // watch moves on then too; another set is still a tap on its line away).
+  const finishedHere = (ex: LocalExercise) => {
+    if (completed.has(ex.seId)) return true;
+    const plan = plans.find((p) => p.id === ex.seId);
+    return plan ? metTarget(plan, endedHere) : false;
+  };
+  // The lift the page leads with: the one the next set belongs to (the
+  // watch's and the Lock Screen's rule), else the first not done.
+  const onBar = (() => {
+    const next = exerciseForNextSet(plans, endedHere)?.ex ?? null;
+    if (next && !finishedHere(next)) return next;
+    return exercises.find((ex) => !finishedHere(ex)) ?? null;
+  })();
+
   const active = exercises.find((e) => e.seId === activeSeId) ?? null;
   // The exercise the sheet shows: the open one, and after it's closed the one
   // it was showing, so the sheet slides away (Sheet's exit) instead of being
@@ -1978,7 +2012,7 @@ export function SessionLogger({
   // One observation about this workout, from its numbers, or nothing.
   const coach = (() => {
     if (isEditing) return null;
-    const on = currentIndex >= 0 ? exercises[currentIndex] : null;
+    const on = onBar;
     const target = on && on.sets.length === 0 ? targetFor(on) : null;
     const best = on ? prBest.current?.get(on.exerciseId) : undefined;
     // After three weeks or more without a workout, its targets start lighter.
@@ -2009,7 +2043,6 @@ export function SessionLogger({
   // open on screen, else the same rule the watch and Siri follow
   // (next-set.ts): the one being worked until its target's met, then the
   // next unfinished one.
-  const plans = planOf(exercises);
   const slots = supersetSlots(exercises, (e) => e.superset);
   const current = active ?? exerciseForNextSet(plans, endedHere)?.ex ?? null;
   // "Say it" matches what's said against these, and fills in what isn't.
@@ -2080,7 +2113,7 @@ export function SessionLogger({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <header className="mb-8">
+      <header className="mb-6">
         <div className="flex items-center justify-between gap-3">
           {isEditing ? (
             <span className="cy-label text-muted">Editing</span>
@@ -2117,18 +2150,13 @@ export function SessionLogger({
               title: value.trim() || null,
             }).catch(() => showNotice("Couldn't save the session title."));
           }}
-          className="mt-1 text-[2rem] font-bold uppercase leading-tight tracking-[-0.01em] text-text sm:text-[2.5rem]"
+          className="mt-1 text-[1.375rem] font-bold uppercase leading-tight tracking-[-0.005em] text-text sm:text-[1.75rem]"
         />
-        <p className="tnum mt-0.5 text-[13px] text-muted">
-          {exercises.length > 0
-            ? `${doneCount} of ${exercises.length} exercises done`
-            : "No exercises yet"}
-        </p>
 
         {/* The workout's figures, ruled off like a scoreboard strip rather
             than boxed: glanced at mid-set, not read. Time first, as it's the
             one that moves (and the one accent). */}
-        <dl className="mt-5 grid grid-cols-[1.05fr_0.75fr_1.2fr] border-y border-signal/25 py-3">
+        <dl className="mt-4 grid grid-cols-[1.05fr_0.75fr_1.2fr] border-y border-signal/25 py-3">
           <div
             className="@container min-w-0 pr-3"
             title="Workout time"
@@ -2234,16 +2262,17 @@ export function SessionLogger({
         ) : null}
       </header>
 
-      {/* The queue in three states. Done work and upcoming work are ruled
-          lines on the page, a training log rather than cards; only the
-          exercise you're on is lifted out, with the one button that matters. */}
+      {/* The lift on the bar leads: its name, the set that's next as a
+          readout, and the button that logs it (the set "+ set" adds, as the
+          Lock Screen's Log Set does). The rest of the workout is a queue
+          under it: what's still to come, then what's done, folded. */}
       {(() => {
         const rows = exercises.map((ex, i) => ({ ex, i }));
-        const done = rows.filter(({ ex }) => completed.has(ex.seId));
-        const current = currentIndex >= 0 ? rows[currentIndex] : null;
-        const upcoming = rows.filter(
-          ({ ex, i }) => !completed.has(ex.seId) && i !== currentIndex,
-        );
+        const barIndex = onBar ? exercises.indexOf(onBar) : -1;
+        const done = rows.filter(({ ex, i }) => i !== barIndex && finishedHere(ex));
+        const upcoming = rows.filter(({ ex, i }) => i !== barIndex && !finishedHere(ex));
+        const doneSets = done.reduce((n, { ex }) => n + ex.sets.filter(work).length, 0);
+        const donePR = done.some(({ ex }) => ex.sets.some((s) => prSets.has(s.id)));
         const addedTag = (seId: string) => {
           const slot = slots[exercises.findIndex((e) => e.seId === seId)];
           return (
@@ -2256,68 +2285,52 @@ export function SessionLogger({
 
         return (
           <section className="space-y-3">
-            {done.length > 0 && (
-              <div className="divide-y divide-text/[0.08] border-y border-text/[0.08]">
-                {done.map(({ ex }) => {
-                  const workingSets = ex.sets.filter(work);
-                  const hasPR = ex.sets.some((s) => prSets.has(s.id));
-                  return (
-                    <button
-                      key={ex.seId}
-                      onClick={() => setActiveSeId(ex.seId)}
-                      className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.05]"
-                    >
-                      <Check className="size-4 shrink-0 text-muted" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-[15px] font-medium text-text/75">{ex.name}</span>
-                          {addedTag(ex.seId)}
-                          {hasPR && (
-                            <Badge variant="accent" className="gap-1">
-                              <Zap className="size-3" />
-                              PR
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="tnum mt-0.5 truncate text-[13px] text-muted">
-                          {workingSets.length > 0
-                            ? notebookSets(
-                                workingSets.map((s) => ({ weight: Number(s.weight) || 0, reps: s.reps ?? 0 })),
-                                unit,
-                              )
-                            : "Skipped"}
-                        </div>
-                      </div>
-                      <Pencil className="size-3.5 shrink-0 text-muted/60" />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {current && (() => {
-              const { ex, i } = current;
+            {onBar ? (() => {
+              const ex = onBar;
+              const i = barIndex;
               const last = lastFor(ex.exerciseId);
-              const target = ex.sets.length === 0 ? targetFor(ex) : null;
+              const straight = ex.sets.filter((s) => isStraight(counted(s))).length;
+              const planned = targets[ex.seId]?.sets ?? null;
+              const target = straight === 0 ? targetFor(ex) : null;
+              const plan = plans[i];
+              const same = plan ? sameAgain(plan) : null;
+              const known = same && isLogged(same.reps) ? same : null;
+              // A set still being typed (no reps yet) is finished in the sheet.
+              const draft = ex.sets.some((s) => !isLogged(s.reps));
+              const oneTap = !isEditing && !draft && known !== null;
               const today = ex.sets.filter(work);
               return (
-                // The lift on the bar, in a targeting frame: the one panel
-                // with the signal's edge and the corner ticks.
-                <div className="cy-frame p-5 [--cut:14px] [--frame:rgb(var(--signal-rgb)/0.35)]">
+                // The targeting frame: the one panel with the signal's edge
+                // and the corner ticks.
+                <div
+                  aria-label={`On the bar: ${ex.name}`}
+                  role="group"
+                  className="cy-frame p-5 [--cut:14px] [--frame:rgb(var(--signal-rgb)/0.35)] sm:p-6"
+                >
                   <span aria-hidden className="cy-brackets pointer-events-none absolute inset-2" />
-                  <div className="cy-label flex items-baseline justify-between gap-2 text-muted">
-                    <span>{MUSCLE_LABEL[ex.primaryMuscle]}</span>
-                    <span>
-                      Lift {i + 1} of {exercises.length}
-                    </span>
+                  <div className="cy-label flex items-baseline justify-between gap-2">
+                    {isEditing ? (
+                      <span className="text-muted">Lift {i + 1} of {exercises.length}</span>
+                    ) : (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 text-accent-ink">
+                          <span aria-hidden className="size-1.5 bg-accent" />
+                          On the bar
+                        </span>
+                        <span className="text-muted">
+                          Lift {i + 1} of {exercises.length}
+                        </span>
+                      </>
+                    )}
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <h2 className="text-[1.5rem] font-bold uppercase leading-tight tracking-[-0.01em] text-text">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <h2 className="min-w-0 text-[1.75rem] font-bold uppercase leading-[1.05] tracking-[-0.01em] text-text [overflow-wrap:anywhere] sm:text-[2.125rem]">
                       {ex.name}
                     </h2>
                     {addedTag(ex.seId)}
                   </div>
-                  {ex.note && <p className="mt-1 text-[13px] text-muted">{ex.note}</p>}
+                  <p className="cy-label mt-1.5 text-muted">{MUSCLE_LABEL[ex.primaryMuscle]}</p>
+                  {ex.note && <p className="mt-2 text-[13px] text-muted">{ex.note}</p>}
                   {notes[ex.exerciseId] && (
                     // Yours, in view before the sheet opens: the seat and pin
                     // are set before the first set.
@@ -2331,42 +2344,193 @@ export function SessionLogger({
                     </p>
                   )}
                   {slots[i] && <SupersetLine slot={slots[i]} exercises={exercises} index={i} className="mt-2" />}
+
+                  {/* The set that's next, as a readout: what Log set logs. */}
+                  {known && (
+                    <div className="mt-5 border-t border-signal/25 pt-4">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="cy-label tnum text-muted">
+                          Set {straight + 1}
+                          {planned != null && straight < planned ? ` of ${planned}` : ""}
+                        </span>
+                        <span
+                          className={cn(
+                            "min-w-0 truncate text-[13px]",
+                            target?.change === "up" ? "text-accent-ink" : "text-muted",
+                          )}
+                        >
+                          {straight > 0 ? "Same again" : target ? targetReason(target, unit) : "As last time"}
+                        </span>
+                      </div>
+                      <p className="tnum mt-2 flex items-baseline gap-x-1.5 whitespace-nowrap text-text">
+                        <span className="font-display text-[clamp(2.125rem,11vw,2.75rem)] leading-none">{plainWeight(known.weight)}</span>
+                        <span className="text-[15px] text-muted">{unit}</span>
+                        <span aria-hidden className="mx-0.5 font-display text-[1.5rem] leading-none text-muted sm:mx-1 sm:text-[1.75rem]">
+                          ×
+                        </span>
+                        <span className="sr-only">for</span>
+                        <span className="font-display text-[clamp(2.125rem,11vw,2.75rem)] leading-none">{known.reps}</span>
+                        <span className="sr-only">reps</span>
+                      </p>
+                    </div>
+                  )}
+                  <div className="mt-5 flex gap-2">
+                    {oneTap ? (
+                      <>
+                        <Button variant="accent" size="lg" className="min-w-0 flex-1" onClick={() => logFromBar(ex.seId)}>
+                          <Plus className="size-4" />
+                          Log set {straight + 1}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="lg"
+                          className="shrink-0"
+                          aria-label={`Open ${ex.name}: change the numbers, its sets, swap or remove it`}
+                          onClick={() => setActiveSeId(ex.seId)}
+                        >
+                          <Pencil className="size-4" />
+                          Open
+                        </Button>
+                      </>
+                    ) : (
+                      <Button variant="accent" size="lg" className="w-full" onClick={() => setActiveSeId(ex.seId)}>
+                        <Play className="size-4" />
+                        {ex.sets.length > 0 ? "Continue lift" : "Start lift"}
+                      </Button>
+                    )}
+                  </div>
+                  {/* Under the button, so Log set stays in reach on a small phone. */}
                   <LastAndTarget
                     last={last ?? null}
-                    target={target}
+                    target={known ? null : target}
                     today={today.length > 0 ? today : null}
                     unit={unit}
-                    className="mt-4 border-t border-text/[0.08] pt-4"
+                    className="mt-5 border-t border-text/[0.08] pt-4"
                   />
-                  <Button variant="accent" size="lg" className="mt-5 w-full" onClick={() => setActiveSeId(ex.seId)}>
-                    <Play className="size-4" />
-                    {ex.sets.length > 0 ? "Continue exercise" : "Start exercise"}
-                  </Button>
+                  <p aria-live="polite" className="sr-only">
+                    {barSaid}
+                  </p>
                 </div>
               );
-            })()}
+            })() : (
+              // Nothing on the bar: a workout started empty, or every lift done.
+              <div className="cy-frame p-5 [--cut:14px] sm:p-6">
+                <p className="cy-label tnum text-muted">
+                  {exercises.length === 0
+                    ? "Nothing on the bar"
+                    : `${exercises.length} of ${exercises.length} ${exercises.length === 1 ? "lift" : "lifts"} done`}
+                </p>
+                <h2 className="mt-2.5 text-[1.5rem] font-bold uppercase leading-tight text-text">
+                  {exercises.length === 0 ? "Pick the first lift" : "Another lift?"}
+                </h2>
+                <p className="mt-1 text-[14px] leading-5 text-muted">
+                  {exercises.length === 0
+                    ? "Add it, and log each set as you go."
+                    : "Add one for this workout only, or finish below."}
+                </p>
+                <Button
+                  variant={exercises.length === 0 ? "accent" : "secondary"}
+                  size="lg"
+                  className="mt-5 w-full"
+                  onClick={() => setPicker(true)}
+                >
+                  <Plus className="size-4" />
+                  Add exercise
+                </Button>
+              </div>
+            )}
 
-            {/* Under the exercise you're on, not above it: on a small phone the
-                card above pushed Start exercise below the fold. Mid-set, the
-                countdown is in the exercise sheet too. */}
+            {/* Under the lift on the bar: on a small phone it would push Log
+                set below the fold. Mid-set, the countdown is in the sheet too. */}
             {!isEditing && <RestTimerCard timer={rest} />}
 
             {upcoming.length > 0 && (
-              <ol aria-label="Still to come" className="divide-y divide-text/[0.08] border-y border-text/[0.08]">
-                {upcoming.map(({ ex, i }) => (
-                  <li key={ex.seId} className="flex items-center gap-3 px-1 py-3">
-                    <span className="tnum w-4 shrink-0 text-[13px] text-muted">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate text-[15px] text-text/80">{ex.name}</span>
-                    {addedTag(ex.seId)}
-                    <span className="shrink-0 text-[13px] text-muted">{MUSCLE_LABEL[ex.primaryMuscle]}</span>
-                  </li>
-                ))}
-              </ol>
+              <div className="pt-3">
+                <p className="cy-label px-1 pb-1.5 text-muted">Up next</p>
+                <ol aria-label="Still to come" className="divide-y divide-text/[0.08] border-y border-text/[0.08]">
+                  {upcoming.map(({ ex, i }) => (
+                    <li key={ex.seId}>
+                      <button
+                        onClick={() => setActiveSeId(ex.seId)}
+                        className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.06]"
+                      >
+                        <span className="tnum w-5 shrink-0 text-[13px] text-muted">{i + 1}</span>
+                        <span className="min-w-0 flex-1 truncate text-[15px] text-text/85">{ex.name}</span>
+                        {addedTag(ex.seId)}
+                        <span className="shrink-0 text-[13px] text-muted">
+                          {ex.sets.some(work) ? `${ex.sets.filter(work).length} done` : MUSCLE_LABEL[ex.primaryMuscle]}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             )}
 
-            {exercises.length === 0 && (
-              <div className="cy-frame px-6 py-10 text-center text-[15px] text-muted">
-                No exercises yet. Add your first one below.
+            {/* What's done, folded to one line: the bar stays in front. */}
+            {done.length > 0 && (
+              // Under "Up next" it continues the same ledger, on its rule.
+              <div className={upcoming.length > 0 ? "-mt-3 border-b border-text/[0.08]" : "mt-6 border-y border-text/[0.08]"}>
+                <button
+                  aria-expanded={showDone}
+                  aria-controls="logger-done"
+                  onClick={() => setShowDone((v) => !v)}
+                  className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.06]"
+                >
+                  <Check aria-hidden className="size-4 shrink-0 text-signal" />
+                  <span className="cy-label text-text">Done</span>
+                  <span className="tnum min-w-0 flex-1 truncate text-[13px] text-muted">
+                    {done.length} {done.length === 1 ? "lift" : "lifts"}, {doneSets} {doneSets === 1 ? "set" : "sets"}
+                  </span>
+                  {donePR && (
+                    <Badge variant="accent" className="gap-1">
+                      <Zap className="size-3" />
+                      PR
+                    </Badge>
+                  )}
+                  <ChevronDown
+                    aria-hidden
+                    className={cn("size-4 shrink-0 text-muted transition-transform duration-200", showDone && "rotate-180")}
+                  />
+                </button>
+                <Collapse open={showDone} id="logger-done">
+                  <div className="divide-y divide-text/[0.08] border-t border-text/[0.08]">
+                    {done.map(({ ex }) => {
+                      const workingSets = ex.sets.filter(work);
+                      const hasPR = ex.sets.some((s) => prSets.has(s.id));
+                      return (
+                        <button
+                          key={ex.seId}
+                          onClick={() => setActiveSeId(ex.seId)}
+                          className="flex w-full items-center gap-3 px-1 py-3 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.06]"
+                        >
+                          <span aria-hidden className="w-4 shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-[15px] font-medium text-text/75">{ex.name}</span>
+                              {addedTag(ex.seId)}
+                              {hasPR && (
+                                <Badge variant="accent" className="gap-1">
+                                  <Zap className="size-3" />
+                                  PR
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="tnum mt-0.5 truncate text-[13px] text-muted">
+                              {workingSets.length > 0
+                                ? notebookSets(
+                                    workingSets.map((s) => ({ weight: Number(s.weight) || 0, reps: s.reps ?? 0 })),
+                                    unit,
+                                  )
+                                : "Skipped"}
+                            </div>
+                          </div>
+                          <Pencil className="size-3.5 shrink-0 text-muted/60" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Collapse>
               </div>
             )}
 
@@ -2380,19 +2544,22 @@ export function SessionLogger({
               />
             )}
 
-            {/* Bonus work for this session only; the program is untouched. */}
-            <button
-              onClick={() => setPicker(true)}
-              className="flex w-full items-center gap-3 rounded-2xl px-1 py-2 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.05]"
-            >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-[3px] bg-text/[0.07] text-text">
-                <Plus className="size-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[15px] font-medium text-text">Add exercise</span>
-                <span className="block text-[13px] text-muted">This session only. Your program stays as it is.</span>
-              </span>
-            </button>
+            {/* Bonus work for this session only; the program is untouched.
+                With nothing on the bar, the panel above already offers it. */}
+            {onBar && (
+              <button
+                onClick={() => setPicker(true)}
+                className="flex w-full items-center gap-3 px-1 py-2 text-left transition-colors hover:bg-text/[0.03] active:bg-text/[0.06]"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-[3px] bg-text/[0.07] text-text">
+                  <Plus className="size-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-medium text-text">Add exercise</span>
+                  <span className="block text-[13px] text-muted">This session only. Your program stays as it is.</span>
+                </span>
+              </button>
+            )}
           </section>
         );
       })()}
@@ -3206,6 +3373,11 @@ function LastAndTarget({
       ) : null}
     </dl>
   );
+}
+
+/** A weight as the readout shows it: 80, 62.5, 61.25. */
+function plainWeight(weight: number): string {
+  return String(Number(weight.toFixed(2)));
 }
 
 /** "62.5 kg × 11" never splits across lines; a list wraps only after a comma. */
