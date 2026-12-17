@@ -32,7 +32,9 @@ function backFor(pathname: string): { href: string; label: string } | null {
  * navigation), and on the root itself it scrolls to the top.
  */
 function scrollToTopIfHere(e: React.MouseEvent, href: string, pathname: string) {
-  if (pathname !== href) return;
+  // The page on screen isn't pushed again (a second Back stop for nothing);
+  // a modified click (a new tab) still goes.
+  if (pathname !== href || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -65,9 +67,11 @@ function ActiveHighlight() {
    once and the page streams in behind it. With whole pages prefetched, the
    sidebar swapped pages with no loader at all. */
 function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
+  const pathname = usePathname();
   return (
     <Link
       href={item.href}
+      onClick={(e) => scrollToTopIfHere(e, item.href, pathname)}
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] font-medium tracking-[-0.01em] transition-colors pointer-coarse:py-2.5",
