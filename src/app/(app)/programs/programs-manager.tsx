@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { PageHeader, EmptyState, SectionLabel } from "@/components/ui/page-header";
+import { LibraryTabs } from "@/components/nav/library-tabs";
 import { ProgramProgressCard } from "@/components/program/program-progress-card";
 import { PresetCarousel } from "@/components/program/preset-carousel";
 import { cn, selectAllOnFocus } from "@/lib/utils";
@@ -67,6 +68,7 @@ export function ProgramsManager({
           </Button>
         }
       />
+      <LibraryTabs className="-mt-2 mb-8" />
 
       {/* On a desktop the running program and the list of them sit side by
           side, so the card isn't stretched into one long red bar. */}

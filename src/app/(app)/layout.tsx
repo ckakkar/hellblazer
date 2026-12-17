@@ -72,7 +72,6 @@ export default async function AppLayout({
       <OfflineOutbox userId={user.id} />
       <ShardLayer />
       <AppNav
-        userEmail={user.email}
         identity={{
           name: shell.displayName ?? googleName ?? user.email?.split("@")[0] ?? "Lifter",
         }}

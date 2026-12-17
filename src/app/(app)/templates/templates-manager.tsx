@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { TitleField } from "@/components/ui/title-field";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { PageHeader, EmptyState, SectionLabel } from "@/components/ui/page-header";
+import { LibraryTabs } from "@/components/nav/library-tabs";
 import { slotLabel, supersetSlots } from "@/lib/supersets";
 import { MUSCLE_LABEL } from "@/lib/muscles";
 import type { Exercise } from "@/lib/data/exercises";
@@ -116,6 +117,7 @@ export function TemplatesManager({
           </Button>
         }
       />
+      <LibraryTabs className="-mt-2 mb-8" />
 
       {creating && (
         <Card className="mb-6 p-4">

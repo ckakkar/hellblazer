@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, Ellipsis, Play, Plus, Radio, X } from "lucide-react";
+import { ChevronLeft, Play, Plus, Radio, X } from "lucide-react";
 import { FattyMark } from "@/components/ui/fatty-mark";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { ConfirmIconButton } from "@/components/ui/confirm-icon-button";
 import { useElapsed } from "@/components/resume-banner";
 import { discardSession } from "@/lib/actions/sessions";
 import { NAV_SECTIONS, BOTTOM_NAV, IPAD_BOTTOM_NAV, type NavItem } from "./nav-items";
-import { MenuOverlay, type NavIdentity } from "./menu-overlay";
+import { noteLibrary, useLibraryHref } from "./library-tabs";
 import { useWarmTabs } from "./warm-tabs";
 import { titleFor } from "./nav-titles";
 import { useNavDest } from "./shard";
@@ -37,11 +37,17 @@ function scrollToTopIfHere(e: React.MouseEvent, href: string, pathname: string) 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+export type NavIdentity = {
+  name: string;
+};
+
 /** What's lit: where a tap is going as soon as it's tapped, else the page. */
 function useActive() {
   const here = usePathname();
   const pathname = useNavDest() ?? here;
-  return (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const under = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  return (item: NavItem | string) =>
+    typeof item === "string" ? under(item) : (item.match ?? [item.href]).some(under);
 }
 
 /* The sidebar's lit row: an edge in the accent with its glow. */
@@ -205,17 +211,16 @@ function SidebarYou({ identity, active }: { identity: NavIdentity; active: boole
   );
 }
 
-export function AppNav({
-  userEmail,
-  identity,
-}: {
-  userEmail?: string;
-  identity: NavIdentity;
-}) {
+export function AppNav({ identity }: { identity: NavIdentity }) {
   const isActive = useActive();
   const pathname = usePathname();
   const ipad = useIPadApp();
-  const tabs = ipad ? IPAD_BOTTOM_NAV : BOTTOM_NAV;
+  // The Library tab opens the part of the library last opened.
+  const library = useLibraryHref();
+  useEffect(() => noteLibrary(pathname), [pathname]);
+  const tabs = (ipad ? IPAD_BOTTOM_NAV : BOTTOM_NAV).map((item) =>
+    item.match ? { ...item, href: library } : item,
+  );
   // While a workout is under way, every "start one" control resumes it.
   const live = useLiveWorkout();
   // Mid-workout the Log tab is the logger itself: nothing to warm there.
@@ -241,11 +246,12 @@ export function AppNav({
             <SidebarWorkout />
           </div>
         )}
-        <nav aria-label="Main" className="mt-7 flex flex-col gap-5">
-          {NAV_SECTIONS.map((items, i) => (
+        <nav aria-label="Main" className="mt-7 flex flex-col gap-6">
+          {NAV_SECTIONS.map((section, i) => (
             <div key={i} className="flex flex-col gap-0.5">
-              {items.map((item) => (
-                <SidebarLink key={item.href} item={item} active={isActive(item.href)} />
+              {section.label && <p className="cy-label mb-1.5 px-3 text-muted">{section.label}</p>}
+              {section.items.map((item) => (
+                <SidebarLink key={item.href} item={item} active={isActive(item)} />
               ))}
             </div>
           ))}
@@ -255,7 +261,7 @@ export function AppNav({
         </div>
       </aside>
 
-      <MobileTopBar identity={identity} email={userEmail} />
+      <MobileTopBar identity={identity} />
 
       {/* Mobile dock: a cut bar with a signal edge, a phone's width at most
           (an iPad's narrow Split View window gets a phone layout). */}
@@ -263,7 +269,7 @@ export function AppNav({
         className="cy-frame cy-dock fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-30 mx-auto grid h-16 max-w-[27.5rem] grid-cols-5 px-1 min-[400px]:inset-x-4 md:hidden"
       >
         {tabs.map((item) => {
-          const active = isActive(item.href);
+          const active = isActive(item);
           const isLog = item.href === "/log";
           if (isLog) {
             const target = resume(item);
@@ -317,62 +323,62 @@ export function AppNav({
 
 /* Mobile top bar. Clear at rest, frosting once content scrolls under it; the
    page's own title fades in at the same moment, iOS-style, so you always know
-   where you are without a second heading on screen. Secondary destinations
-   live behind ••• in a full-page menu instead of four bare icons. */
-function MobileTopBar({ identity, email }: { identity: NavIdentity; email?: string }) {
+   where you are without a second heading on screen. Profile is its right
+   end: the dock holds every other destination. */
+function MobileTopBar({ identity }: { identity: NavIdentity }) {
   const pathname = usePathname();
-  const [more, setMore] = useState(false);
+  const isActive = useActive();
   const title = titleFor(pathname);
   const back = backFor(pathname);
+  const here = isActive("/settings");
 
   return (
-    <>
-      <header
-        className="hb-topbar fixed inset-x-0 top-0 z-30 pt-[env(safe-area-inset-top)] md:hidden"
-      >
-        <div className="relative flex h-11 items-center justify-between px-2 min-[400px]:px-3">
-          {back ? (
-            <Link
-              href={back.href}
-              className="flex h-11 items-center pr-3 text-[17px] text-text active:opacity-60"
-            >
-              <ChevronLeft className="size-7 -mr-0.5" strokeWidth={2.25} />
-              {back.label}
-            </Link>
-          ) : (
-            <Link
-              href="/dashboard"
-              aria-label="Home"
-              className="flex size-11 items-center justify-center rounded-[3px]"
-            >
-              <FattyMark className="size-[18px] text-accent" />
-            </Link>
-          )}
+    <header
+      className="hb-topbar fixed inset-x-0 top-0 z-30 pt-[env(safe-area-inset-top)] md:hidden"
+    >
+      <div className="relative flex h-11 items-center justify-between px-2 min-[400px]:px-3">
+        {back ? (
+          <Link
+            href={back.href}
+            className="flex h-11 items-center pr-3 text-[17px] text-text active:opacity-60"
+          >
+            <ChevronLeft className="size-7 -mr-0.5" strokeWidth={2.25} />
+            {back.label}
+          </Link>
+        ) : (
+          <Link
+            href="/dashboard"
+            aria-label="Home"
+            className="flex size-11 items-center justify-center rounded-[3px]"
+          >
+            <FattyMark className="size-[18px] text-accent" />
+          </Link>
+        )}
+        <span
+          aria-hidden
+          className="hb-topbar-title pointer-events-none absolute inset-x-16 truncate text-center text-[16px] font-semibold tracking-[-0.015em] text-text"
+        >
+          {title}
+        </span>
+        <Link
+          href="/settings"
+          prefetch={false}
+          aria-label="Profile"
+          aria-current={here ? "page" : undefined}
+          className="flex size-11 items-center justify-center rounded-[3px]"
+        >
           <span
-            aria-hidden
-            className="hb-topbar-title pointer-events-none absolute inset-x-16 truncate text-center text-[16px] font-semibold tracking-[-0.015em] text-text"
+            className={cn(
+              "font-display flex size-8 items-center justify-center rounded-[3px] bg-surface-2 text-[14px] transition-colors",
+              here
+                ? "text-accent-ink shadow-[inset_0_0_0_1px_rgb(var(--accent-rgb)/0.6)]"
+                : "text-muted shadow-[inset_0_0_0_1px_var(--color-border)] active:text-text",
+            )}
           >
-            {title}
+            {identity.name.charAt(0).toUpperCase()}
           </span>
-          <button
-            type="button"
-            onClick={() => setMore(true)}
-            aria-label="Menu"
-            aria-haspopup="dialog"
-            aria-expanded={more}
-            className="flex size-11 items-center justify-center rounded-[3px] text-text"
-          >
-            <Ellipsis className="size-[22px]" />
-          </button>
-        </div>
-      </header>
-
-      <MenuOverlay
-        open={more}
-        onClose={() => setMore(false)}
-        identity={identity}
-        email={email}
-      />
-    </>
+        </Link>
+      </div>
+    </header>
   );
 }

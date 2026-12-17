@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmIconButton } from "@/components/ui/confirm-icon-button";
 import { Sheet } from "@/components/ui/sheet";
 import { PageHeader } from "@/components/ui/page-header";
+import { LibraryTabs } from "@/components/nav/library-tabs";
 import { cn } from "@/lib/utils";
 import {
   MUSCLE_CHART_ORDER,
@@ -80,6 +81,7 @@ export function ExercisesBrowser({
           </Button>
         }
       />
+      <LibraryTabs className="-mt-2 mb-8" />
 
       <div className="mb-8 flex flex-col gap-2 sm:flex-row">
         <SearchField value={q} onValueChange={setQ} placeholder="Search exercises" className="flex-1" />
