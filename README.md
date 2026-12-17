@@ -51,7 +51,7 @@ It leads with **strength levels**: each main lift's best set of the last year ag
 
 - **A native iPhone app.** The same app in a Capacitor shell, built and shipped to TestFlight by GitHub Actions. The workout lives on the Lock Screen and in the Dynamic Island, with +30s and Skip for the rest right there. There are Home Screen widgets (next workout with a Start button, sets per muscle, a lift's trend) that refresh themselves after every workout, Control Center buttons, Siri ("Start Day 2 in Fatty", "Same again in Fatty" to log your next set hands-free, "What's my bench max in Fatty"), live heart rate from the watch, a Recovery read on Home from your sleep, heart and training, finished workouts go to Apple Health with their effort, and it scrolls, swipes and taps like an iOS app. A web deploy updates it instantly.
 - **An Apple Watch app.** Start a workout day, log sets with the Digital Crown, rest with a countdown that taps your wrist, and record the workout to Apple Health with heart rate. Runs on watchOS 10, so the first Apple Watch SE too.
-- **A set logger built for mid-set use.** Exercises run as a queue. Each one opens in a focused sheet where every new set **copies the last one forward**, and last session's numbers sit above as the target. Thumb-sized steppers, a rest timer that starts itself when a set lands (shown in the sheet too, so it's in view mid-set), a live workout clock, and autosave that can't create duplicates.
+- **A set logger built for mid-set use.** It leads with the lift on the bar: its next set as a big readout ("Set 2 of 4: 100 kg × 10") and **Log set**, which logs it in one tap. What's still to come queues under it and what's done folds away. **Open** brings up the lift's focused sheet, where every new set **copies the last one forward** and last session's numbers sit above as the target. Thumb-sized steppers, a rest timer that starts itself when a set lands (shown in the sheet too, so it's in view mid-set), a live workout clock, and autosave that can't create duplicates.
 - **Train the way you actually train.** Any finished workout can be done again (its exercises, with what you did as the targets) or kept as a template, and the Log page leads with your last few workouts. A workout done without the app goes in afterwards, on the day and at the time it happened. Finish long after your last set and it asks whether you finished then, so a pocketed phone doesn't record a two-hour workout. Come back after three weeks off and the targets start about 10% lighter, and say so.
 - **It keeps logging offline.** Sets you log without a signal are queued on the device (IndexedDB) and uploaded when you're back, from wherever you are in the app, and Home says when some are still waiting. The logger tells you plainly when something hasn't saved yet, and picks up what another device did to the same workout (edits and deletions too).
 - **Nothing you delete is gone at once.** A deleted workout goes to Recently deleted at the foot of History for 30 days, where it comes back whole. Deleting the account asks you to sign in again first.
@@ -72,23 +72,19 @@ It leads with **strength levels**: each main lift's best set of the last year ag
 |-------|--------------|
 | `/` | Landing page and sign-in (Google; Apple too in the iPhone app), a HUD poster told by the scroll: the five levels over a field of flickering glyphs, the climb from Beginner to Elite on a pinned stage (each level's name glitching in as it arrives), the app's own screens dealt as cut cards, and the bottom rung to start from. Scroll-driven CSS only; reduced motion gets every section still. Signed-in visitors go straight to the dashboard. |
 | `/welcome` | First-run setup: your name, and the details your levels are measured against (birthday, sex, height, bodyweight). |
-| `/dashboard` | Your strength level as a bracketed readout (the track, the next level and the lift to work on), the **next workout** from your program with Start in thumb reach (Skip comes with an undo), Recovery in the iPhone app, this week against last week, a consistency heatmap, sets per muscle against the 10-20 set range, a 7D / 30D / 1Y volume chart, and your lifts' trends. |
+| `/dashboard` | What to do next: the **next workout** from your program, naming its first lift and today's target, with Start in thumb reach (Skip comes with an undo); without a program, the workout under way, your last workout to do again, or a first start. Under it, your strength level as a bracketed readout (the track, the next level and the lift to work on), Recovery in the iPhone app, this week against last week, a consistency heatmap, sets per muscle against the 10-20 set range, a 7D / 30D / 1Y volume chart, and your lifts' trends. |
 | `/log` → `/log/[id]` | Start your next programmed day, a recent workout again, any other day, or an empty session, or log a past workout afterwards; then the set logger. |
 | `/programs` → `/programs/[id]` | Your programs and the starter programs, each opening to a preview of its week before you use it. Pause, resume, roll back, preview, reorder days. |
 | `/templates` | The days of your split: exercises, order, target sets, reps, rest and notes. |
 | `/exercises` | The 140+ movement library, grouped by muscle, with a how-to for every movement; add your own. |
-| `/history` → `/history/[id]` | Every session by month, searchable and filterable. Open one for its stats and sets, to do it again, save it as a template, edit it, share it as a card, or delete it. |
+| `/history` → `/history/[id]` | An index of every session by month, numbered, searchable and filterable by template and lift; on a desktop each entry opens in a reader beside it, with newer and older steps. Open one for its stats and sets, to do it again, save it as a template, edit it, share it as a card, or delete it. |
 | `/progress` | **Lifts:** your top lifts as 12-week estimated-1RM lines with the change, your latest records (each opens its session), then any lift's records, 1RM and volume, and the all-time 1RM board. **Muscles:** your weekly rep-range mix (strength, hypertrophy, endurance), then weekly sets and volume, balance and distribution. Plus every lift's level, with the set that takes it to the next. |
 | `/settings` | Your profile under your strength level; your details (birthday, sex, height); bodyweight; units, accent and whether to rate sets (RPE); push reminders; Apple Health (iPhone app); sign-in methods (link Google and Apple); CSV export; Privacy and Support; reset tools and account deletion. |
 | `/privacy`, `/support` | Public privacy policy and support pages, linked from the landing page and Settings. |
 
-On a phone, the everyday destinations live in a floating cut dock, with Start cut in acid at its centre. The **•••** in the top bar opens a full-page menu for everything else:
-- you, with your strength level;
-- the main tabs in large type;
-- Templates, Exercises and History as tiles;
-- a Start a workout button.
+On a phone, a floating cut dock holds Home, History, Progress and **Library**, with Start cut in acid at its centre. Library is Programs, Templates and Exercises: the tab opens the one you used last, and a switcher under each title moves between them. Profile is the button at the right of the top bar.
 
-On desktop a sidebar carries it all. Pages pushed inside a tab (a session, a program) get an iOS back button in the top bar, and tapping the tab you're on scrolls to the top.
+On desktop a sidebar carries it all, with the library grouped under its own label. Pages pushed inside a tab (a session, a program) get an iOS back button in the top bar, and tapping the tab you're on scrolls to the top.
 
 ## Logging a workout
 
@@ -130,7 +126,7 @@ The anchors, as multiples of bodyweight at the reference bodyweight (below Novic
 **Implant.** The app as the readout of an enhancement you wear: it measures the body, says what changed, and lights up when you level. Dark only, on true black. The everyday screens are machined and quiet, so the logger stays fast to use mid-set; the effects are spent on a few moments:
 - a record (the New best banner glitches in);
 - a level gained (it decodes in on the finish screen);
-- who you are (Home opens on your level as a bracketed readout);
+- who you are (your level as a bracketed readout under Home's next workout);
 - the landing.
 
 - **Two lights on black.** Acid yellow (`#f0e800`, the accent) only for what's live: the workout in progress, starting one, a record, a level. Signal cyan (`#2ee6ff`) is the instrument: history, charts, rules under readouts, focus rings. Everything else is bone text and muted grey on surfaces a step off black (`#0a1013`, `#0f181c`). The accent goes through a single `--accent-rgb` channel, so each of the six palettes re-skins everything at once; there's no light theme.
@@ -162,7 +158,7 @@ The anchors, as multiples of bodyweight at the reference bodyweight (below Novic
 - **Functions run in Tokyo** (`hnd1`), beside the Supabase database, so a page's queries don't cross an ocean.
 - **Auth checks are local.** The proxy verifies the session JWT against the project's ES256 public key (`getClaims()`), instead of calling the Auth server on every navigation.
 - **Heavy reads are aggregated in Postgres** (views and RPCs), so there's no pulling every set to the client and no row-cap truncation.
-- **Light where it counts.** The dashboard ships no charting library; its bars are HTML. Sheets and the menu are CSS, so no animation library loads on shared routes. Recharts loads only on Progress and Settings.
+- **Light where it counts.** The dashboard ships no charting library; its bars are HTML. Sheets and the page change are CSS, so no animation library loads on shared routes. Recharts loads only on Progress and Settings.
 - **Smooth under load.** Animations are compositor-driven (transform and opacity), so they stay smooth while the next page hydrates. The top bar's frost fades in as a layer rather than animating its blur, and charts draw without Recharts' JavaScript entrance animations.
 - **Tabs open instantly, without flooding the connection.** The phone's tab bar keeps each tab's whole page warm (`nav/warm-tabs.ts`), one tab per tick and only once its copy has lapsed or a save dropped it, never the page on screen and never while a workout is being logged. The tab links don't prefetch themselves: nearly every save revalidates, and links that prefetch fetched all five pages at once after each one, which over a gym's signal was the lag. The desktop sidebar prefetches the shell, and the page change holds while the rest comes. The Resume button prefetches the workout. The client router cache also reuses recently visited pages (`staleTimes`).
 - **The logger talks to the database directly.** Saving and deleting sets, "done with this one" and reading another device's changes go straight to Supabase with the lifter's session (`src/lib/logger-sync.ts`, under the same row-level security), not through server actions, which Next sends one at a time per page: one request stuck on a dead connection held every save behind it. Writes to one row land in order, each gives up after 12 seconds, one that died at once is sent again, and a set that didn't save retries by itself (3, 8, 20, then every 45 seconds, and when the app comes back). The page ignores its own writes coming back over realtime. The workout clock ticks in its own component, so the logger re-renders once a minute, not every second.
@@ -222,7 +218,7 @@ flowchart TD
         WATCH["Apple Watch app<br/>logging, rest, heart rate"]
         SW["Service worker<br/>offline shell, push"]
         Q["Offline set queue<br/>IndexedDB"]
-        UI["Client islands<br/>logger, charts, menu"]
+        UI["Client islands<br/>logger, charts, page change"]
     end
 
     subgraph Next["Next.js 16 on Vercel (hnd1)"]
@@ -507,7 +503,7 @@ src/
 │   ├── manifest.ts, robots.ts
 │   └── globals.css            tokens, palettes, the HUD kit (Implant), motion
 ├── components/
-│   ├── nav/                   tab bar, sidebar, top bar, full-page menu, page transitions
+│   ├── nav/                   tab bar, sidebar, top bar, library switcher, page transitions (the shard)
 │   ├── native/                iOS app hooks: launch hand-off, swipe back, pull to refresh,
 │   │                          Live Activity sync, widget + Siri snapshot, push taps, watch link
 │   ├── auth/                  Google and Apple sign-in buttons
