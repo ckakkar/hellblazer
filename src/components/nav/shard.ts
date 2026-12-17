@@ -315,8 +315,31 @@ export function begin(href: string) {
   // Back and forward have already changed the address when this runs, so
   // compare with the page on screen, not the address bar.
   const here = shownPath ?? window.location.pathname;
+  // A swipe back the system animated itself (ShardLayer marks its
+  // popstate): this navigation, and only this one, plays nothing (the
+  // reader's scan included), and a cover or reveal still running from an
+  // earlier tap goes at once.
+  const root = document.documentElement;
+  if ("uaNav" in root.dataset) {
+    delete root.dataset.uaNav;
+    if (phase) drop();
+    if (reading) {
+      reading = null;
+      readerHolds.clear();
+      readerState(null);
+    }
+    skipArrival = to.pathname === here ? null : to.pathname;
+    return;
+  }
   // An entry opening beside its index: the reader's change, not the page's.
-  if (!phase && wide() && readerRoot(here) && readerRoot(here) === readerRoot(to.pathname)) {
+  // The entry already on screen (History tapped on History) changes nothing.
+  if (
+    !phase &&
+    wide() &&
+    to.pathname !== here &&
+    readerRoot(here) &&
+    readerRoot(here) === readerRoot(to.pathname)
+  ) {
     reading = to.pathname;
     name(to.pathname);
     readerState("out");
@@ -333,16 +356,6 @@ export function begin(href: string) {
     reading = null;
     readerHolds.clear();
     readerState(null);
-  }
-  // A swipe back the system animated itself (ShardLayer marks its
-  // popstate): this navigation, and only this one, plays nothing, and a
-  // cover or reveal still running from an earlier tap goes at once.
-  const root = document.documentElement;
-  if ("uaNav" in root.dataset) {
-    delete root.dataset.uaNav;
-    if (phase) drop();
-    skipArrival = to.pathname === here ? null : to.pathname;
-    return;
   }
   if (to.pathname === here) {
     // Back to the page on screen while another was on its way (Profile,
@@ -414,6 +427,19 @@ export function arrive(pathname: string, el: HTMLElement) {
 export function holdStart(el: HTMLElement) {
   holds.add(el);
   if (reading && readerEl()?.contains(el)) {
+    readerHolds.add(el);
+    readerState("hold");
+    return;
+  }
+  // A loader in the reader while nothing else is changing (an entry opened
+  // cold on a desktop): the reader holds, and the index beside it, already
+  // there, stays live.
+  const here = shownPath ?? window.location.pathname;
+  if (!phase && wide() && readerRoot(here) && readerEl()?.contains(el)) {
+    reading = here;
+    // Named for the status line ("Loading History"), without the layer's decode.
+    const text = nameFor(here);
+    shownName = text.charAt(0) + text.slice(1).toLowerCase();
     readerHolds.add(el);
     readerState("hold");
     return;

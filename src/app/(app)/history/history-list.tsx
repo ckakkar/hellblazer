@@ -59,10 +59,30 @@ export function HistoryList({
     [liftId, sessionLifts, sessions],
   );
   const [q, setQ] = useState("");
+  // The address keeps the filter (a reload, a share), with no trip to the
+  // server: the page filters itself. Put back on returning from an entry
+  // too, whichever link brought the index back.
+  useEffect(() => {
+    if (open) return;
+    const url = new URL(window.location.href);
+    if (url.pathname !== "/history" || url.searchParams.get("exercise") === liftId) return;
+    if (liftId) url.searchParams.set("exercise", liftId);
+    else url.searchParams.delete("exercise");
+    window.history.replaceState(window.history.state, "", url);
+  }, [open, liftId]);
 
   // Swipe to delete, as in Mail: the row goes at once, and it's only deleted
   // for real once Undo has had its few seconds.
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  // Once the record no longer has a deleted workout, the server's word is
+  // enough: it stops being hidden here, so restoring it (Recently deleted)
+  // brings it back into this index, which stays mounted.
+  const [hiddenFor, setHiddenFor] = useState(sessions);
+  if (hiddenFor !== sessions) {
+    setHiddenFor(sessions);
+    const ids = new Set(sessions.map((x) => x.session_id));
+    if ([...hidden].some((id) => !ids.has(id))) setHidden(new Set([...hidden].filter((id) => ids.has(id))));
+  }
   const [pending, setPending] = useState<{ id: string; title: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -196,12 +216,6 @@ export function HistoryList({
               onChange={(e) => {
                 const id = e.target.value === "all" ? null : e.target.value;
                 setLiftId(id);
-                // The address keeps the filter (a reload, a share), with no
-                // trip to the server: the page filters itself.
-                const url = new URL(window.location.href);
-                if (id) url.searchParams.set("exercise", id);
-                else url.searchParams.delete("exercise");
-                window.history.replaceState(window.history.state, "", url);
               }}
               aria-label="Filter by lift"
             >

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StartWorkoutButton } from "@/components/program/start-workout-button";
+import { useIPadApp } from "@/components/ipad-app";
 import { loadPreset } from "@/lib/actions/templates";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/use-action";
@@ -28,6 +30,7 @@ export function OnboardingHero({
   others: PresetLite[];
   className?: string;
 }) {
+  const ipad = useIPadApp();
   const [pending, start] = useAction("load the program");
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
@@ -95,6 +98,14 @@ export function OnboardingHero({
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Or no program at all: add lifts as you go. Nothing starts on an iPad. */}
+      {!ipad && (
+        <div className="mt-5 border-t border-text/[0.08] pt-4 lg:col-start-1 lg:row-start-3 lg:mt-6">
+          <p className="mb-2 text-[13px] font-medium text-muted">Or train without one</p>
+          <StartWorkoutButton label="Start an empty workout" variant="secondary" size="lg" className="w-full sm:w-auto" />
         </div>
       )}
     </section>

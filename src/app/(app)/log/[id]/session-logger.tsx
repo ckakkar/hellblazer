@@ -2040,11 +2040,11 @@ export function SessionLogger({
     });
   })();
   // What's up next, for the Lock Screen and the rest alert: the exercise
-  // open on screen, else the same rule the watch and Siri follow
-  // (next-set.ts): the one being worked until its target's met, then the
-  // next unfinished one.
+  // open on screen, else the lift on the bar (the page's lead panel), so
+  // the Lock Screen's Log Set and the page's log the same set. With every
+  // lift done there's none, and no set to offer.
   const slots = supersetSlots(exercises, (e) => e.superset);
-  const current = active ?? exerciseForNextSet(plans, endedHere)?.ex ?? null;
+  const current = active ?? onBar;
   // "Say it" matches what's said against these, and fills in what isn't.
   const spokenExercises: SpokenExercise[] = plans.map((p) => ({
     id: p.id,
@@ -2285,6 +2285,11 @@ export function SessionLogger({
 
         return (
           <section className="space-y-3">
+            {/* Outside the panel, so the last set's still said once the
+                panel gives way to "Another lift?". */}
+            <p aria-live="polite" className="sr-only">
+              {barSaid}
+            </p>
             {onBar ? (() => {
               const ex = onBar;
               const i = barIndex;
@@ -2407,9 +2412,6 @@ export function SessionLogger({
                     unit={unit}
                     className="mt-5 border-t border-text/[0.08] pt-4"
                   />
-                  <p aria-live="polite" className="sr-only">
-                    {barSaid}
-                  </p>
                 </div>
               );
             })() : (

@@ -81,7 +81,9 @@ export default async function DashboardPage({
   // is under way: the card offers Resume then).
   const live = activeSession && !activeSession.stale;
   const nextTemplateId = !live && !ipad ? activeProgress?.nextDay?.template_id : null;
-  const nextLift = nextTemplateId ? await getNextLift(nextTemplateId, unit, today) : null;
+  // A line on the card, not the page: if it can't be read, the card and its
+  // Start still come without it.
+  const nextLift = nextTemplateId ? await getNextLift(nextTemplateId, unit, today).catch(() => null) : null;
   const last: LastWorkout | null = lastWorkout
     ? {
         id: lastWorkout.id,
