@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { WorkoutClock } from "@/components/resume-banner";
 import type { ProgramProgress } from "@/lib/data/programs";
 import type { ActiveSession } from "@/lib/data/sessions";
+import type { NextLift } from "@/lib/data/next-up";
 import { StartWorkoutButton } from "./start-workout-button";
 import { SkipWorkoutButton } from "./skip-workout-button";
 import { PauseResumeButton } from "./program-controls";
@@ -24,9 +25,13 @@ export function ProgramProgressCard({
   activeSession = null,
   href,
   ipad = false,
+  nextLift = null,
   className,
 }: {
   progress: ProgramProgress;
+  /** The next day's first lift and its target (getNextLift), where the card
+   *  leads a page: Home. */
+  nextLift?: NextLift | null;
   /** In the iPad app (useIPadApp or isIPadApp). */
   ipad?: boolean;
   /** The workout in progress, from getActiveSession(). */
@@ -159,7 +164,7 @@ export function ProgramProgressCard({
       ) : nextDay?.template_id ? (
         <>
           <p className="mt-5 text-[13px] text-muted">
-            {weekComplete ? "Next week, first bout" : "Next bout"}
+            {weekComplete ? "Next week, first workout" : "Next workout"}
           </p>
           <h2 className="mt-0.5 text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] text-text">
             {nextName}
@@ -167,6 +172,7 @@ export function ProgramProgressCard({
           <p className="mt-0.5 text-[13px] text-muted">
             {nextCount} {nextCount === 1 ? "exercise" : "exercises"}
           </p>
+          {nextLift && <NextLiftLine lift={nextLift} />}
 
           {week}
 
@@ -197,5 +203,24 @@ export function ProgramProgressCard({
         </p>
       )}
     </section>
+  );
+}
+
+/** "Starts with Romanian deadlift: 102.5 kg × 8, up 2.5 kg." The numbers the
+ *  logger will offer, so the card says what you're about to do. */
+export function NextLiftLine({ lift, className }: { lift: NextLift; className?: string }) {
+  return (
+    <p className={cn("mt-4 border-l-2 border-signal/60 pl-3 text-[15px] leading-snug text-text", className)}>
+      <span className="text-muted">Starts with </span>
+      {lift.name}
+      {lift.target ? (
+        <>
+          <span className="text-muted">: </span>
+          <span className="tnum whitespace-nowrap">{lift.target}</span>
+          {lift.reason && <span className="text-muted">, {lift.reason}</span>}
+        </>
+      ) : null}
+      <span className="text-muted">.</span>
+    </p>
   );
 }

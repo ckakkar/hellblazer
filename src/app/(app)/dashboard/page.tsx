@@ -5,7 +5,12 @@ import { format, parseISO, startOfISOWeek, subWeeks } from "date-fns";
 import { getCurrentWeekSetsPerMuscle, getLatestWorkoutSets, getTopLiftTrends } from "@/lib/data/analytics";
 import { LiftTrends } from "@/components/charts/lift-trends";
 import { streakPlan, weekStreak } from "@/lib/widget-moments";
-import { getActiveSession, getSessionSummaries, hasAnySession } from "@/lib/data/sessions";
+import { getActiveSession, getRecentWorkouts, getSessionSummaries, hasAnySession } from "@/lib/data/sessions";
+import { getNextLift } from "@/lib/data/next-up";
+import { notebookSets } from "@/lib/coach";
+import { toDisplayWeight } from "@/lib/units";
+import { workoutName } from "@/lib/workout-name";
+import { NextUp, type LastWorkout } from "./next-up";
 import { getActiveProgramProgress, getPrograms } from "@/lib/data/programs";
 import { ProgramProgressCard } from "@/components/program/program-progress-card";
 import { isIPadApp } from "@/lib/surface";
@@ -18,7 +23,6 @@ import { SectionLabel } from "@/components/ui/page-header";
 import { Delta, type DeltaTone } from "@/components/ui/tape";
 import { ChartCard } from "@/components/ui/chart-card";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { WeeklySetsChart } from "@/components/charts/weekly-sets-chart";
 import { VolumeTrendCard } from "@/components/charts/volume-trend-card";
 import { ConsistencyHeatmap } from "@/components/charts/consistency-heatmap";
@@ -26,7 +30,7 @@ import { formatVolume } from "@/lib/units";
 import { WidgetSync } from "@/components/native/widget-sync";
 import { RecoveryCard } from "@/components/native/recovery-card";
 import { trainingLoadFromSummaries } from "@/lib/training-load";
-import { cn, fitFigure } from "@/lib/utils";
+import { fitFigure } from "@/lib/utils";
 import { OutboxNote } from "@/components/offline-outbox";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -55,6 +59,7 @@ export default async function DashboardPage({
     activeSession,
     ipad,
     trends,
+    [lastWorkout],
   ] = await Promise.all([
     getCurrentWeekSetsPerMuscle(),
     getLatestWorkoutSets(),
@@ -69,7 +74,28 @@ export default async function DashboardPage({
     getActiveSession(),
     isIPadApp(),
     getTopLiftTrends(3, 12),
+    getRecentWorkouts(1),
   ]);
+
+  // What the program's next day opens with, in numbers (not while a workout
+  // is under way: the card offers Resume then).
+  const live = activeSession && !activeSession.stale;
+  const nextTemplateId = !live && !ipad ? activeProgress?.nextDay?.template_id : null;
+  const nextLift = nextTemplateId ? await getNextLift(nextTemplateId, unit, today) : null;
+  const last: LastWorkout | null = lastWorkout
+    ? {
+        id: lastWorkout.id,
+        name: lastWorkout.title ?? workoutName(lastWorkout.exercises.map((e) => e.name)),
+        date: lastWorkout.date,
+        exercises: lastWorkout.exercises.map((e) => ({
+          name: e.name,
+          sets: notebookSets(
+            e.sets.map((st) => ({ weight: toDisplayWeight(st.weightKg, unit), reps: st.reps })),
+            unit,
+          ),
+        })),
+      }
+    : null;
 
   // A brand-new lifter (no history, no programs) gets pushed straight at a split.
   const isNewUser = !anySession && programs.length === 0;
@@ -207,15 +233,12 @@ export default async function DashboardPage({
     <div className="space-y-10">
       <WidgetSync />
       <OutboxNote />
-      {/* Where you stand, and what to do next: one screen. On a phone the
-          next workout sits under the level, Start in thumb reach; on a
-          desktop beside it, at the foot of the poster-size level. */}
-      <div className="grid grid-cols-1 gap-y-8 lg:grid-cols-12 lg:gap-x-10">
-        <LevelHero levels={levels} unit={unit} className="lg:col-span-7 lg:row-start-1 lg:self-end lg:pb-2" />
+      {/* What you came to do comes first: the workout under way, the
+          program's next day with its first lift and target, or the last
+          workout to do again. Where you stand reads out under it (beside it
+          on a desktop). */}
+      <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-12 lg:items-stretch lg:gap-x-8">
         {isNewUser ? (
-          // A first program in the next workout's place, over the hero's foot
-          // on a phone; under the poster on a desktop, where it's too tall to
-          // sit over the portrait.
           <OnboardingHero
             featured={presetLite(featuredPreset)}
             others={PRESETS.filter((p) => p.id !== featuredPreset.id).map(presetLite)}
@@ -227,26 +250,20 @@ export default async function DashboardPage({
             activeSession={activeSession}
             href={`/programs/${activeProgress.program.id}`}
             ipad={ipad}
-            className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end"
+            nextLift={nextLift}
+            className="lg:col-span-7"
           />
         ) : (
-          <section className="flex flex-col justify-between gap-5 cy-frame p-5 [--cut:14px] sm:p-6 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-end">
-            <div>
-              <h2 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-text">
-                Nothing programmed
-              </h2>
-              <p className="mt-1 text-[15px] text-muted">
-                Pick a split and it schedules your week for you.
-              </p>
-            </div>
-            <Link
-              href="/programs"
-              className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full")}
-            >
-              Choose a split
-            </Link>
-          </section>
+          <NextUp last={last} className="lg:col-span-7" />
         )}
+        <LevelHero
+          levels={levels}
+          unit={unit}
+          compact
+          // Beside the lead; on its own where there's nothing to lead with
+          // (an iPad with no program and nothing under way starts nothing).
+          className={isNewUser || (!activeProgress && ipad && !live) ? "lg:col-span-7" : "lg:col-span-5"}
+        />
       </div>
 
       {/* Before the first workout there's nothing to chart: the week, the

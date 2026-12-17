@@ -19,22 +19,30 @@ import { LevelTrack } from "./level-track";
 export function LevelHero({
   levels,
   unit,
+  compact = false,
   className,
 }: {
   levels: StrengthLevels;
   unit: Unit;
+  /** Under the next workout on Home: the same readout at a reading size,
+   *  without the line on where the level comes from. */
+  compact?: boolean;
   className?: string;
 }) {
   const { overall, lifts, missing } = levels;
   const name = overall ? LEVEL_NAMES[overall.level] : "No level yet";
   const next = overall?.closest ? nextLevelLine(overall.closest, unit) : null;
   const rung = overall ? LEVELS.indexOf(overall.level) + 1 : null;
+  const Heading = compact ? "h2" : "h1";
 
   return (
     <section
       aria-labelledby="level-heading"
       className={cn(
-        "@container cy-frame p-5 [--cut:16px] [--level-max:clamp(2.25rem,13cqi,3.5rem)] sm:p-6 md:[--level-max:4rem] lg:p-8 lg:[--level-max:6rem]",
+        "@container cy-frame p-5 [--cut:16px] sm:p-6",
+        compact
+          ? "[--level-max:clamp(1.875rem,10cqi,2.625rem)] md:[--level-max:3rem] lg:[--level-max:3.25rem]"
+          : "[--level-max:clamp(2.25rem,13cqi,3.5rem)] md:[--level-max:4rem] lg:p-8 lg:[--level-max:6rem]",
         className,
       )}
     >
@@ -47,7 +55,7 @@ export function LevelHero({
           </p>
         )}
       </div>
-      <h1
+      <Heading
         id="level-heading"
         className={cn(
           "hb-hero-rise font-display hb-fit mt-3 uppercase leading-[0.95] lg:mt-4",
@@ -56,7 +64,7 @@ export function LevelHero({
         style={{ animationDelay: "60ms", ...fitFigure(name, "var(--level-max)") }}
       >
         {name}
-      </h1>
+      </Heading>
 
       <LevelTrack score={overall?.score ?? null} arrive={!!overall} className="mt-4 lg:mt-6" />
 
@@ -96,15 +104,17 @@ export function LevelHero({
           <ChevronRight className="size-4" />
         </Link>
       ) : null}
-      <p className="hb-hero-rise mt-1.5 max-w-[34rem] text-[13px] text-muted" style={{ animationDelay: "480ms" }}>
-        {overall
-          ? lifts.length === 1
-            ? `From your best set on ${lifts[0].name} this year.`
-            : `From your best sets on ${lifts.length} lifts this year.`
-          : missing.bodyweight
-            ? "Your lifts get a level once the app knows your bodyweight."
-            : "Squats, bench, deadlifts, overhead press, rows, pull-ups and dips each get a level. Log one and yours shows here."}
-      </p>
+      {!(compact && overall) && (
+        <p className="hb-hero-rise mt-1.5 max-w-[34rem] text-[13px] text-muted" style={{ animationDelay: "480ms" }}>
+          {overall
+            ? lifts.length === 1
+              ? `From your best set on ${lifts[0].name} this year.`
+              : `From your best sets on ${lifts.length} lifts this year.`
+            : missing.bodyweight
+              ? "Your lifts get a level once the app knows your bodyweight."
+              : "Squats, bench, deadlifts, overhead press, rows, pull-ups and dips each get a level. Log one and yours shows here."}
+        </p>
+      )}
     </section>
   );
 }
