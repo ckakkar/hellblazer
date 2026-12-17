@@ -7,7 +7,7 @@ The listing text is in `ios/fastlane/metadata/` (fastlane `deliver` layout): nam
 - **Category:** Health & Fitness (primary). No secondary needed.
 - **Age rating:** answer "None" to every content question; no unrestricted web access (the app loads only its own site), no gambling, no user-generated content shared with others (nothing of a lifter's is visible to anyone else). Result: 4+.
 - **Price:** Free. No in-app purchases.
-- **Copyright:** 2026, the developer's name.
+- **Copyright:** 2026 kkrwhofrags.
 - **Sign-in for review:** Fatty has no passwords, so there is no demo account to give. The reviewer notes say to use Sign in with Apple. If Review asks for one anyway, make a Google account for them and log a workout or two in it first.
 
 ## App Privacy ("Data collection")
