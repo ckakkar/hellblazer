@@ -60,16 +60,19 @@ export function HistoryList({
   );
   const [q, setQ] = useState("");
   // The address keeps the filter (a reload, a share), with no trip to the
-  // server: the page filters itself. Put back on returning from an entry
-  // too, whichever link brought the index back.
+  // server: the page filters itself. Put back whenever the address loses
+  // it while it's on screen: returning from an entry, or History tapped
+  // again, by whichever link.
   useEffect(() => {
     if (open) return;
     const url = new URL(window.location.href);
     if (url.pathname !== "/history" || url.searchParams.get("exercise") === liftId) return;
     if (liftId) url.searchParams.set("exercise", liftId);
     else url.searchParams.delete("exercise");
-    window.history.replaceState(window.history.state, "", url);
-  }, [open, liftId]);
+    // `null`, not the router's own state: with that, Next takes it for its
+    // own write and useSearchParams never hears of it.
+    window.history.replaceState(null, "", url);
+  }, [open, liftId, fromLink]);
 
   // Swipe to delete, as in Mail: the row goes at once, and it's only deleted
   // for real once Undo has had its few seconds.

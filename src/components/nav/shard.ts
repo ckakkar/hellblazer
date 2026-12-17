@@ -115,7 +115,8 @@ const READER_IN_MS = 280;
  *  it's going now, while it holds. */
 function say() {
   const status = document.querySelector<HTMLElement>("[data-shard-status]");
-  const text = phase === "hold" ? `Loading ${shownName}` : "";
+  // The page's hold, or the reader's own once nothing else is moving.
+  const text = phase === "hold" || (!phase && readerEl()?.dataset.state === "hold") ? `Loading ${shownName}` : "";
   if (status && status.textContent !== text) status.textContent = text;
 }
 
@@ -323,11 +324,10 @@ export function begin(href: string) {
   if ("uaNav" in root.dataset) {
     delete root.dataset.uaNav;
     if (phase) drop();
-    if (reading) {
-      reading = null;
-      readerHolds.clear();
-      readerState(null);
-    }
+    // The reader too, even mid-scan (`reading` is already spent then).
+    reading = null;
+    readerHolds.clear();
+    readerState(null);
     skipArrival = to.pathname === here ? null : to.pathname;
     return;
   }
@@ -453,6 +453,21 @@ export function holdEnd(el: HTMLElement) {
   if (readerHolds.delete(el)) {
     if (reading && !readerHolds.size && reading === shownPath) readerIn();
     return;
+  }
+  // The page is in and only its reader's entry isn't (an entry opened cold,
+  // or from another page, its index there first): the page is given back,
+  // and the reader holds on its own.
+  if (phase === "hold" && wide() && (!dest || dest === shownPath)) {
+    const left = [...holds].filter((h) => h.isConnected);
+    const r = readerEl();
+    const here = shownPath ?? window.location.pathname;
+    if (left.length > 0 && r && readerRoot(here) && left.every((h) => r.contains(h))) {
+      reading = here;
+      for (const h of left) readerHolds.add(h);
+      readerState("hold");
+      reveal();
+      return;
+    }
   }
   if (holds.size) return;
   // A page left behind by a later tap (Programs, tapped then Progress)
