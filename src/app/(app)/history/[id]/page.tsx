@@ -113,7 +113,10 @@ export default async function SessionDetailPage({
         History
       </Link>
 
+      {/* Beside the index the reader is narrow (an upright iPad): the title
+          scales with the window so a word like "(Strength)" isn't split. */}
       <PageHeader
+        titleClassName="lg:text-[clamp(2rem,2.6vw,3.25rem)]"
         title={session.title ?? "Session"}
         subtitle={session.date ? format(parseISO(session.date), "EEEE d MMMM yyyy") : undefined}
       />

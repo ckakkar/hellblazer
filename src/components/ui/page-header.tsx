@@ -17,12 +17,15 @@ export function PageHeader({
   action,
   stat,
   className,
+  titleClassName,
 }: {
   title: React.ReactNode;
   subtitle?: string;
   action?: React.ReactNode;
   stat?: { value: React.ReactNode; label: string };
   className?: string;
+  /** The title's size where its column is narrower than the page (History's reader). */
+  titleClassName?: string;
 }) {
   return (
     <header
@@ -33,7 +36,12 @@ export function PageHeader({
     >
       {/* A long one-word name (a template called "Upper/Lower/Arms") breaks
           rather than running off a narrow phone. */}
-      <h1 className="min-w-0 max-w-3xl text-[2.125rem] font-bold uppercase leading-[1.02] tracking-[0.005em] text-text [overflow-wrap:anywhere] sm:text-[2.5rem] lg:text-[3.25rem] lg:leading-[0.98]">
+      <h1
+        className={cn(
+          "min-w-0 max-w-3xl text-[2.125rem] font-bold uppercase leading-[1.02] tracking-[0.005em] text-text [overflow-wrap:anywhere] sm:text-[2.5rem] lg:text-[3.25rem] lg:leading-[0.98]",
+          titleClassName,
+        )}
+      >
         {title}
       </h1>
       <div aria-hidden className="hb-title-rule mt-3 sm:col-span-2 sm:row-start-2 lg:mt-4" />
